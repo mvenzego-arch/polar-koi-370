@@ -1,0 +1,3362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>ViA DLC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="fontsLink" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@1,700&display=swap" media="print">
+<style>
+:root {
+  --black: #000000;
+  --ink: #07080B;
+  --white: #FFFFFF;
+  --silver: #D4D4D8;
+  --muted: #A1A1AA;
+  --glass: rgba(8, 9, 12, 0.72);
+  --glass-modal: rgba(8, 9, 12, 0.84);
+  --glass-line: rgba(255, 255, 255, 0.08);
+  --glass-line-modal: rgba(255, 255, 255, 0.10);
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-script: 'Great Vibes', 'Segoe Script', 'Brush Script MT', cursive;
+  --font-ui: Inter, 'Segoe UI', system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --logo-size: clamp(56px, 9.2vw, 128px);
+  --glow-strength: 0.7;
+  --glow-blur: 13.2px;
+  --glow-alpha: 0.35;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #000000;
+  color: var(--white);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+button, input, output { font-family: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+.app {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000000;
+}
+
+/* Layers: world 1, veil 2, logo 20, menu 22, periphery 25, test 30, quit 60, modal 100, toast 120, boot 200 */
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: #000000;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  opacity: 0;
+}
+.world.is-live {
+  opacity: 1;
+  transform: none;
+}
+.world canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#stage { background: #000000; }
+#stageFallback { background: #000000; }
+#dust { background: transparent; }
+.world::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 40% at 50% 50%, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.12) 45%, rgba(0, 0, 0, 0) 72%),
+    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 46%, rgba(0, 0, 0, 0.52) 100%);
+}
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: #000000;
+  pointer-events: none;
+  opacity: 1;
+}
+.veil.is-clear { opacity: 0; }
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #000000;
+  pointer-events: auto;
+}
+
+/* ---------- Logo (legacy SVG, session 02 replaces with HTML brand block) ---------- */
+.logo-layer {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  width: min(88vw, calc(var(--logo-size) * 6.8));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+svg#logo {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 360;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 1;
+  visibility: visible;
+  filter: drop-shadow(0 0 var(--glow-blur) rgba(255, 255, 255, var(--glow-alpha)));
+}
+.ink-path {
+  fill: none;
+  stroke: url(#inkStroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+#spark { pointer-events: none; }
+
+/* ---------- Brand block used by watermark and quit sign ---------- */
+.brand-mark {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  line-height: 1;
+  font-size: clamp(22px, 2.4vw, 30px);
+  color: #FFFFFF;
+  filter: drop-shadow(0 0 var(--glow-blur) rgba(255, 255, 255, var(--glow-alpha)));
+}
+.brand-mark__via {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: -0.01em;
+}
+.brand-mark__space { width: 0.30em; flex: 0 0 auto; }
+.brand-mark__dlc { display: inline-flex; align-items: baseline; }
+.brand-mark__d {
+  font-family: var(--font-script);
+  font-weight: 400;
+  font-size: 1.35em;
+  line-height: 0.8;
+  color: #FFFFFF;
+  margin-right: -0.03em;
+}
+.brand-mark__lc {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  background: linear-gradient(180deg, #FFFFFF 0%, #A1A1AA 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* ---------- Main menu ---------- */
+nav#menu {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  width: 265px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.menu-slot {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  filter: blur(8px);
+  pointer-events: none;
+}
+.menu-slot.is-ready {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  pointer-events: auto;
+}
+.menu-button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(8, 9, 12, 0.72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--silver);
+  font: 500 14.5px/1 var(--font-ui);
+  letter-spacing: 0.005em;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.menu-icon {
+  flex: 0 0 auto;
+  display: block;
+  width: 17px;
+  height: 17px;
+  color: currentColor;
+  opacity: 0.9;
+}
+.menu-label { position: relative; display: block; }
+.menu-button:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.94);
+  outline-offset: 3px;
+}
+.menu-button:focus:not(:focus-visible) { outline: none; }
+@media (hover: hover) {
+  .menu-button:hover {
+    color: #FFFFFF;
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(8, 9, 12, 0.82);
+    box-shadow:
+      0 14px 34px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* ---------- Periphery ---------- */
+.periphery {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+.periph-watermark {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  pointer-events: none;
+}
+.periph-watermark.is-ready { opacity: 1; transform: none; }
+.periph-watermark .brand-mark { opacity: 0.82; }
+.periph-status {
+  position: absolute;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  pointer-events: none;
+}
+.periph-status.is-ready { opacity: 1; transform: none; }
+.status-text {
+  display: block;
+  color: var(--silver);
+  font: 500 11.5px/1.4 var(--font-ui);
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  opacity: 0.62;
+}
+.periph-languages {
+  position: absolute;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 30px;
+  margin: 0;
+  padding: 0 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(8, 9, 12, 0.72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: #FFFFFF;
+  font: 500 12px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  pointer-events: none;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.periph-languages.is-ready {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.periph-languages .menu-icon { width: 16px; height: 16px; }
+.periph-languages:focus-visible,
+.btn:focus-visible,
+.modal-close:focus-visible,
+.row-btn:focus-visible,
+.account-main:focus-visible,
+.lang-option:focus-visible,
+.test-button:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.94);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .periph-languages:hover { border-color: rgba(255, 255, 255, 0.2); background: rgba(8, 9, 12, 0.82); }
+}
+
+/* ---------- Test controls ---------- */
+.test-controls {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 30;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: calc(100vw - 28px);
+  pointer-events: none;
+}
+.test-button {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px;
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(8, 9, 12, 0.72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--muted);
+  font: 500 11px/1 var(--font-ui);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+.test-dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  opacity: 0.22;
+  transition: opacity 0.2s ease;
+}
+.test-button[aria-pressed="true"] {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.78);
+  background: rgba(8, 9, 12, 0.86);
+}
+.test-button[aria-pressed="true"] .test-dot { opacity: 1; }
+@media (hover: hover) {
+  .test-button:hover { color: #FFFFFF; border-color: rgba(255, 255, 255, 0.24); }
+  .test-button[aria-pressed="true"]:hover { border-color: rgba(255, 255, 255, 0.78); }
+}
+
+/* ---------- Quit screen ---------- */
+.quit-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: #000000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms ease, visibility 0s linear 280ms;
+}
+.quit-screen.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 280ms ease;
+}
+.quit-screen__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+  transition: opacity 220ms ease, transform 220ms var(--ease-out);
+}
+.quit-screen.is-visible .quit-screen__inner {
+  opacity: 1;
+  transform: none;
+  transition: opacity 220ms ease 180ms, transform 220ms var(--ease-out) 180ms;
+}
+.brand-mark--quit { font-size: clamp(30px, 4.2vw, 44px); }
+
+/* ---------- Storage toast ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 120;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  background: rgba(8, 9, 12, 0.84);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--silver);
+  font: 500 12px/1.45 var(--font-ui);
+  text-align: center;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: toastLife 5s ease both;
+}
+@keyframes toastLife {
+  0% { opacity: 0; transform: translate(-50%, 8px); }
+  5% { opacity: 1; transform: translate(-50%, 0); }
+  90% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); visibility: hidden; }
+}
+
+/* ---------- Modal system ---------- */
+.modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.62);
+}
+.modal-root.is-open .modal-overlay { animation: overlayIn 220ms var(--ease-out) both; }
+.modal-root.is-closing .modal-overlay { animation: overlayOut 165ms ease-in both; }
+.modal-root.is-closing { pointer-events: none; }
+.modal-panel {
+  position: relative;
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  width: min(460px, calc(100vw - 32px));
+  max-width: 100%;
+  max-height: min(82vh, 640px);
+  max-height: min(82dvh, 640px);
+  padding: 22px 24px 22px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  background: rgba(8, 9, 12, 0.84);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  color: #FFFFFF;
+  outline: none;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.72);
+}
+.modal-panel[data-size="wide"] { width: min(520px, calc(100vw - 32px)); }
+.modal-root.is-open .modal-panel { animation: panelIn 220ms var(--ease-out) both; }
+.modal-root.is-closing .modal-panel { animation: panelOut 165ms ease-in both; }
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes overlayOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes panelOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+.modal-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.modal-title {
+  margin: 0;
+  color: #FFFFFF;
+  font: 600 21px/1.22 var(--font-ui);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.modal-close {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -3px -4px 0 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+.modal-close .icon { width: 16px; height: 16px; display: block; }
+@media (hover: hover) {
+  .modal-close:hover { color: #FFFFFF; border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.075); }
+}
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.modal-body::-webkit-scrollbar { width: 6px; }
+.modal-body::-webkit-scrollbar-track { background: transparent; }
+.modal-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 99px; }
+.modal-text {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--silver);
+  font: 400 14.5px/1.62 var(--font-ui);
+}
+.modal-text--muted { color: var(--muted); font-size: 13px; }
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* ---------- Action buttons (base platform glass) ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  min-width: 88px;
+  margin: 0;
+  padding: 0 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(8, 9, 12, 0.72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--silver);
+  font: 500 13.5px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+}
+.btn:active { transform: scale(0.97); }
+.btn--primary { color: #FFFFFF; border-color: rgba(255, 255, 255, 0.22); background: rgba(8, 9, 12, 0.82); }
+@media (hover: hover) {
+  .btn:hover { color: #FFFFFF; border-color: rgba(255, 255, 255, 0.2); background: rgba(8, 9, 12, 0.88); }
+  .btn--primary:hover { border-color: rgba(255, 255, 255, 0.34); background: rgba(8, 9, 12, 0.92); }
+}
+
+/* ---------- Options ---------- */
+.option-row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--glass-line);
+}
+.option-row:first-child { border-top: 1px solid var(--glass-line); }
+.option-label { color: var(--silver); font: 400 14px/1.3 var(--font-ui); }
+.option-value {
+  color: #FFFFFF;
+  font: 500 13px/1.3 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.range {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6.5px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.range::-moz-range-track { height: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); }
+.range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.range:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.94); outline-offset: 4px; border-radius: 4px; }
+.option-note { margin: 14px 0 0; color: var(--muted); font: 400 12.5px/1.55 var(--font-ui); }
+
+/* ---------- Alt Manager ---------- */
+.alt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 2px 10px;
+  color: var(--muted);
+  font: 500 11.5px/1.3 var(--font-ui);
+  letter-spacing: 0.01em;
+}
+.alt-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.account-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 6px 5px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.022);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+@media (hover: hover) {
+  .account-row:hover { border-color: rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.035); }
+  .account-main:hover { background: rgba(255, 255, 255, 0.04); }
+}
+.account-row.is-active {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.048);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.account-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.055);
+  color: rgba(255, 255, 255, 0.82);
+  font: 600 10.5px/1 var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.avatar[data-tone="1"] { background: rgba(255, 255, 255, 0.09); }
+.avatar[data-tone="2"] { background: rgba(161, 161, 170, 0.12); color: rgba(255, 255, 255, 0.7); }
+.account-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.account-name {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.94);
+  font: 500 13.5px/1.2 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font: 500 10.5px/1.2 var(--font-ui);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.badge-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #FFFFFF;
+  font: 600 9.5px/1 var(--font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.badge-active::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 0 7px rgba(255, 255, 255, 0.5);
+}
+.account-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; }
+.row-btn {
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 11.5px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+@media (hover: hover) {
+  .row-btn:hover { color: #FFFFFF; border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.06); }
+}
+.row-btn--use { border-color: rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.035); color: var(--silver); }
+.alt-form { display: flex; align-items: stretch; gap: 8px; margin-top: 16px; }
+.alt-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(8, 9, 12, 0.78);
+  color: #FFFFFF;
+  font: 500 13.5px/1 var(--font-ui);
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.alt-input::placeholder { color: rgba(255, 255, 255, 0.36); }
+.alt-input:focus { border-color: rgba(255, 255, 255, 0.34); background: rgba(8, 9, 12, 0.92); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.07); }
+.alt-input:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.94); outline-offset: 2px; }
+.alt-input[aria-invalid="true"] { border-color: rgba(255, 255, 255, 0.5); }
+.alt-form .btn { flex: 0 0 auto; min-width: 70px; padding: 0 14px; height: 38px; }
+.form-feedback { min-height: 19px; margin: 8px 2px 0; color: var(--silver); font: 400 12px/1.45 var(--font-ui); }
+.form-feedback[data-kind="error"] { color: #FFFFFF; }
+.form-feedback:empty::before { content: "\00a0"; }
+.alt-footnote { margin: 8px 0 0; color: var(--muted); font: 400 11.5px/1.5 var(--font-ui); }
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px 22px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.015);
+  text-align: center;
+}
+.empty-title { margin: 0; color: rgba(255, 255, 255, 0.9); font: 500 13.5px/1.3 var(--font-ui); }
+.empty-copy { max-width: 32ch; margin: 6px 0 0; color: var(--muted); font: 400 12px/1.55 var(--font-ui); }
+
+/* ---------- Languages ---------- */
+.lang-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lang-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 46px;
+  margin: 0;
+  padding: 0 14px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(8, 9, 12, 0.72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: var(--silver);
+  font: 500 14px/1 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+.lang-option .icon { width: 17px; height: 17px; display: block; opacity: 0; }
+.lang-option[aria-pressed="true"] { color: #FFFFFF; border-color: rgba(255, 255, 255, 0.26); background: rgba(8, 9, 12, 0.84); }
+.lang-option[aria-pressed="true"] .icon { opacity: 1; }
+@media (hover: hover) {
+  .lang-option:hover { color: #FFFFFF; border-color: rgba(255, 255, 255, 0.2); }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 720px) {
+  .test-controls {
+    top: calc(56px + env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+  .test-button { font-size: 10.5px; padding: 0 9px; }
+  .status-text { font-size: 10.5px; }
+  .periph-languages { font-size: 10.5px; padding: 0 12px; }
+  .periph-status { left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); }
+  .periph-languages { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
+  .periph-watermark { top: max(14px, env(safe-area-inset-top)); }
+}
+@media (max-width: 430px) {
+  .modal-panel { padding: 20px 18px 18px; }
+  .modal-title { font-size: 20px; }
+  .modal-root {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .account-row { gap: 2px; padding: 5px; }
+  .account-main { gap: 8px; padding: 3px; }
+  .avatar { width: 30px; height: 30px; font-size: 9.5px; }
+  .row-btn { padding: 0 6px; font-size: 11px; }
+  .account-meta { gap: 5px; font-size: 10px; }
+  .badge-active { font-size: 9px; letter-spacing: 0.08em; }
+  .option-row { grid-template-columns: 108px minmax(0, 1fr) 32px; gap: 10px; }
+  .option-label { font-size: 13.5px; }
+  .alt-form .btn { min-width: 64px; padding: 0 12px; }
+}
+@media (max-width: 380px) {
+  .status-text, .periph-languages { font-size: 10.5px; }
+  .periph-status { left: max(12px, env(safe-area-inset-left)); }
+  .periph-languages { right: max(12px, env(safe-area-inset-right)); }
+}
+
+/* ---------- Fallback without backdrop-filter ---------- */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .modal-panel { background: rgba(8, 9, 12, 0.97); }
+  .modal-overlay { background: rgba(0, 0, 0, 0.74); }
+  .menu-button,
+  .periph-languages,
+  .btn,
+  .test-button,
+  .lang-option { background: rgba(8, 9, 12, 0.96); }
+  .toast { background: rgba(8, 9, 12, 0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-button, .btn, .periph-languages, .test-button, .lang-option, .account-row { transition-duration: 0.01ms; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="world" id="world" aria-hidden="true">
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <canvas id="stageFallback" aria-hidden="true" hidden></canvas>
+    <canvas id="dust" aria-hidden="true"></canvas>
+  </div>
+  <div class="veil" id="veil" aria-hidden="true"></div>
+
+  <div class="logo-layer" id="logoLayer">
+    <svg id="logo" viewBox="0 0 1200 360" role="img" aria-label="ViA DLC" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="inkStroke" gradientUnits="userSpaceOnUse" x1="100" y1="70" x2="1140" y2="310">
+          <stop offset="0" stop-color="#FFFFFF"/>
+          <stop offset="0.52" stop-color="#FFFFFF"/>
+          <stop offset="1" stop-color="#D4D4D8"/>
+        </linearGradient>
+        <radialGradient id="sparkHaloGrad">
+          <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.96"/>
+          <stop offset="0.3" stop-color="#FFFFFF" stop-opacity="0.44"/>
+          <stop offset="0.7" stop-color="#FFFFFF" stop-opacity="0.11"/>
+          <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="inkGlow" x="-10%" y="-28%" width="120%" height="156%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="wideBlur"/>
+          <feColorMatrix id="inkGlowWide" in="wideBlur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.26 0" result="wideGlow"/>
+          <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="tightBlur"/>
+          <feColorMatrix id="inkGlowTight" in="tightBlur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.48 0" result="tightGlow"/>
+          <feMerge>
+            <feMergeNode in="wideGlow"/>
+            <feMergeNode in="tightGlow"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+      <g transform="translate(-20 -6)">
+        <g id="ink" filter="url(#inkGlow)">
+          <path id="stroke-V" class="ink-path" data-stroke="V" stroke-width="12" d="M 94 140 C 112 114 138 98 160 104 C 176 108 180 128 176 154 C 170 202 174 254 186 280 C 194 298 212 294 228 268 C 256 224 280 160 306 104 C 314 88 332 88 334 106 C 336 122 322 140 330 156"/>
+          <path id="stroke-i-stem" class="ink-path" data-stroke="i-stem" stroke-width="10.5" d="M 388 138 C 378 148 368 186 362 226 C 356 258 366 280 384 274 C 398 270 408 250 414 232"/>
+          <path id="stroke-i-dot" class="ink-path" data-stroke="i-dot" stroke-width="9.5" d="M 378 102 C 382 92 390 84 400 80"/>
+          <path id="stroke-A" class="ink-path" data-stroke="A" stroke-width="11.5" d="M 420 286 C 448 276 466 228 484 170 C 498 122 512 84 532 82 C 550 80 552 122 558 174 C 564 224 568 264 588 282 C 602 294 618 280 614 260 C 606 238 574 220 532 214 C 494 208 456 218 438 242 C 430 254 440 264 462 262 C 500 258 556 228 630 226"/>
+          <path id="stroke-D" class="ink-path" data-stroke="D" stroke-width="11.5" d="M 702 112 C 714 94 738 86 752 94 C 748 102 730 106 718 118 C 704 148 698 202 694 256 C 692 278 702 290 718 284 C 736 278 744 250 750 204 C 756 162 764 124 778 110 C 796 92 832 98 862 134 C 890 168 894 224 868 262 C 846 294 798 298 754 280"/>
+          <path id="stroke-L" class="ink-path" data-stroke="L" stroke-width="11.5" d="M 922 122 C 934 98 956 82 978 88 C 986 90 986 100 976 104 C 958 110 948 132 944 160 C 936 202 928 244 922 266 C 918 286 938 290 960 280 C 992 266 1024 250 1052 236"/>
+          <path id="stroke-C" class="ink-path" data-stroke="C" stroke-width="11.5" d="M 1134 128 C 1122 98 1084 82 1054 98 C 1022 116 1006 164 1010 214 C 1016 270 1054 298 1094 286 C 1118 278 1136 260 1146 240"/>
+        </g>
+        <g id="spark" aria-hidden="true" style="display:none">
+          <path id="sparkTrailWide" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d=""/>
+          <path id="sparkTrailMid" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d=""/>
+          <path id="sparkTrailCore" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d=""/>
+          <circle id="sparkHalo" cx="0" cy="0" r="15" fill="url(#sparkHaloGrad)"/>
+          <circle id="sparkCore" cx="0" cy="0" r="3.3" fill="#FFFFFF"/>
+          <circle id="sparkHot" cx="0" cy="0" r="1.4" fill="#FFFFFF"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <nav id="menu" aria-label="Main menu" data-i18n-aria="main.aria" aria-hidden="true" inert>
+    <div class="menu-slot" inert>
+      <button type="button" class="menu-button" data-modal="singleplayer">
+        <svg class="menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 11h4M8 9v4m7-1h.01M18 10h.01m-.69-5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></svg>
+        <span class="menu-label" data-i18n="menu.singleplayer">Singleplayer</span>
+      </button>
+    </div>
+    <div class="menu-slot" inert>
+      <button type="button" class="menu-button" data-modal="multiplayer">
+        <svg class="menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg>
+        <span class="menu-label" data-i18n="menu.multiplayer">Multiplayer</span>
+      </button>
+    </div>
+    <div class="menu-slot" inert>
+      <button type="button" class="menu-button" data-modal="altmanager">
+        <svg class="menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m14.305 19.53l.923-.382m0-2.296l-.923-.383m2.547-1.241l-.383-.923m.383 6.467l-.383.924m2.679-6.468l.383-.923m-.001 7.391l-.382-.924M2 21a8 8 0 0 1 10.434-7.62m8.338 3.472l.924-.383m-.924 2.679l.924.383"/><circle cx="10" cy="8" r="5"/><circle cx="18" cy="18" r="3"/></svg>
+        <span class="menu-label" data-i18n="menu.altmanager">Alt Manager</span>
+      </button>
+    </div>
+    <div class="menu-slot" inert>
+      <button type="button" class="menu-button" data-modal="options">
+        <svg class="menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 5H3m9 14H3M14 3v4m2 10v4m5-9h-9m9 7h-5m5-14h-7m-6 5v4m0-2H3"/></svg>
+        <span class="menu-label" data-i18n="menu.options">Options</span>
+      </button>
+    </div>
+    <div class="menu-slot" inert>
+      <button type="button" class="menu-button" data-modal="quit">
+        <svg class="menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 17l5-5l-5-5m5 5H9m0 9H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg>
+        <span class="menu-label" data-i18n="menu.quit">Quit</span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="periphery" id="periphery" aria-hidden="true" inert>
+    <div class="periph-watermark" id="watermarkWrap">
+      <div class="brand-mark" role="img" aria-label="ViA DLC">
+        <span class="brand-mark__via">ViA</span><span class="brand-mark__space" aria-hidden="true"> </span><span class="brand-mark__dlc"><span class="brand-mark__d">D</span><span class="brand-mark__lc">LC</span></span>
+      </div>
+    </div>
+    <div class="periph-status" id="statusWrap"><span class="status-text" id="statusText" data-i18n="statusLine">ViA DLC • Build 26.3 • Ready</span></div>
+    <button type="button" class="periph-languages" id="languagesBtn" data-modal="languages">
+      <svg class="menu-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 8l6 6m-7 0l6-6l2-3M2 5h12M7 2h1m14 20l-5-10l-5 10m2-4h6"/></svg>
+      <span data-i18n="languages">Languages</span>
+    </button>
+  </div>
+
+  <div class="test-controls" id="testControls" role="group" aria-label="Prototype scenarios" data-i18n-aria="test.groupAria" hidden inert aria-hidden="true">
+    <button type="button" class="test-button" id="testFirst" aria-pressed="true"><span class="test-dot" aria-hidden="true"></span>[Test: First Launch]</button>
+    <button type="button" class="test-button" id="testRepeat" aria-pressed="false"><span class="test-dot" aria-hidden="true"></span>[Test: Repeat Launch]</button>
+  </div>
+
+  <div class="quit-screen" id="quitScreen" hidden aria-hidden="true">
+    <div class="quit-screen__inner">
+      <div class="brand-mark brand-mark--quit" role="img" aria-label="ViA DLC">
+        <span class="brand-mark__via">ViA</span><span class="brand-mark__space" aria-hidden="true"> </span><span class="brand-mark__dlc"><span class="brand-mark__d">D</span><span class="brand-mark__lc">LC</span></span>
+      </div>
+      <button type="button" class="btn btn--primary" id="returnToTitle" data-i18n="quit.return">Return to Title</button>
+    </div>
+  </div>
+
+  <div class="toast" id="storageToast" role="status" aria-live="polite" hidden><span data-i18n="storage.toast">Local storage is unavailable. Settings will stay in memory for this tab.</span></div>
+
+  <div class="modal-root" id="modalRoot" hidden>
+    <div class="modal-overlay" id="modalOverlay"></div>
+    <section class="modal-panel" id="modalPanel" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+      <header class="modal-head">
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <button type="button" class="modal-close" id="modalClose" aria-label="Close dialog" data-i18n-aria="modal.closeAria">
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <div class="modal-body" id="modalBody"></div>
+    </section>
+  </div>
+</div>
+<div class="boot" id="boot" aria-hidden="true"></div>
+<script>
+(function () {
+  'use strict';
+
+  const doc = document;
+  const root = doc.documentElement;
+  const VIA = (window.VIA_DLC = window.VIA_DLC || {});
+  const $ = (id) => doc.getElementById(id);
+  const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+  const TAU = Math.PI * 2;
+
+  function easeOutCubic(x) {
+    const inv = 1 - x;
+    return 1 - inv * inv * inv;
+  }
+  function easeInOutQuad(x) {
+    return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => {
+      if (ch === '&') return '&amp;';
+      if (ch === '<') return '&lt;';
+      if (ch === '>') return '&gt;';
+      if (ch === '"') return '&quot;';
+      return '&#39;';
+    });
+  }
+
+  /* ---------- Storage keys ---------- */
+  const KEYS = {
+    seen: 'viaDlc.mainMenu.seen.v1',
+    lang: 'viaDlc.lang.v1',
+    options: 'viaDlc.options.v1',
+    altAccounts: 'viaDlc.alt.accounts.v1',
+    altActive: 'viaDlc.alt.active.v1'
+  };
+
+  /* ---------- Safe storage (try/catch + in-memory fallback) ---------- */
+  const memoryStore = new Map();
+  let localWritable = true;
+  let storageNotified = false;
+
+  function notifyStorageFailure() {
+    if (storageNotified) return;
+    storageNotified = true;
+    const toast = $('storageToast');
+    if (!toast) return;
+    toast.hidden = false;
+    toast.dataset.active = 'true';
+  }
+
+  function disableLocalStorage() {
+    localWritable = false;
+    notifyStorageFailure();
+  }
+
+  const safeStorage = {
+    get available() { return localWritable; },
+    get(key) {
+      if (localWritable) {
+        try {
+          const value = window.localStorage.getItem(key);
+          if (value !== null) return value;
+        } catch (err) {
+          disableLocalStorage();
+        }
+      }
+      return memoryStore.has(key) ? memoryStore.get(key) : null;
+    },
+    set(key, value) {
+      const text = String(value);
+      memoryStore.set(key, text);
+      if (localWritable) {
+        try {
+          window.localStorage.setItem(key, text);
+        } catch (err) {
+          disableLocalStorage();
+        }
+      }
+      return true;
+    },
+    remove(key) {
+      memoryStore.delete(key);
+      if (localWritable) {
+        try { window.localStorage.removeItem(key); }
+        catch (err) { disableLocalStorage(); }
+      }
+    }
+  };
+
+  /* ---------- Dictionary (EN / RU) ---------- */
+  const I18N = {
+    en: {
+      'brand.name': 'ViA DLC',
+      'main.aria': 'Main menu',
+      'menu.singleplayer': 'Singleplayer',
+      'menu.multiplayer': 'Multiplayer',
+      'menu.altmanager': 'Alt Manager',
+      'menu.options': 'Options',
+      'menu.quit': 'Quit',
+      'languages': 'Languages',
+      'statusLine': 'ViA DLC \u2022 Build 26.3 \u2022 Ready',
+      'test.groupAria': 'Prototype scenarios',
+      'modal.closeAria': 'Close dialog',
+      'common.close': 'Close',
+      'singleplayer.title': 'Singleplayer',
+      'singleplayer.empty': 'Local worlds are not part of the demo prototype',
+      'multiplayer.title': 'Multiplayer',
+      'multiplayer.empty': 'No configured servers in the prototype',
+      'alt.title': 'Alt Manager',
+      'alt.saved': 'Saved accounts',
+      'alt.emptyTitle': 'No accounts yet',
+      'alt.emptyCopy': 'Add a nickname below to create your first Offline account.',
+      'alt.use': 'Use',
+      'alt.remove': 'Remove',
+      'alt.active': 'Active',
+      'alt.useAria': 'Use {name}',
+      'alt.useActiveAria': 'Use {name} (active account)',
+      'alt.removeAria': 'Remove {name}',
+      'alt.nickname': 'Nickname',
+      'alt.add': 'Add',
+      'alt.footnote': '3\u201316 letters, numbers or underscores. New accounts are Offline and stay in this browser.',
+      'alt.errLimit': 'Account limit reached (8). Remove one before adding another.',
+      'alt.errEmpty': 'Enter a nickname.',
+      'alt.errChars': 'Use only letters, numbers and underscores.',
+      'alt.errLength': 'Nickname must be 3\u201316 characters.',
+      'alt.errDup': 'That nickname is already saved.',
+      'alt.added': 'Added {name} as Offline.',
+      'options.title': 'Options',
+      'options.fov': 'FOV',
+      'options.volume': 'Master Volume',
+      'options.glow': 'Glow',
+      'options.note': 'Master Volume is saved for future audio; the prototype is silent.',
+      'quit.title': 'Quit ViA DLC?',
+      'quit.text': 'This prototype runs inside a browser tab. Closing the tab ends the demo session; your accounts and settings stay in this browser.',
+      'quit.stay': 'Stay',
+      'quit.confirm': 'Quit Demo',
+      'quit.return': 'Return to Title',
+      'lang.title': 'Languages',
+      'lang.en': 'English',
+      'lang.ru': '\u0420\u0443\u0441\u0441\u043a\u0438\u0439',
+      'lang.enAria': 'Switch to English',
+      'lang.ruAria': 'Switch to Russian',
+      'lang.selectedAria': 'Selected',
+      'storage.toast': 'Local storage is unavailable. Settings will stay in memory for this tab.',
+      'skin.change': 'Change Skin',
+      'skin.model': 'Model: Classic / Slim',
+      'skin.pose': 'Pose / Emotion',
+      'skin.idle': 'Idle',
+      'skin.walking': 'Walking',
+      'skin.flying': 'Flying',
+      'skin.wave': 'Wave',
+      'skin.load': 'Load',
+      'skin.upload': 'Upload .png',
+      'skin.override': 'Local override (all servers)',
+      'skin.autoCommand': 'Auto /skin command on join',
+      'skin.cloudSync': 'ViA Cloud Sync',
+      'skin.waiting': 'Waiting for client connection',
+      'skin.notFound': 'Player not found or service unavailable'
+    },
+    ru: {
+      'brand.name': 'ViA DLC',
+      'main.aria': '\u0413\u043b\u0430\u0432\u043d\u043e\u0435 \u043c\u0435\u043d\u044e',
+      'menu.singleplayer': '\u041e\u0434\u0438\u043d\u043e\u0447\u043d\u0430\u044f \u0438\u0433\u0440\u0430',
+      'menu.multiplayer': '\u0421\u0435\u0442\u0435\u0432\u0430\u044f \u0438\u0433\u0440\u0430',
+      'menu.altmanager': '\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u043e\u0432',
+      'menu.options': '\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438',
+      'menu.quit': '\u0412\u044b\u0445\u043e\u0434',
+      'languages': '\u042f\u0437\u044b\u043a',
+      'statusLine': 'ViA DLC \u2022 Build 26.3 \u2022 \u0413\u043e\u0442\u043e\u0432\u043e',
+      'test.groupAria': '\u0421\u0446\u0435\u043d\u0430\u0440\u0438\u0438 \u043f\u0440\u043e\u0442\u043e\u0442\u0438\u043f\u0430',
+      'modal.closeAria': '\u0417\u0430\u043a\u0440\u044b\u0442\u044c \u043e\u043a\u043d\u043e',
+      'common.close': '\u0417\u0430\u043a\u0440\u044b\u0442\u044c',
+      'singleplayer.title': '\u041e\u0434\u0438\u043d\u043e\u0447\u043d\u0430\u044f \u0438\u0433\u0440\u0430',
+      'singleplayer.empty': '\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u044b\u0435 \u043c\u0438\u0440\u044b \u043d\u0435 \u0432\u0445\u043e\u0434\u044f\u0442 \u0432 \u0434\u0435\u043c\u043e-\u043f\u0440\u043e\u0442\u043e\u0442\u0438\u043f',
+      'multiplayer.title': '\u0421\u0435\u0442\u0435\u0432\u0430\u044f \u0438\u0433\u0440\u0430',
+      'multiplayer.empty': '\u0412 \u043f\u0440\u043e\u0442\u043e\u0442\u0438\u043f\u0435 \u043d\u0435\u0442 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043d\u043d\u044b\u0445 \u0441\u0435\u0440\u0432\u0435\u0440\u043e\u0432',
+      'alt.title': '\u041c\u0435\u043d\u0435\u0434\u0436\u0435\u0440 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u043e\u0432',
+      'alt.saved': '\u0421\u043e\u0445\u0440\u0430\u043d\u0451\u043d\u043d\u044b\u0435 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u044b',
+      'alt.emptyTitle': '\u0410\u043a\u043a\u0430\u0443\u043d\u0442\u043e\u0432 \u043f\u043e\u043a\u0430 \u043d\u0435\u0442',
+      'alt.emptyCopy': '\u0414\u043e\u0431\u0430\u0432\u044c\u0442\u0435 \u043d\u0438\u043a \u043d\u0438\u0436\u0435, \u0447\u0442\u043e\u0431\u044b \u0441\u043e\u0437\u0434\u0430\u0442\u044c \u043f\u0435\u0440\u0432\u044b\u0439 Offline-\u0430\u043a\u043a\u0430\u0443\u043d\u0442.',
+      'alt.use': '\u0412\u044b\u0431\u0440\u0430\u0442\u044c',
+      'alt.remove': '\u0423\u0434\u0430\u043b\u0438\u0442\u044c',
+      'alt.active': '\u0410\u043a\u0442\u0438\u0432\u0435\u043d',
+      'alt.useAria': '\u0412\u044b\u0431\u0440\u0430\u0442\u044c {name}',
+      'alt.useActiveAria': '\u0412\u044b\u0431\u0440\u0430\u0442\u044c {name} (\u0430\u043a\u0442\u0438\u0432\u043d\u044b\u0439 \u0430\u043a\u043a\u0430\u0443\u043d\u0442)',
+      'alt.removeAria': '\u0423\u0434\u0430\u043b\u0438\u0442\u044c {name}',
+      'alt.nickname': '\u041d\u0438\u043a\u043d\u0435\u0439\u043c',
+      'alt.add': '\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c',
+      'alt.footnote': '3\u201316 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432: \u043b\u0430\u0442\u0438\u043d\u0441\u043a\u0438\u0435 \u0431\u0443\u043a\u0432\u044b, \u0446\u0438\u0444\u0440\u044b \u0438\u043b\u0438 \u043f\u043e\u0434\u0447\u0451\u0440\u043a\u0438\u0432\u0430\u043d\u0438\u0435. \u041d\u043e\u0432\u044b\u0435 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u044b \u043f\u043e\u043b\u0443\u0447\u0430\u044e\u0442 \u0442\u0438\u043f Offline \u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u044e\u0442\u0441\u044f \u0432 \u044d\u0442\u043e\u043c \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.',
+      'alt.errLimit': '\u0414\u043e\u0441\u0442\u0438\u0433\u043d\u0443\u0442 \u043b\u0438\u043c\u0438\u0442 8 \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u043e\u0432. \u0423\u0434\u0430\u043b\u0438\u0442\u0435 \u043e\u0434\u0438\u043d, \u043f\u0440\u0435\u0436\u0434\u0435 \u0447\u0435\u043c \u0434\u043e\u0431\u0430\u0432\u043b\u044f\u0442\u044c \u043d\u043e\u0432\u044b\u0439.',
+      'alt.errEmpty': '\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043d\u0438\u043a\u043d\u0435\u0439\u043c.',
+      'alt.errChars': '\u0414\u043e\u043f\u0443\u0441\u0442\u0438\u043c\u044b \u0442\u043e\u043b\u044c\u043a\u043e \u043b\u0430\u0442\u0438\u043d\u0441\u043a\u0438\u0435 \u0431\u0443\u043a\u0432\u044b, \u0446\u0438\u0444\u0440\u044b \u0438 \u043f\u043e\u0434\u0447\u0451\u0440\u043a\u0438\u0432\u0430\u043d\u0438\u0435.',
+      'alt.errLength': '\u041d\u0438\u043a\u043d\u0435\u0439\u043c \u0434\u043e\u043b\u0436\u0435\u043d \u0441\u043e\u0434\u0435\u0440\u0436\u0430\u0442\u044c \u043e\u0442 3 \u0434\u043e 16 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432.',
+      'alt.errDup': '\u0422\u0430\u043a\u043e\u0439 \u043d\u0438\u043a\u043d\u0435\u0439\u043c \u0443\u0436\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d.',
+      'alt.added': '\u0410\u043a\u043a\u0430\u0443\u043d\u0442 {name} \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d \u0441 \u0442\u0438\u043f\u043e\u043c Offline.',
+      'options.title': '\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438',
+      'options.fov': 'FOV',
+      'options.volume': '\u041e\u0431\u0449\u0430\u044f \u0433\u0440\u043e\u043c\u043a\u043e\u0441\u0442\u044c',
+      'options.glow': '\u0421\u0432\u0435\u0447\u0435\u043d\u0438\u0435',
+      'options.note': '\u041e\u0431\u0449\u0430\u044f \u0433\u0440\u043e\u043c\u043a\u043e\u0441\u0442\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0435\u0442\u0441\u044f \u0434\u043b\u044f \u0431\u0443\u0434\u0443\u0449\u0435\u0433\u043e \u0437\u0432\u0443\u043a\u0430; \u043f\u0440\u043e\u0442\u043e\u0442\u0438\u043f \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u0431\u0435\u0437 \u0437\u0432\u0443\u043a\u0430.',
+      'quit.title': '\u0412\u044b\u0439\u0442\u0438 \u0438\u0437 ViA DLC?',
+      'quit.text': '\u041f\u0440\u043e\u0442\u043e\u0442\u0438\u043f \u0440\u0430\u0431\u043e\u0442\u0430\u0435\u0442 \u0432\u043e \u0432\u043a\u043b\u0430\u0434\u043a\u0435 \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0430. \u0417\u0430\u043a\u0440\u044b\u0442\u0438\u0435 \u0432\u043a\u043b\u0430\u0434\u043a\u0438 \u0437\u0430\u0432\u0435\u0440\u0448\u0430\u0435\u0442 \u0434\u0435\u043c\u043e-\u0441\u0435\u0441\u0441\u0438\u044e; \u0430\u043a\u043a\u0430\u0443\u043d\u0442\u044b \u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043e\u0441\u0442\u0430\u044e\u0442\u0441\u044f \u0432 \u044d\u0442\u043e\u043c \u0431\u0440\u0430\u0443\u0437\u0435\u0440\u0435.',
+      'quit.stay': '\u041e\u0441\u0442\u0430\u0442\u044c\u0441\u044f',
+      'quit.confirm': '\u0412\u044b\u0439\u0442\u0438 \u0438\u0437 \u0434\u0435\u043c\u043e',
+      'quit.return': '\u0412\u0435\u0440\u043d\u0443\u0442\u044c\u0441\u044f \u043a \u0442\u0438\u0442\u0443\u043b\u0443',
+      'lang.title': '\u042f\u0437\u044b\u043a',
+      'lang.en': 'English',
+      'lang.ru': '\u0420\u0443\u0441\u0441\u043a\u0438\u0439',
+      'lang.enAria': '\u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043d\u0430 \u0430\u043d\u0433\u043b\u0438\u0439\u0441\u043a\u0438\u0439',
+      'lang.ruAria': '\u041f\u0435\u0440\u0435\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u043d\u0430 \u0440\u0443\u0441\u0441\u043a\u0438\u0439',
+      'lang.selectedAria': '\u0412\u044b\u0431\u0440\u0430\u043d',
+      'storage.toast': '\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u043e\u0435 \u0445\u0440\u0430\u043d\u0438\u043b\u0438\u0449\u0435 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e. \u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u0442\u0441\u044f \u0432 \u043f\u0430\u043c\u044f\u0442\u0438 \u0434\u043e \u0437\u0430\u043a\u0440\u044b\u0442\u0438\u044f \u0432\u043a\u043b\u0430\u0434\u043a\u0438.',
+      'skin.change': '\u0421\u043c\u0435\u043d\u0438\u0442\u044c \u0441\u043a\u0438\u043d',
+      'skin.model': '\u041c\u043e\u0434\u0435\u043b\u044c: Classic / Slim',
+      'skin.pose': '\u041f\u043e\u0437\u0430 / \u042d\u043c\u043e\u0446\u0438\u044f',
+      'skin.idle': '\u0421\u0442\u043e\u0439\u043a\u0430',
+      'skin.walking': '\u0425\u043e\u0434\u044c\u0431\u0430',
+      'skin.flying': '\u041f\u043e\u043b\u0451\u0442',
+      'skin.wave': '\u0412\u0437\u043c\u0430\u0445',
+      'skin.load': '\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c',
+      'skin.upload': '\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c .png',
+      'skin.override': '\u041b\u043e\u043a\u0430\u043b\u044c\u043d\u0430\u044f \u043f\u043e\u0434\u043c\u0435\u043d\u0430 (\u0432\u0441\u0435 \u0441\u0435\u0440\u0432\u0435\u0440\u044b)',
+      'skin.autoCommand': '\u0410\u0432\u0442\u043e-\u043a\u043e\u043c\u0430\u043d\u0434\u0430 /skin \u043f\u0440\u0438 \u0432\u0445\u043e\u0434\u0435',
+      'skin.cloudSync': 'ViA Cloud Sync',
+      'skin.waiting': '\u041e\u0436\u0438\u0434\u0430\u0435\u0442 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u044f \u043a\u043b\u0438\u0435\u043d\u0442\u0430',
+      'skin.notFound': '\u0418\u0433\u0440\u043e\u043a \u043d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d \u0438\u043b\u0438 \u0441\u0435\u0440\u0432\u0438\u0441 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d'
+    }
+  };
+
+  let currentLang = safeStorage.get(KEYS.lang) === 'ru' ? 'ru' : 'en';
+
+  function t(key, vars) {
+    const table = I18N[currentLang] || I18N.en;
+    let text = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : (I18N.en[key] || key);
+    if (vars) {
+      text = text.replace(/\{(\w+)\}/g, (match, name) => (
+        Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : match
+      ));
+    }
+    return text;
+  }
+
+  function applyI18n() {
+    root.lang = currentLang;
+    const textNodes = doc.querySelectorAll('[data-i18n]');
+    for (let i = 0; i < textNodes.length; i++) {
+      textNodes[i].textContent = t(textNodes[i].dataset.i18n);
+    }
+    const ariaNodes = doc.querySelectorAll('[data-i18n-aria]');
+    for (let i = 0; i < ariaNodes.length; i++) {
+      ariaNodes[i].setAttribute('aria-label', t(ariaNodes[i].dataset.i18nAria));
+    }
+    const placeholderNodes = doc.querySelectorAll('[data-i18n-placeholder]');
+    for (let i = 0; i < placeholderNodes.length; i++) {
+      placeholderNodes[i].setAttribute('placeholder', t(placeholderNodes[i].dataset.i18nPlaceholder));
+    }
+    const titleNodes = doc.querySelectorAll('[data-i18n-title]');
+    for (let i = 0; i < titleNodes.length; i++) {
+      titleNodes[i].setAttribute('title', t(titleNodes[i].dataset.i18nTitle));
+    }
+    const toast = $('storageToast');
+    if (toast && toast.dataset.active === 'true') toast.hidden = false;
+  }
+
+  function registerStrings(extra) {
+    if (!extra || typeof extra !== 'object') return;
+    const langs = Object.keys(extra);
+    for (let i = 0; i < langs.length; i++) {
+      const lang = langs[i];
+      if (!I18N[lang] || !extra[lang] || typeof extra[lang] !== 'object') continue;
+      const keys = Object.keys(extra[lang]);
+      for (let k = 0; k < keys.length; k++) I18N[lang][keys[k]] = String(extra[lang][keys[k]]);
+    }
+    applyI18n();
+  }
+
+  /* ---------- DOM references ---------- */
+  const app = $('app');
+  const world = $('world');
+  const veil = $('veil');
+  const boot = $('boot');
+  const logoLayer = $('logoLayer');
+  const logo = $('logo');
+  const menu = $('menu');
+  const slots = Array.prototype.slice.call(menu.querySelectorAll('.menu-slot'));
+  const menuButtons = Array.prototype.slice.call(menu.querySelectorAll('.menu-button'));
+  const periphery = $('periphery');
+  const watermarkWrap = $('watermarkWrap');
+  const statusWrap = $('statusWrap');
+  const statusText = $('statusText');
+  const languagesBtn = $('languagesBtn');
+  const testControls = $('testControls');
+  const testFirst = $('testFirst');
+  const testRepeat = $('testRepeat');
+  const quitScreen = $('quitScreen');
+  const returnToTitle = $('returnToTitle');
+  const storageToast = $('storageToast');
+  const modalRoot = $('modalRoot');
+  const modalOverlay = $('modalOverlay');
+  const modalPanel = $('modalPanel');
+  const modalTitle = $('modalTitle');
+  const modalClose = $('modalClose');
+  const modalBody = $('modalBody');
+
+  const ICON_CHECK = '<svg class="icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"/></svg>';
+
+  /* ---------- Modal templates ---------- */
+  function renderEmptyTemplate(titleKey, emptyKey) {
+    return '<p class="modal-text" data-i18n="' + emptyKey + '">' + escapeHtml(t(emptyKey)) + '</p>' +
+      '<div class="modal-actions"><button type="button" class="btn btn--primary" data-action="close-modal" data-i18n="common.close">' + escapeHtml(t('common.close')) + '</button></div>';
+  }
+
+  function renderOptionsBody() {
+    const rows = [
+      { key: 'FOV', id: 'optFov', min: 70, max: 110, labelKey: 'options.fov' },
+      { key: 'Master Volume', id: 'optVolume', min: 0, max: 100, labelKey: 'options.volume' },
+      { key: 'Glow', id: 'optGlow', min: 0, max: 100, labelKey: 'options.glow' }
+    ];
+    let html = '<div class="option-list">';
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const value = optionsApi.values[row.key];
+      html += '<div class="option-row">' +
+        '<label class="option-label" for="' + row.id + '" data-i18n="' + row.labelKey + '">' + escapeHtml(t(row.labelKey)) + '</label>' +
+        '<input class="range" type="range" id="' + row.id + '" data-option="' + row.key + '" min="' + row.min + '" max="' + row.max + '" step="1" value="' + value + '">' +
+        '<output class="option-value" id="' + row.id + 'Value" for="' + row.id + '">' + value + '</output>' +
+      '</div>';
+    }
+    html += '</div>' +
+      '<p class="option-note" data-i18n="options.note">' + escapeHtml(t('options.note')) + '</p>' +
+      '<div class="modal-actions"><button type="button" class="btn btn--primary" data-action="close-modal" data-i18n="common.close">' + escapeHtml(t('common.close')) + '</button></div>';
+    return html;
+  }
+
+  function renderLanguagesBody() {
+    const langs = [
+      { id: 'en', labelKey: 'lang.en', ariaKey: 'lang.enAria' },
+      { id: 'ru', labelKey: 'lang.ru', ariaKey: 'lang.ruAria' }
+    ];
+    let html = '<ul class="lang-list">';
+    for (let i = 0; i < langs.length; i++) {
+      const item = langs[i];
+      const active = currentLang === item.id;
+      html += '<li><button type="button" class="lang-option" data-action="set-lang" data-lang="' + item.id + '" aria-pressed="' + (active ? 'true' : 'false') + '" aria-label="' + escapeHtml(t(item.ariaKey)) + (active ? ', ' + escapeHtml(t('lang.selectedAria')) : '') + '">' +
+        '<span>' + escapeHtml(t(item.labelKey)) + '</span>' + ICON_CHECK + '</button></li>';
+    }
+    html += '</ul>';
+    return html;
+  }
+
+  const MODALS = {
+    singleplayer: {
+      titleKey: 'singleplayer.title',
+      wide: false,
+      body: () => renderEmptyTemplate('singleplayer.title', 'singleplayer.empty')
+    },
+    multiplayer: {
+      titleKey: 'multiplayer.title',
+      wide: false,
+      body: () => renderEmptyTemplate('multiplayer.title', 'multiplayer.empty')
+    },
+    altmanager: {
+      titleKey: 'alt.title',
+      wide: true,
+      body: () => renderAltManagerBody()
+    },
+    options: {
+      titleKey: 'options.title',
+      wide: false,
+      body: () => renderOptionsBody()
+    },
+    quit: {
+      titleKey: 'quit.title',
+      wide: false,
+      body: () => '<p class="modal-text" data-i18n="quit.text">' + escapeHtml(t('quit.text')) + '</p>' +
+        '<div class="modal-actions">' +
+          '<button type="button" class="btn" data-action="stay-quit" data-i18n="quit.stay">' + escapeHtml(t('quit.stay')) + '</button>' +
+          '<button type="button" class="btn btn--primary" data-action="quit-demo" data-i18n="quit.confirm">' + escapeHtml(t('quit.confirm')) + '</button>' +
+        '</div>'
+    },
+    languages: {
+      titleKey: 'lang.title',
+      wide: false,
+      body: () => renderLanguagesBody()
+    }
+  };
+
+  /* ---------- Modal shell ---------- */
+  const FOCUSABLE_SELECTOR = 'button:not([disabled]), input:not([disabled]), a[href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const modalState = { name: null, trigger: null, closing: false, closeStarted: 0 };
+
+  function resetMenuHover() {
+    if (VIA.menu && typeof VIA.menu.resetHover === 'function') {
+      try { VIA.menu.resetHover(); } catch (err) { /* future hook must never break the base */ }
+    }
+    if (VIA.dock && typeof VIA.dock.close === 'function') {
+      try { VIA.dock.close(); } catch (err) { /* future hook */ }
+    }
+    if (VIA.popover && typeof VIA.popover.close === 'function') {
+      try { VIA.popover.close(); } catch (err) { /* future hook */ }
+    }
+    doc.dispatchEvent(new CustomEvent('via:menu-hover-reset'));
+  }
+
+  function closeFutureLayers() {
+    const selectors = ['[data-via-dock]', '[data-via-popover]', '.dock.is-open', '.popover.is-open'];
+    for (let s = 0; s < selectors.length; s++) {
+      const nodes = doc.querySelectorAll(selectors[s]);
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        if (node.hasAttribute('data-via-dock') || node.hasAttribute('data-via-popover')) node.hidden = true;
+        node.classList.remove('is-open');
+      }
+    }
+  }
+
+  function syncBackground() {
+    const modalOpen = !!modalState.name;
+    if (!state.bootDone || state.quit || modalOpen) {
+      testControls.setAttribute('inert', '');
+      testControls.setAttribute('aria-hidden', 'true');
+    } else {
+      testControls.removeAttribute('inert');
+      testControls.removeAttribute('aria-hidden');
+    }
+    if (modalOpen || !state.menuLive) {
+      menu.setAttribute('inert', '');
+      menu.setAttribute('aria-hidden', 'true');
+    } else {
+      menu.removeAttribute('inert');
+      menu.removeAttribute('aria-hidden');
+    }
+    if (modalOpen || !state.periphLive) {
+      periphery.setAttribute('inert', '');
+      periphery.setAttribute('aria-hidden', 'true');
+    } else {
+      periphery.removeAttribute('inert');
+      periphery.removeAttribute('aria-hidden');
+    }
+    if (modalOpen) {
+      world.setAttribute('inert', '');
+      logoLayer.setAttribute('inert', '');
+    } else {
+      world.removeAttribute('inert');
+      logoLayer.removeAttribute('inert');
+    }
+  }
+
+  function getModalFocusable() {
+    const items = modalPanel.querySelectorAll(FOCUSABLE_SELECTOR);
+    const list = [];
+    for (let i = 0; i < items.length; i++) {
+      const el = items[i];
+      if (el.disabled) continue;
+      if (el.closest('[hidden]')) continue;
+      if (el.getClientRects().length === 0) continue;
+      list.push(el);
+    }
+    return list;
+  }
+
+  function focusModalStart() {
+    try { modalPanel.focus({ preventScroll: true }); }
+    catch (err) { modalPanel.focus(); }
+  }
+
+  function focusBack(trigger) {
+    if (!trigger || typeof trigger.focus !== 'function' || !doc.contains(trigger)) return;
+    if (trigger.closest('[inert]') || trigger.closest('[hidden]') || trigger.disabled) return;
+    try { trigger.focus({ preventScroll: true }); }
+    catch (err) { trigger.focus(); }
+  }
+
+  function renderModalBody() {
+    const def = MODALS[modalState.name];
+    if (!def) return;
+    modalTitle.textContent = t(def.titleKey);
+    modalBody.innerHTML = def.body();
+    modalBody.scrollTop = 0;
+    if (modalState.name === 'altmanager') {
+      const feedback = $('altFeedback');
+      if (feedback) {
+        feedback.textContent = '';
+        feedback.dataset.kind = 'ok';
+      }
+    }
+  }
+
+  function finalizeCloseModal(restoreFocus) {
+    modalRoot.hidden = true;
+    modalRoot.classList.remove('is-open', 'is-closing');
+    modalState.name = null;
+    modalState.trigger = null;
+    modalState.closing = false;
+    modalState.closeStarted = 0;
+    modalBody.innerHTML = '';
+    syncBackground();
+    if (restoreFocus !== false) focusBack(modalState.lastTrigger);
+    doc.dispatchEvent(new CustomEvent('via:modal-close'));
+  }
+
+  function closeModal(opts) {
+    const options = opts || {};
+    if (!modalState.name) return;
+    if (options.immediate) {
+      const trigger = modalState.trigger;
+      modalState.lastTrigger = trigger;
+      finalizeCloseModal(options.restoreFocus !== false);
+      return;
+    }
+    if (modalState.closing) return;
+    modalState.lastTrigger = modalState.trigger;
+    modalState.closing = true;
+    modalState.closeStarted = performance.now();
+    modalRoot.classList.remove('is-open');
+    modalRoot.classList.add('is-closing');
+  }
+
+  function openModal(name, trigger) {
+    const def = MODALS[name];
+    if (!def || state.quit || !state.bootDone) return;
+    if (modalState.name === name && !modalState.closing) return;
+    if (modalState.name) {
+      modalState.lastTrigger = null;
+      finalizeCloseModal(false);
+    }
+    const active = doc.activeElement;
+    const nextTrigger = trigger || (active && active !== doc.body ? active : null);
+
+    resetMenuHover();
+    closeFutureLayers();
+    doc.dispatchEvent(new CustomEvent('via:modal-open', { detail: { name: name } }));
+
+    modalState.name = name;
+    modalState.trigger = nextTrigger;
+    modalState.lastTrigger = nextTrigger;
+    modalState.closing = false;
+    modalState.closeStarted = 0;
+
+    if (def.wide) modalPanel.setAttribute('data-size', 'wide');
+    else modalPanel.removeAttribute('data-size');
+
+    renderModalBody();
+
+    modalRoot.classList.remove('is-closing', 'is-open');
+    modalRoot.hidden = false;
+    void modalRoot.offsetWidth;
+    modalRoot.classList.add('is-open');
+
+    syncBackground();
+    focusModalStart();
+  }
+
+  modalPanel.addEventListener('animationend', (event) => {
+    if (event.target !== modalPanel) return;
+    if (event.animationName !== 'panelOut') return;
+    if (!modalState.closing) return;
+    finalizeCloseModal(true);
+  });
+
+  function trapModalKeydown(event) {
+    if (!modalState.name) return;
+    if (event.key === 'Escape') {
+      if (!modalState.closing) {
+        event.preventDefault();
+        closeModal();
+      }
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    if (modalState.closing) {
+      event.preventDefault();
+      return;
+    }
+    const items = getModalFocusable();
+    if (items.length === 0) {
+      event.preventDefault();
+      focusModalStart();
+      return;
+    }
+    const active = doc.activeElement;
+    const index = items.indexOf(active);
+    if (event.shiftKey) {
+      if (index <= 0) {
+        event.preventDefault();
+        items[items.length - 1].focus();
+      }
+    } else if (index === -1 || index === items.length - 1) {
+      event.preventDefault();
+      items[0].focus();
+    }
+  }
+
+  /* ---------- Alt Manager: state and persistence ---------- */
+  const NICKNAME_RE = /^[A-Za-z0-9_]{3,16}$/;
+  const MAX_ACCOUNTS = 8;
+  const ACCOUNT_ID_RE = /^[A-Za-z0-9_-]{1,80}$/;
+
+  function createDefaultAccounts() {
+    return [
+      { id: 'via-dlc', name: 'ViaDLC', type: 'Premium' },
+      { id: 'obsidian-nib', name: 'ObsidianNib', type: 'Offline' },
+      { id: 'silver-fox', name: 'SilverFox', type: 'Premium' }
+    ];
+  }
+
+  function validateAccounts(data) {
+    if (!Array.isArray(data) || data.length > MAX_ACCOUNTS) return null;
+    const ids = new Set();
+    const names = new Set();
+    const clean = [];
+    for (let i = 0; i < data.length; i++) {
+      const item = data[i];
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+      if (typeof item.id !== 'string' || !ACCOUNT_ID_RE.test(item.id)) return null;
+      if (typeof item.name !== 'string' || !NICKNAME_RE.test(item.name)) return null;
+      if (item.type !== 'Premium' && item.type !== 'Offline') return null;
+      const folded = item.name.toLowerCase();
+      if (ids.has(item.id) || names.has(folded)) return null;
+      ids.add(item.id);
+      names.add(folded);
+      clean.push({ id: item.id, name: item.name, type: item.type });
+    }
+    return clean;
+  }
+
+  let altAccounts;
+  let altActiveId;
+
+  (function loadAltState() {
+    const rawAccounts = safeStorage.get(KEYS.altAccounts);
+    let accounts = null;
+    let repaired = false;
+    if (rawAccounts === null) {
+      accounts = createDefaultAccounts();
+    } else {
+      try {
+        accounts = validateAccounts(JSON.parse(rawAccounts));
+      } catch (err) {
+        accounts = null;
+      }
+      if (!accounts) {
+        accounts = createDefaultAccounts();
+        repaired = true;
+      }
+    }
+    const rawActive = safeStorage.get(KEYS.altActive);
+    let activeId = rawActive;
+    if (accounts.length === 0) {
+      activeId = '';
+      if (rawActive !== null && rawActive !== '') repaired = true;
+    } else if (typeof rawActive !== 'string' || !accounts.some((account) => account.id === rawActive)) {
+      activeId = accounts[0].id;
+      repaired = true;
+    }
+    altAccounts = accounts;
+    altActiveId = activeId;
+    if (repaired) {
+      safeStorage.set(KEYS.altAccounts, JSON.stringify(altAccounts));
+      safeStorage.set(KEYS.altActive, altActiveId);
+    }
+  })();
+
+  function persistAltState() {
+    safeStorage.set(KEYS.altAccounts, JSON.stringify(altAccounts));
+    safeStorage.set(KEYS.altActive, altActiveId || '');
+  }
+
+  function makeAccountId() {
+    let id;
+    do {
+      id = 'acc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    } while (altAccounts.some((account) => account.id === id));
+    return id;
+  }
+
+  /* ---------- Alt Manager: rendering ---------- */
+  function avatarInitials(name) {
+    const letters = name.replace(/_/g, '');
+    return (letters.slice(0, 2) || '??').toUpperCase();
+  }
+
+  function avatarTone(id) {
+    let sum = 0;
+    for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+    return sum % 3;
+  }
+
+  function renderAccountRow(account, activeId) {
+    const active = account.id === activeId;
+    const idAttr = escapeHtml(account.id);
+    const name = escapeHtml(account.name);
+    const type = escapeHtml(account.type);
+    const initials = escapeHtml(avatarInitials(account.name));
+    const useAria = escapeHtml(t(active ? 'alt.useActiveAria' : 'alt.useAria', { name: account.name }));
+    const removeAria = escapeHtml(t('alt.removeAria', { name: account.name }));
+    return '<li class="account-row' + (active ? ' is-active' : '') + '" data-account-id="' + idAttr + '">' +
+      '<button type="button" class="account-main" data-action="account-use" data-account-id="' + idAttr + '"' + (active ? ' aria-current="true"' : '') + ' aria-label="' + useAria + '">' +
+        '<span class="avatar" data-tone="' + avatarTone(account.id) + '" aria-hidden="true">' + initials + '</span>' +
+        '<span class="account-copy">' +
+          '<span class="account-name">' + name + '</span>' +
+          '<span class="account-meta"><span>' + type + '</span>' + (active ? '<span class="badge-active">' + escapeHtml(t('alt.active')) + '</span>' : '') + '</span>' +
+        '</span>' +
+      '</button>' +
+      '<span class="account-actions">' +
+        '<button type="button" class="row-btn row-btn--use" data-action="account-use" data-account-id="' + idAttr + '" aria-label="' + useAria + '">' + escapeHtml(t('alt.use')) + '</button>' +
+        '<button type="button" class="row-btn row-btn--remove" data-action="account-remove" data-account-id="' + idAttr + '" aria-label="' + removeAria + '">' + escapeHtml(t('alt.remove')) + '</button>' +
+      '</span>' +
+    '</li>';
+  }
+
+  function renderAltListHtml() {
+    const count = altAccounts.length;
+    let content;
+    if (count === 0) {
+      content = '<div class="empty-state">' +
+        '<p class="empty-title">' + escapeHtml(t('alt.emptyTitle')) + '</p>' +
+        '<p class="empty-copy">' + escapeHtml(t('alt.emptyCopy')) + '</p>' +
+      '</div>';
+    } else {
+      let rows = '';
+      for (let i = 0; i < count; i++) rows += renderAccountRow(altAccounts[i], altActiveId);
+      content = '<ul class="account-list">' + rows + '</ul>';
+    }
+    return '<div class="alt-toolbar"><span>' + escapeHtml(t('alt.saved')) + '</span><span class="alt-count" aria-live="polite">' + count + ' / ' + MAX_ACCOUNTS + '</span></div>' + content;
+  }
+
+  function renderAltManagerBody() {
+    return '<div id="altListHost">' + renderAltListHtml() + '</div>' +
+      '<form class="alt-form" id="altForm" novalidate>' +
+        '<input class="alt-input" id="altInput" name="nickname" type="text" placeholder="' + escapeHtml(t('alt.nickname')) + '" aria-label="' + escapeHtml(t('alt.nickname')) + '" data-i18n-placeholder="alt.nickname" data-i18n-aria="alt.nickname" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" aria-describedby="altFeedback">' +
+        '<button type="submit" class="btn btn--primary" data-i18n="alt.add">' + escapeHtml(t('alt.add')) + '</button>' +
+      '</form>' +
+      '<p class="form-feedback" id="altFeedback" role="status" aria-live="polite" data-kind="ok"></p>' +
+      '<p class="alt-footnote">' + escapeHtml(t('alt.footnote')) + '</p>' +
+      '<div class="modal-actions"><button type="button" class="btn" data-action="close-modal" data-i18n="common.close">' + escapeHtml(t('common.close')) + '</button></div>';
+  }
+
+  function updateAltList() {
+    const host = $('altListHost');
+    if (!host) return;
+    host.innerHTML = renderAltListHtml();
+  }
+
+  function setAltFeedback(message, kind) {
+    const feedback = $('altFeedback');
+    const input = $('altInput');
+    if (feedback) {
+      feedback.textContent = message;
+      feedback.dataset.kind = kind || 'ok';
+    }
+    if (input) input.setAttribute('aria-invalid', kind === 'error' ? 'true' : 'false');
+  }
+
+  function focusAccountControl(id, mode) {
+    const rows = modalBody.querySelectorAll('.account-row');
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (row.dataset.accountId !== id) continue;
+      let target = null;
+      if (mode === 'use') target = row.querySelector('.row-btn--use');
+      else if (mode === 'remove') target = row.querySelector('.row-btn--remove');
+      else target = row.querySelector('.account-main');
+      if (target) {
+        try { target.focus({ preventScroll: true }); } catch (err) { target.focus(); }
+        if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+      return;
+    }
+  }
+
+  /* ---------- Alt Manager: mutations ---------- */
+  function setActiveAccount(id) {
+    const exists = altAccounts.some((account) => account.id === id);
+    if (!exists || altActiveId === id) return false;
+    altActiveId = id;
+    persistAltState();
+    return true;
+  }
+
+  function removeAccount(id) {
+    const index = altAccounts.findIndex((account) => account.id === id);
+    if (index < 0) return;
+    const wasActive = altActiveId === id;
+    altAccounts.splice(index, 1);
+    if (altAccounts.length === 0) {
+      altActiveId = '';
+    } else if (wasActive || !altAccounts.some((account) => account.id === altActiveId)) {
+      altActiveId = altAccounts[0].id;
+    }
+    persistAltState();
+    updateAltList();
+    setAltFeedback('', 'ok');
+    if (altAccounts.length === 0) {
+      const input = $('altInput');
+      if (input) input.focus();
+    } else {
+      const next = altAccounts[Math.min(index, altAccounts.length - 1)];
+      focusAccountControl(next.id, 'remove');
+    }
+  }
+
+  function addAccount(rawName) {
+    const value = String(rawName || '').trim();
+    const input = $('altInput');
+    const fail = (message) => {
+      setAltFeedback(message, 'error');
+      if (input) input.focus();
+      return false;
+    };
+    if (altAccounts.length >= MAX_ACCOUNTS) return fail(t('alt.errLimit'));
+    if (value.length === 0) return fail(t('alt.errEmpty'));
+    if (/[^A-Za-z0-9_]/.test(value)) return fail(t('alt.errChars'));
+    if (value.length < 3 || value.length > 16) return fail(t('alt.errLength'));
+    if (altAccounts.some((account) => account.name.toLowerCase() === value.toLowerCase())) return fail(t('alt.errDup'));
+
+    const account = { id: makeAccountId(), name: value, type: 'Offline' };
+    altAccounts.push(account);
+    if (!altActiveId) altActiveId = account.id;
+    persistAltState();
+    if (input) input.value = '';
+    updateAltList();
+    setAltFeedback(t('alt.added', { name: value }), 'ok');
+    if (input) input.focus();
+    return true;
+  }
+
+  function handleAltSubmit(event) {
+    event.preventDefault();
+    const input = $('altInput');
+    if (!input) return;
+    addAccount(input.value);
+  }
+
+  const altApi = {
+    getAccounts() { return altAccounts.map((account) => ({ id: account.id, name: account.name, type: account.type })); },
+    getActiveId() { return altActiveId || ''; },
+    use(id) {
+      if (!setActiveAccount(id)) return false;
+      if (modalState.name === 'altmanager') updateAltList();
+      return true;
+    },
+    add(name) { return addAccount(name); },
+    remove(id) { removeAccount(id); }
+  };
+
+  /* ---------- Options: state, persistence, visual bindings ---------- */
+  const OPTION_DEFS = {
+    'FOV': { min: 70, max: 110, def: 90 },
+    'Master Volume': { min: 0, max: 100, def: 80 },
+    'Glow': { min: 0, max: 100, def: 70 }
+  };
+  const OPTION_ORDER = ['FOV', 'Master Volume', 'Glow'];
+
+  function loadOptionValues() {
+    const values = {
+      'FOV': OPTION_DEFS['FOV'].def,
+      'Master Volume': OPTION_DEFS['Master Volume'].def,
+      'Glow': OPTION_DEFS['Glow'].def
+    };
+    const raw = safeStorage.get(KEYS.options);
+    if (raw === null) return values;
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (err) { parsed = null; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return values;
+    for (let i = 0; i < OPTION_ORDER.length; i++) {
+      const key = OPTION_ORDER[i];
+      const def = OPTION_DEFS[key];
+      const num = Number(parsed[key]);
+      if (Number.isFinite(num)) values[key] = clamp(Math.round(num), def.min, def.max);
+    }
+    return values;
+  }
+
+  function persistOptions() {
+    const v = optionsApi.values;
+    safeStorage.set(KEYS.options, JSON.stringify({
+      'FOV': v['FOV'],
+      'Master Volume': v['Master Volume'],
+      'Glow': v['Glow']
+    }));
+  }
+
+  function applyGlow() {
+    const g = clamp(optionsApi.values.Glow, 0, 100) / 100;
+    root.style.setProperty('--glow-strength', g.toFixed(3));
+    root.style.setProperty('--glow-alpha', (0.5 * g).toFixed(3));
+    root.style.setProperty('--glow-blur', (2 + 16 * g).toFixed(1) + 'px');
+    const wide = $('inkGlowWide');
+    const tight = $('inkGlowTight');
+    if (wide) wide.setAttribute('values', '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ' + (0.26 * g).toFixed(3) + ' 0');
+    if (tight) tight.setAttribute('values', '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ' + (0.48 * g).toFixed(3) + ' 0');
+  }
+
+  function applyFov() {
+    oceanApi.setFov(optionsApi.values['FOV']);
+  }
+
+  function applyOption(key) {
+    if (key === 'Glow') applyGlow();
+    else if (key === 'FOV') applyFov();
+  }
+
+  function applyOptions() {
+    applyGlow();
+    applyFov();
+  }
+
+  function syncOptionOutputs() {
+    for (let i = 0; i < OPTION_ORDER.length; i++) {
+      const key = OPTION_ORDER[i];
+      const input = doc.querySelector('input[data-option="' + key + '"]');
+      if (input && Number(input.value) !== optionsApi.values[key]) input.value = String(optionsApi.values[key]);
+      const out = input ? $(input.id + 'Value') : null;
+      if (out) out.textContent = String(optionsApi.values[key]);
+    }
+  }
+
+  const optionsApi = {
+    values: loadOptionValues(),
+    get(key) { return Object.prototype.hasOwnProperty.call(optionsApi.values, key) ? optionsApi.values[key] : undefined; },
+    set(key, rawValue, persist) {
+      const def = OPTION_DEFS[key];
+      if (!def) return false;
+      const num = Number(rawValue);
+      if (!Number.isFinite(num)) return false;
+      const next = clamp(Math.round(num), def.min, def.max);
+      optionsApi.values[key] = next;
+      applyOption(key);
+      if (persist !== false) persistOptions();
+      return true;
+    },
+    apply: applyOptions,
+    sync: syncOptionOutputs
+  };
+
+  /* ---------- Ocean: raw WebGL shader with Canvas2D fallback ---------- */
+  const stageCanvas = $('stage');
+  const fallbackCanvas = $('stageFallback');
+  const MAX_BUFFER_PIXELS = 2200000;
+  const HORIZON = 0.48;
+
+  const VERT_SRC = [
+    'attribute vec2 aPos;',
+    'void main() {',
+    '  gl_Position = vec4(aPos, 0.0, 1.0);',
+    '}'
+  ].join('\n');
+
+  const FRAG_SRC = [
+    '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+    'precision highp float;',
+    '#else',
+    'precision mediump float;',
+    '#endif',
+    'uniform vec2 uRes;',
+    'uniform float uTime;',
+    'uniform float uFov;',
+    'uniform vec2 uPointer;',
+    'uniform float uMotion;',
+    'float hash21(vec2 p) {',
+    '  p = fract(p * vec2(123.34, 456.21));',
+    '  p += dot(p, p + 45.32);',
+    '  return fract(p.x * p.y);',
+    '}',
+    'float vnoise(vec2 p) {',
+    '  vec2 i = floor(p);',
+    '  vec2 f = fract(p);',
+    '  vec2 u = f * f * (3.0 - 2.0 * f);',
+    '  float a = hash21(i);',
+    '  float b = hash21(i + vec2(1.0, 0.0));',
+    '  float c = hash21(i + vec2(0.0, 1.0));',
+    '  float d = hash21(i + vec2(1.0, 1.0));',
+    '  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);',
+    '}',
+    'float fbm4(vec2 p) {',
+    '  float v = 0.0;',
+    '  float a = 0.5;',
+    '  for (int i = 0; i < 4; i++) {',
+    '    v += a * vnoise(p);',
+    '    p = mat2(0.80, -0.60, 0.60, 0.80) * p * 2.03 + vec2(11.7, 5.3);',
+    '    a *= 0.5;',
+    '  }',
+    '  return v;',
+    '}',
+    'float fbm2(vec2 p) {',
+    '  float v = 0.0;',
+    '  float a = 0.6;',
+    '  for (int i = 0; i < 2; i++) {',
+    '    v += a * vnoise(p);',
+    '    p = mat2(0.80, -0.60, 0.60, 0.80) * p * 2.11 + vec2(7.1, 3.4);',
+    '    a *= 0.45;',
+    '  }',
+    '  return v;',
+    '}',
+    'void main() {',
+    '  vec2 p = vec2(gl_FragCoord.x / uRes.x, 1.0 - gl_FragCoord.y / uRes.y);',
+    '  float aspect = uRes.x / uRes.y;',
+    '  float horizon = 0.48;',
+    '  float fovK = tan(radians(clamp(uFov, 70.0, 110.0)) * 0.5) / tan(radians(90.0) * 0.5);',
+    '  float par = uMotion;',
+    '  vec2 ptr = uPointer * par;',
+    '  vec3 silver = vec3(0.80, 0.82, 0.86);',
+    '  vec3 col;',
+    '  float below = p.y - horizon;',
+    '  float hazeBand = exp(-abs(below) * 14.0);',
+    '  vec3 sky = mix(vec3(0.0), vec3(0.02745, 0.03137, 0.04314), pow(smoothstep(0.0, horizon, p.y), 1.35));',
+    '  if (below <= 0.0) {',
+    '    vec2 hp = vec2(p.x * aspect * 1.2 + ptr.x * 0.05, p.y * 9.0);',
+    '    float hn = fbm2(hp + vec2(uTime * 0.010, 0.0));',
+    '    float haze = hazeBand * (0.25 + 0.75 * hn);',
+    '    col = sky + silver * haze * 0.105;',
+    '  } else {',
+    '    float dy = below;',
+    '    float depth = 0.105 / (dy * 2.35 + 0.010);',
+    '    float px = (p.x - 0.5) * aspect / fovK;',
+    '    vec2 wp = vec2(px * depth * 1.55, depth + uTime * 0.20) + ptr * vec2(0.45, 0.28);',
+    '    float detail = smoothstep(0.0, 0.16, dy);',
+    '    vec2 rp = vec2(wp.x * 0.62, wp.y * 2.15);',
+    '    float h = fbm4(rp + vec2(0.0, uTime * 0.11));',
+    '    h = mix(0.5, h, 0.35 + 0.65 * detail);',
+    '    float fres = mix(1.0, 0.16, smoothstep(0.0, 0.52, dy));',
+    '    float ripple = (h - 0.5) * 2.0;',
+    '    vec3 reflSky = mix(vec3(0.027, 0.031, 0.043), vec3(0.0), smoothstep(0.03, 0.20, dy));',
+    '    float hazeMirror = exp(-dy * 11.0) * (0.35 + 0.65 * fbm2(vec2(p.x * aspect * 1.2 + 4.0 + ptr.x * 0.05, 1.3 + dy * 10.0) + vec2(uTime * 0.010, 0.0)));',
+    '    vec3 water = vec3(0.004, 0.005, 0.008);',
+    '    water += reflSky * (0.55 + 0.45 * fres);',
+    '    water += silver * hazeMirror * (0.055 + 0.085 * fres);',
+    '    float fMix = clamp(fres + ripple * 0.30 * (0.35 + 0.65 * detail), 0.0, 1.0);',
+    '    water = mix(water, silver * (0.07 + 0.05 * h), fMix * 0.42);',
+    '    float gl = vnoise(vec2(wp.x * 0.40 + ripple * 0.25, wp.y * 6.2 + uTime * 0.33));',
+    '    float crest = smoothstep(0.54, 0.80, h);',
+    '    float streaks = pow(smoothstep(0.58, 0.94, gl), 2.6);',
+    '    float distanceFade = 1.0 - smoothstep(0.30, 0.52, dy) * 0.55;',
+    '    float spec = (crest * 0.80 + streaks * (0.45 + 0.55 * crest)) * (0.25 + 0.75 * fres) * distanceFade;',
+    '    water += vec3(0.86, 0.88, 0.92) * spec * 0.62;',
+    '    water += vec3(1.0) * pow(smoothstep(0.72, 0.95, gl * 0.55 + crest * 0.55), 3.0) * 0.22 * fres;',
+    '    float horizonBlend = exp(-dy * 42.0) * 0.85;',
+    '    float hazeM = fbm2(vec2(p.x * aspect * 1.2 + ptr.x * 0.05, 0.0) + vec2(uTime * 0.010, 0.0));',
+    '    water = mix(water, sky + silver * (0.25 + 0.75 * hazeM) * 0.105, horizonBlend);',
+    '    col = water;',
+    '  }',
+    '  float vig = 1.0 - 0.20 * smoothstep(0.35, 0.95, abs(p.x - 0.5) * 2.0);',
+    '  col *= vig;',
+    '  float dither = (hash21(gl_FragCoord.xy) - 0.5) / 255.0;',
+    '  col += dither;',
+    '  gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);',
+    '}'
+  ].join('\n');
+
+  function compileShader(gl, type, source) {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  function createProgram(gl) {
+    const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+    if (!vs) return null;
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+    if (!fs) { gl.deleteShader(vs); return null; }
+    const program = gl.createProgram();
+    if (!program) { gl.deleteShader(vs); gl.deleteShader(fs); return null; }
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.bindAttribLocation(program, 0, 'aPos');
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      return null;
+    }
+    return program;
+  }
+
+  const fallback2d = {
+    ctx: null,
+    sky: null,
+    water: null,
+    haze: null,
+    streaks: [],
+    horizonPx: 0,
+    w: 1,
+    h: 1,
+    build(w, h, dpr) {
+      const ctx = fallback2d.ctx;
+      if (!ctx) return;
+      fallback2d.w = w;
+      fallback2d.h = h;
+      const horizon = Math.round(h * HORIZON);
+      fallback2d.horizonPx = horizon;
+      const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+      sky.addColorStop(0, '#000000');
+      sky.addColorStop(1, '#07080B');
+      fallback2d.sky = sky;
+      const water = ctx.createLinearGradient(0, horizon, 0, h);
+      water.addColorStop(0, '#07080B');
+      water.addColorStop(1, '#000000');
+      fallback2d.water = water;
+      const haze = ctx.createLinearGradient(0, horizon - Math.max(24, h * 0.16), 0, horizon + Math.max(14, h * 0.05));
+      haze.addColorStop(0, 'rgba(212, 212, 216, 0)');
+      haze.addColorStop(0.72, 'rgba(212, 212, 216, 0.11)');
+      haze.addColorStop(1, 'rgba(212, 212, 216, 0)');
+      fallback2d.haze = haze;
+
+      let seed = 1337;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      const streaks = [];
+      const waterH = Math.max(1, h - horizon);
+      const count = w < 720 ? 34 : 54;
+      for (let i = 0; i < count; i++) {
+        const depth = Math.pow(rand(), 1.7);
+        streaks.push({
+          yRatio: depth,
+          x: rand(),
+          len: 0.06 + rand() * 0.26,
+          thick: 0.8 + (1 - depth) * 1.8,
+          alpha: (0.035 + rand() * 0.10) * (0.45 + 0.55 * (1 - depth)),
+          speed: 0.25 + rand() * 0.55,
+          phase: rand() * TAU,
+          sway: 0.01 + rand() * 0.035,
+          par: 8 + depth * 26
+        });
+      }
+      fallback2d.streaks = streaks;
+      fallback2d.waterH = waterH;
+    },
+    render(time, ptrX, ptrY) {
+      const ctx = fallback2d.ctx;
+      if (!ctx || !fallback2d.sky) return;
+      const w = fallback2d.w;
+      const h = fallback2d.h;
+      const horizon = fallback2d.horizonPx;
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = fallback2d.sky;
+      ctx.fillRect(0, 0, w, horizon + 1);
+      ctx.fillStyle = fallback2d.water;
+      ctx.fillRect(0, horizon, w, h - horizon);
+      ctx.fillStyle = fallback2d.haze;
+      ctx.fillRect(0, 0, w, h);
+      const waterH = Math.max(1, h - horizon);
+      const streaks = fallback2d.streaks;
+      ctx.fillStyle = '#D4D4D8';
+      for (let i = 0; i < streaks.length; i++) {
+        const s = streaks[i];
+        const depth = s.yRatio;
+        const y = horizon + 2 + depth * (waterH - 4);
+        const sway = Math.sin(time * s.speed + s.phase) * s.sway;
+        const cx = (s.x + sway - ptrX * 0.008 * s.par) * w;
+        const len = s.len * w * (0.35 + depth * 0.9);
+        ctx.globalAlpha = s.alpha * (0.72 + 0.28 * Math.sin(time * s.speed * 0.7 + s.phase * 1.7));
+        ctx.fillRect(cx - len * 0.5, y, len, s.thick);
+      }
+      ctx.globalAlpha = 0.09;
+      ctx.fillRect(0, horizon - 14 - ptrY * 4, w, 28);
+      ctx.globalAlpha = 1;
+    }
+  };
+
+  const oceanApi = {
+    mode: 'none',
+    time: 0,
+    fov: 90,
+    w: 1,
+    h: 1,
+    scale: 1,
+    gl: null,
+    program: null,
+    buffer: null,
+    loc: null,
+    reduceMotion: false,
+    fallbackReason: '',
+
+    init() {
+      let gl = null;
+      try {
+        const attrs = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power', preserveDrawingBuffer: false };
+        gl = stageCanvas.getContext('webgl', attrs) || stageCanvas.getContext('experimental-webgl', attrs);
+      } catch (err) {
+        gl = null;
+      }
+      if (gl) {
+        const program = createProgram(gl);
+        if (program) {
+          const buffer = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+          gl.enableVertexAttribArray(0);
+          gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+          gl.useProgram(program);
+          oceanApi.gl = gl;
+          oceanApi.program = program;
+          oceanApi.buffer = buffer;
+          oceanApi.loc = {
+            res: gl.getUniformLocation(program, 'uRes'),
+            time: gl.getUniformLocation(program, 'uTime'),
+            fov: gl.getUniformLocation(program, 'uFov'),
+            pointer: gl.getUniformLocation(program, 'uPointer'),
+            motion: gl.getUniformLocation(program, 'uMotion')
+          };
+          oceanApi.mode = 'webgl';
+          stageCanvas.addEventListener('webglcontextlost', (event) => {
+            event.preventDefault();
+            oceanApi.activateFallback('context-lost');
+          }, false);
+          stageCanvas.addEventListener('webglcontextcreationerror', () => {
+            oceanApi.activateFallback('creation-error');
+          }, false);
+          return oceanApi.mode;
+        }
+      }
+      oceanApi.activateFallback(gl ? 'shader-failed' : 'webgl-unavailable');
+      return oceanApi.mode;
+    },
+
+    activateFallback(reason) {
+      oceanApi.fallbackReason = reason;
+      oceanApi.mode = 'canvas';
+      stageCanvas.hidden = true;
+      fallbackCanvas.hidden = false;
+      if (!fallback2d.ctx) {
+        let ctx = null;
+        try { ctx = fallbackCanvas.getContext('2d'); } catch (err) { ctx = null; }
+        fallback2d.ctx = ctx;
+      }
+      if (!fallback2d.ctx) {
+        oceanApi.mode = 'none';
+        return;
+      }
+      oceanApi.layout();
+    },
+
+    layout() {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      const dpr = window.devicePixelRatio || 1;
+      const scale = Math.min(dpr, 1.75, Math.sqrt(MAX_BUFFER_PIXELS / (w * h)));
+      oceanApi.w = w;
+      oceanApi.h = h;
+      oceanApi.scale = scale;
+      const bw = Math.max(1, Math.floor(w * scale));
+      const bh = Math.max(1, Math.floor(h * scale));
+      if (oceanApi.mode === 'webgl' && oceanApi.gl) {
+        const gl = oceanApi.gl;
+        stageCanvas.width = bw;
+        stageCanvas.height = bh;
+        gl.viewport(0, 0, bw, bh);
+        gl.useProgram(oceanApi.program);
+        if (oceanApi.loc.res) gl.uniform2f(oceanApi.loc.res, bw, bh);
+      } else if (oceanApi.mode === 'canvas' && fallback2d.ctx) {
+        const dpr2 = Math.min(dpr, 2);
+        fallbackCanvas.width = Math.max(1, Math.floor(w * dpr2));
+        fallbackCanvas.height = Math.max(1, Math.floor(h * dpr2));
+        fallback2d.ctx.setTransform(dpr2, 0, 0, dpr2, 0, 0);
+        fallback2d.build(w, h, dpr2);
+      }
+    },
+
+    setFov(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return;
+      oceanApi.fov = clamp(num, 70, 110);
+    },
+
+    render(dt, ptrX, ptrY) {
+      if (oceanApi.mode === 'webgl' && oceanApi.gl) {
+        const gl = oceanApi.gl;
+        oceanApi.time += dt;
+        gl.useProgram(oceanApi.program);
+        if (oceanApi.loc.time) gl.uniform1f(oceanApi.loc.time, oceanApi.time);
+        if (oceanApi.loc.fov) gl.uniform1f(oceanApi.loc.fov, oceanApi.fov);
+        if (oceanApi.loc.pointer) gl.uniform2f(oceanApi.loc.pointer, oceanApi.reduceMotion ? 0 : ptrX, oceanApi.reduceMotion ? 0 : ptrY);
+        if (oceanApi.loc.motion) gl.uniform1f(oceanApi.loc.motion, oceanApi.reduceMotion ? 0 : 1);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      } else if (oceanApi.mode === 'canvas' && fallback2d.ctx) {
+        oceanApi.time += dt;
+        const mx = oceanApi.reduceMotion ? 0 : ptrX;
+        const my = oceanApi.reduceMotion ? 0 : ptrY;
+        fallback2d.render(oceanApi.time, mx, my);
+      }
+    }
+  };
+
+  /* ---------- Dust: 3 parallax layers, 70-110 particles ---------- */
+  const dustCanvas = $('dust');
+  const dustApi = {
+    ctx: null,
+    w: 1,
+    h: 1,
+    dpr: 1,
+    particles: [],
+    count: 0,
+    buildCount() {
+      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      return (dustApi.w <= 720 || coarse) ? 70 : 96;
+    },
+    makeParticle(layer) {
+      const layerIndex = layer % 3;
+      const par = layerIndex === 0 ? 10 : (layerIndex === 1 ? 22 : 36);
+      const speed = layerIndex === 0 ? 4 + Math.random() * 2.5 : (layerIndex === 1 ? 6 + Math.random() * 3 : 8 + Math.random() * 4);
+      const size = layerIndex === 0 ? 1 + Math.random() * 0.5 : (layerIndex === 1 ? 1.4 + Math.random() * 0.8 : 2 + Math.random() * 1);
+      const alpha = layerIndex === 0 ? 0.04 + Math.random() * 0.035 : (layerIndex === 1 ? 0.07 + Math.random() * 0.045 : 0.10 + Math.random() * 0.06);
+      const angle = (Math.random() - 0.5) * 0.7;
+      return {
+        x: Math.random() * dustApi.w,
+        y: Math.random() * dustApi.h,
+        vx: Math.sin(angle) * speed,
+        vy: -Math.cos(angle) * speed,
+        size: size,
+        layer: layerIndex,
+        par: par,
+        color: 'rgba(255, 255, 255, ' + alpha.toFixed(3) + ')'
+      };
+    },
+    build() {
+      const count = dustApi.buildCount();
+      const particles = [];
+      for (let i = 0; i < count; i++) particles.push(dustApi.makeParticle(i));
+      dustApi.particles = particles;
+      dustApi.count = count;
+    },
+    layout() {
+      dustApi.w = Math.max(1, window.innerWidth);
+      dustApi.h = Math.max(1, window.innerHeight);
+      dustApi.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (!dustApi.ctx) {
+        try { dustApi.ctx = dustCanvas.getContext('2d'); } catch (err) { dustApi.ctx = null; }
+      }
+      if (!dustApi.ctx) return;
+      dustCanvas.width = Math.max(1, Math.floor(dustApi.w * dustApi.dpr));
+      dustCanvas.height = Math.max(1, Math.floor(dustApi.h * dustApi.dpr));
+      dustApi.ctx.setTransform(dustApi.dpr, 0, 0, dustApi.dpr, 0, 0);
+      if (dustApi.particles.length === 0) {
+        dustApi.build();
+      } else {
+        for (let i = 0; i < dustApi.particles.length; i++) {
+          const p = dustApi.particles[i];
+          p.x = ((p.x % dustApi.w) + dustApi.w) % dustApi.w;
+          p.y = ((p.y % dustApi.h) + dustApi.h) % dustApi.h;
+        }
+      }
+    },
+    reset() {
+      if (dustApi.particles.length !== dustApi.buildCount()) {
+        dustApi.build();
+        return;
+      }
+      for (let i = 0; i < dustApi.particles.length; i++) {
+        const next = dustApi.makeParticle(i);
+        const p = dustApi.particles[i];
+        p.x = next.x;
+        p.y = next.y;
+        p.vx = next.vx;
+        p.vy = next.vy;
+      }
+    },
+    update(dt) {
+      const w = dustApi.w;
+      const h = dustApi.h;
+      const list = dustApi.particles;
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        let x = p.x + p.vx * dt;
+        let y = p.y + p.vy * dt;
+        if (x < -4) x += w + 8;
+        else if (x > w + 4) x -= w + 8;
+        if (y < -4) y += h + 8;
+        else if (y > h + 4) y -= h + 8;
+        p.x = x;
+        p.y = y;
+      }
+    },
+    render(ptrX, ptrY) {
+      const ctx = dustApi.ctx;
+      if (!ctx) return;
+      const w = dustApi.w;
+      const h = dustApi.h;
+      const list = dustApi.particles;
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < list.length; i++) {
+        const p = list[i];
+        let sx = p.x - ptrX * p.par;
+        let sy = p.y - ptrY * p.par;
+        if (sx < -4) sx += w + 8;
+        else if (sx > w + 4) sx -= w + 8;
+        if (sy < -4) sy += h + 8;
+        else if (sy > h + 4) sy -= h + 8;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(sx, sy, p.size, p.size);
+      }
+    }
+  };
+
+  /* ---------- Logo strokes and spark ---------- */
+  const spark = $('spark');
+  const sparkTrailWide = $('sparkTrailWide');
+  const sparkTrailMid = $('sparkTrailMid');
+  const sparkTrailCore = $('sparkTrailCore');
+
+  const STROKE_WEIGHTS = [0.70, 0.32, 0.08, 0.68, 0.72, 0.52, 0.74];
+  const ERASE_ORDER = [6, 5, 4, 3, 2, 1, 0];
+  const strokes = [];
+  const inkPathNodes = doc.querySelectorAll('.ink-path');
+  const weightSum = STROKE_WEIGHTS.reduce((sum, w) => sum + w, 0);
+
+  (function prepareStrokes() {
+    let acc = 0;
+    for (let i = 0; i < inkPathNodes.length; i++) {
+      const el = inkPathNodes[i];
+      const weight = STROKE_WEIGHTS[i] || 0.5;
+      let length = 0;
+      try { length = el.getTotalLength(); } catch (err) { length = 400; }
+      el.setAttribute('stroke-dasharray', length + ' ' + length);
+      el.setAttribute('stroke-dashoffset', String(length));
+      el.style.opacity = '0';
+      strokes.push({
+        el: el,
+        length: length,
+        weight: weight,
+        writeStart: acc / weightSum,
+        writeEnd: (acc + weight) / weightSum,
+        eraseStart: 0,
+        eraseEnd: 1,
+        shown: false
+      });
+      acc += weight;
+    }
+    let eraseAcc = 0;
+    for (let k = 0; k < ERASE_ORDER.length; k++) {
+      const index = ERASE_ORDER[k];
+      const stroke = strokes[index];
+      if (!stroke) continue;
+      stroke.eraseStart = eraseAcc / weightSum;
+      eraseAcc += stroke.weight;
+      stroke.eraseEnd = eraseAcc / weightSum;
+    }
+  })();
+
+  const logoState = { phase: 'hidden', sparkActive: false, trail: [], lastTrailX: 0, lastTrailY: 0 };
+
+  function setStrokeOffset(stroke, offset, visible) {
+    const off = Math.round(offset * 100) / 100;
+    const offText = String(off);
+    if (stroke.el.getAttribute('stroke-dashoffset') !== offText) stroke.el.setAttribute('stroke-dashoffset', offText);
+    if (stroke.shown !== visible) {
+      stroke.shown = visible;
+      stroke.el.style.opacity = visible ? '1' : '0';
+    }
+  }
+
+  function hideSpark() {
+    if (logoState.sparkActive) {
+      logoState.sparkActive = false;
+      spark.style.display = 'none';
+    }
+    if (logoState.trail.length > 0) {
+      logoState.trail.length = 0;
+      sparkTrailWide.setAttribute('d', '');
+      sparkTrailMid.setAttribute('d', '');
+      sparkTrailCore.setAttribute('d', '');
+    }
+  }
+
+  function updateSpark(stroke, local) {
+    if (stroke.local <= 0) return;
+    let x = 0;
+    let y = 0;
+    try {
+      const pt = stroke.el.getPointAtLength(stroke.length * local);
+      x = pt.x;
+      y = pt.y;
+    } catch (err) { return; }
+    spark.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
+    if (!logoState.sparkActive) {
+      logoState.sparkActive = true;
+      spark.style.display = '';
+    }
+    const trail = logoState.trail;
+    const dx = x - logoState.lastTrailX;
+    const dy = y - logoState.lastTrailY;
+    if (trail.length === 0 || (dx * dx + dy * dy) > 9) {
+      logoState.lastTrailX = x;
+      logoState.lastTrailY = y;
+      trail.push(x, y);
+      if (trail.length > 24) trail.splice(0, trail.length - 24);
+      if (trail.length >= 2) {
+        let d = 'M ' + trail[0].toFixed(1) + ' ' + trail[1].toFixed(1);
+        for (let i = 2; i < trail.length; i += 2) d += ' L ' + trail[i].toFixed(1) + ' ' + trail[i + 1].toFixed(1);
+        sparkTrailWide.setAttribute('d', d);
+        sparkTrailMid.setAttribute('d', d);
+        sparkTrailCore.setAttribute('d', d);
+      }
+    }
+  }
+
+  function resetLogo() {
+    for (let i = 0; i < strokes.length; i++) setStrokeOffset(strokes[i], strokes[i].length, false);
+    hideSpark();
+    logoLayer.style.visibility = 'hidden';
+    logoLayer.style.opacity = '0';
+    logoLayer.style.transform = 'translate(-50%, -50%)';
+    logoLayer.style.filter = '';
+    logoLayer.style.willChange = '';
+    logo.style.visibility = 'hidden';
+    logo.setAttribute('aria-hidden', 'true');
+    logoState.phase = 'hidden';
+    logoState.lastTrailX = 0;
+    logoState.lastTrailY = 0;
+  }
+
+  function showLogo() {
+    logoLayer.style.visibility = 'visible';
+    logoLayer.style.opacity = '1';
+    logoLayer.style.transform = 'translate(-50%, -50%)';
+    logo.style.visibility = 'visible';
+    logo.setAttribute('aria-hidden', 'false');
+  }
+
+  function finishLogoErase() {
+    for (let i = 0; i < strokes.length; i++) setStrokeOffset(strokes[i], strokes[i].length, false);
+    hideSpark();
+    logoLayer.style.filter = '';
+    logoLayer.style.transform = '';
+    logoLayer.style.opacity = '';
+    logoLayer.style.willChange = '';
+    logoLayer.style.visibility = 'hidden';
+    logo.style.visibility = 'hidden';
+    logo.setAttribute('aria-hidden', 'true');
+    logoState.phase = 'gone';
+  }
+
+  function updateLogo(t, sc) {
+    const writeStart = sc.writeStart;
+    const writeEnd = sc.writeEnd;
+    const eraseStart = sc.eraseStart;
+    const eraseEnd = sc.eraseEnd;
+
+    if (t < writeStart) return;
+
+    if (t >= eraseEnd) {
+      if (logoState.phase !== 'gone') finishLogoErase();
+      return;
+    }
+
+    if (t < eraseStart) {
+      if (logoState.phase === 'hidden') {
+        showLogo();
+        logoState.phase = 'writing';
+      }
+      if (t <= writeEnd) {
+        const prog = (t - writeStart) / (writeEnd - writeStart);
+        let activeStroke = null;
+        let activeLocal = 0;
+        for (let i = 0; i < strokes.length; i++) {
+          const stroke = strokes[i];
+          const local = clamp((prog - stroke.writeStart) / (stroke.writeEnd - stroke.writeStart), 0, 1);
+          setStrokeOffset(stroke, stroke.length * (1 - local), local > 0);
+          if (local > 0 && local < 1) {
+            activeStroke = stroke;
+            activeLocal = local;
+          } else if (local >= 1 && prog < stroke.writeEnd && !activeStroke) {
+            activeStroke = stroke;
+            activeLocal = local;
+          }
+        }
+        if (activeStroke) updateSpark(activeStroke, activeLocal);
+        else hideSpark();
+      } else {
+        if (logoState.phase !== 'hold') {
+          for (let i = 0; i < strokes.length; i++) setStrokeOffset(strokes[i], 0, true);
+          hideSpark();
+          logoState.phase = 'hold';
+        }
+      }
+      return;
+    }
+
+    // Erase phase: reverse stroke retraction + opacity/blur/scale.
+    if (logoState.phase !== 'erasing') {
+      for (let i = 0; i < strokes.length; i++) {
+        if (!strokes[i].shown) setStrokeOffset(strokes[i], 0, true);
+      }
+      hideSpark();
+      logoState.phase = 'erasing';
+      logoLayer.style.willChange = 'opacity, filter, transform';
+    }
+    const ep = clamp((t - eraseStart) / (eraseEnd - eraseStart), 0, 1);
+    for (let i = 0; i < strokes.length; i++) {
+      const stroke = strokes[i];
+      const er = clamp((ep - stroke.eraseStart) / (stroke.eraseEnd - stroke.eraseStart), 0, 1);
+      setStrokeOffset(stroke, stroke.length * er, er < 1);
+    }
+    logoLayer.style.opacity = (1 - ep).toFixed(3);
+    logoLayer.style.filter = ep > 0.001 ? 'blur(' + (10 * ep).toFixed(2) + 'px)' : '';
+    logoLayer.style.transform = 'translate(-50%, -50%) scale(' + (1 + 0.03 * ep).toFixed(4) + ')';
+  }
+
+  /* ---------- Scenarios and timeline ---------- */
+  const periphItems = [
+    { el: watermarkWrap, delay: 0 },
+    { el: statusWrap, delay: 0.07 },
+    { el: languagesBtn, delay: 0.15 }
+  ];
+  const PERIPH_DUR = 0.6;
+
+  const SCENARIOS = {
+    first: {
+      name: 'first',
+      total: 6.4,
+      worldEnd: 1.4,
+      writeStart: 1.0,
+      writeEnd: 5.0,
+      eraseStart: 5.3,
+      eraseEnd: 6.0,
+      menuStart: 5.3,
+      slotStagger: 0.065,
+      slotDur: 0.65,
+      periphStart: 5.65,
+      periphEnd: 6.4
+    },
+    repeat: {
+      name: 'repeat',
+      total: 3.4,
+      worldEnd: 0,
+      writeStart: 0,
+      writeEnd: 2.0,
+      eraseStart: 2.3,
+      eraseEnd: 3.0,
+      menuStart: 2.3,
+      slotStagger: 0.065,
+      slotDur: 0.65,
+      periphStart: 2.65,
+      periphEnd: 3.4
+    }
+  };
+
+  const state = {
+    bootDone: false,
+    fontsSettled: false,
+    scenario: 'first',
+    elapsed: 0,
+    sceneDone: false,
+    quit: false,
+    menuLive: false,
+    periphLive: false,
+    worldDone: false,
+    worldWC: false,
+    slotReady: [false, false, false, false, false],
+    slotAnimating: [false, false, false, false, false],
+    periphReady: [false, false, false],
+    periphAnimating: [false, false, false]
+  };
+
+  function updateTestButtons(mode) {
+    testFirst.setAttribute('aria-pressed', mode === 'first' ? 'true' : 'false');
+    testRepeat.setAttribute('aria-pressed', mode === 'repeat' ? 'true' : 'false');
+  }
+
+  function updateTimeline(t) {
+    const sc = SCENARIOS[state.scenario];
+
+    // World reveal + veil fade (First Launch only; Repeat Launch shows the ocean at t=0).
+    if (!state.worldDone && sc.worldEnd > 0) {
+      const p = clamp(t / sc.worldEnd, 0, 1);
+      const e = easeOutCubic(p);
+      if (!state.worldWC) {
+        state.worldWC = true;
+        world.style.willChange = 'opacity, transform';
+        veil.style.willChange = 'opacity';
+      }
+      world.style.opacity = e.toFixed(3);
+      world.style.transform = 'scale(' + (1.08 - 0.08 * e).toFixed(4) + ')';
+      veil.style.opacity = (1 - e).toFixed(3);
+      if (p >= 1) {
+        state.worldDone = true;
+        state.worldWC = false;
+        world.classList.add('is-live');
+        veil.classList.add('is-clear');
+        world.style.opacity = '';
+        world.style.transform = '';
+        world.style.willChange = '';
+        veil.style.opacity = '';
+        veil.style.willChange = '';
+      }
+    }
+
+    updateLogo(t, sc);
+
+    // Menu slots: 5 x 0.65s with 65ms stagger from menuStart; each interactive after its own animation.
+    for (let i = 0; i < slots.length; i++) {
+      if (state.slotReady[i]) continue;
+      const start = sc.menuStart + i * sc.slotStagger;
+      const p = (t - start) / sc.slotDur;
+      if (p <= 0) continue;
+      const slot = slots[i];
+      if (p >= 1) {
+        slot.classList.add('is-ready');
+        slot.removeAttribute('inert');
+        slot.style.opacity = '';
+        slot.style.transform = '';
+        slot.style.filter = '';
+        slot.style.willChange = '';
+        state.slotReady[i] = true;
+        state.slotAnimating[i] = false;
+        if (i === 0 && !state.menuLive) {
+          state.menuLive = true;
+          syncBackground();
+        }
+      } else {
+        const e = easeOutCubic(p);
+        if (!state.slotAnimating[i]) {
+          state.slotAnimating[i] = true;
+          slot.style.willChange = 'opacity, transform, filter';
+        }
+        slot.style.opacity = e.toFixed(3);
+        slot.style.transform = 'translate3d(0, ' + ((1 - e) * 18).toFixed(2) + 'px, 0) scale(' + (0.98 + 0.02 * e).toFixed(4) + ')';
+        slot.style.filter = 'blur(' + ((1 - e) * 8).toFixed(2) + 'px)';
+      }
+    }
+
+    // Periphery: watermark, status, Languages button.
+    for (let i = 0; i < periphItems.length; i++) {
+      if (state.periphReady[i]) continue;
+      const item = periphItems[i];
+      const start = sc.periphStart + item.delay;
+      const p = (t - start) / PERIPH_DUR;
+      if (p <= 0) continue;
+      const el = item.el;
+      if (p >= 1) {
+        el.classList.add('is-ready');
+        el.style.opacity = '';
+        el.style.transform = '';
+        el.style.willChange = '';
+        state.periphReady[i] = true;
+        state.periphAnimating[i] = false;
+      } else {
+        const e = easeOutCubic(p);
+        if (!state.periphAnimating[i]) {
+          state.periphAnimating[i] = true;
+          el.style.willChange = 'opacity, transform';
+        }
+        el.style.opacity = e.toFixed(3);
+        el.style.transform = 'translate3d(0, ' + ((1 - e) * 8).toFixed(2) + 'px, 0)';
+      }
+    }
+    if (!state.periphLive && state.periphReady[0] && state.periphReady[1] && state.periphReady[2]) {
+      state.periphLive = true;
+      syncBackground();
+    }
+  }
+
+  function resetTransient() {
+    if (modalState.name) {
+      modalState.lastTrigger = null;
+      finalizeCloseModal(false);
+    }
+    state.quit = false;
+    quitScreen.classList.remove('is-visible');
+    quitScreen.hidden = true;
+    quitScreen.setAttribute('aria-hidden', 'true');
+    doc.body.classList.remove('is-quit', 'has-modal');
+
+    menu.hidden = false;
+    periphery.hidden = false;
+    testControls.hidden = false;
+
+    world.classList.remove('is-live');
+    veil.classList.remove('is-clear');
+    world.style.opacity = '0';
+    world.style.transform = 'scale(1.08)';
+    world.style.willChange = '';
+    veil.style.opacity = '1';
+    veil.style.willChange = '';
+    state.worldDone = false;
+    state.worldWC = false;
+
+    resetLogo();
+
+    state.menuLive = false;
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      slot.classList.remove('is-ready');
+      slot.setAttribute('inert', '');
+      slot.style.opacity = '0';
+      slot.style.transform = 'translate3d(0, 18px, 0) scale(0.98)';
+      slot.style.filter = 'blur(8px)';
+      slot.style.willChange = '';
+      state.slotReady[i] = false;
+      state.slotAnimating[i] = false;
+    }
+
+    state.periphLive = false;
+    for (let i = 0; i < periphItems.length; i++) {
+      const item = periphItems[i];
+      item.el.classList.remove('is-ready');
+      item.el.style.opacity = '0';
+      item.el.style.transform = 'translate3d(0, 8px, 0)';
+      item.el.style.willChange = '';
+      state.periphReady[i] = false;
+      state.periphAnimating[i] = false;
+    }
+
+    const active = doc.activeElement;
+    if (active && active !== doc.body && typeof active.blur === 'function') active.blur();
+    resetMenuHover();
+    syncBackground();
+    doc.dispatchEvent(new CustomEvent('via:reset-transient'));
+  }
+
+  function startScenario(mode) {
+    const next = mode === 'repeat' ? 'repeat' : 'first';
+    if (modalState.name) {
+      modalState.lastTrigger = null;
+      finalizeCloseModal(false);
+    }
+    state.scenario = next;
+    resetTransient();
+    state.elapsed = 0;
+    state.sceneDone = false;
+    state.quit = false;
+    updateTestButtons(next);
+    testControls.hidden = false;
+    safeStorage.set(KEYS.seen, '1');
+    if (next === 'repeat') {
+      world.classList.add('is-live');
+      veil.classList.add('is-clear');
+      world.style.opacity = '';
+      world.style.transform = '';
+      world.style.willChange = '';
+      veil.style.opacity = '';
+      veil.style.willChange = '';
+      state.worldDone = true;
+    }
+    dustApi.reset();
+    lastTime = 0;
+    syncBackground();
+    scheduleFrame();
+    doc.dispatchEvent(new CustomEvent('via:scenario-start', { detail: { mode: next } }));
+  }
+
+  /* ---------- Quit screen ---------- */
+  function enterQuitScreen() {
+    if (modalState.name) {
+      modalState.lastTrigger = null;
+      finalizeCloseModal(false);
+    }
+    state.quit = true;
+    lastTime = 0;
+    const active = doc.activeElement;
+    if (active && typeof active.blur === 'function') active.blur();
+    menu.hidden = true;
+    periphery.hidden = true;
+    testControls.hidden = true;
+    resetMenuHover();
+    quitScreen.hidden = false;
+    quitScreen.setAttribute('aria-hidden', 'false');
+    quitScreen.classList.remove('is-visible');
+    void quitScreen.offsetWidth;
+    quitScreen.classList.add('is-visible');
+    doc.body.classList.add('is-quit');
+    syncBackground();
+    try { returnToTitle.focus({ preventScroll: true }); } catch (err) { returnToTitle.focus(); }
+    doc.dispatchEvent(new CustomEvent('via:quit'));
+  }
+
+  function leaveQuitScreen() {
+    quitScreen.classList.remove('is-visible');
+    quitScreen.hidden = true;
+    quitScreen.setAttribute('aria-hidden', 'true');
+    doc.body.classList.remove('is-quit');
+    state.quit = false;
+    lastTime = 0;
+    startScenario('repeat');
+  }
+
+  /* ---------- Modal body interactions ---------- */
+  function handleModalBodyClick(event) {
+    const button = event.target.closest ? event.target.closest('button') : null;
+    if (button && modalBody.contains(button)) {
+      const action = button.dataset.action;
+      if (action === 'close-modal' || action === 'stay-quit') {
+        closeModal();
+      } else if (action === 'quit-demo') {
+        enterQuitScreen();
+      } else if (action === 'account-use') {
+        const id = button.dataset.accountId || '';
+        const mode = button.classList.contains('account-main') ? 'main' : 'use';
+        const changed = setActiveAccount(id);
+        if (changed) {
+          updateAltList();
+          focusAccountControl(id, mode);
+        }
+        setAltFeedback('', 'ok');
+      } else if (action === 'account-remove') {
+        removeAccount(button.dataset.accountId || '');
+      } else if (action === 'set-lang') {
+        setLanguage(button.dataset.lang === 'ru' ? 'ru' : 'en');
+        closeModal();
+      }
+      return;
+    }
+    const row = event.target.closest ? event.target.closest('.account-row') : null;
+    if (row && modalBody.contains(row)) {
+      const id = row.dataset.accountId || '';
+      const changed = setActiveAccount(id);
+      if (changed) {
+        updateAltList();
+        focusAccountControl(id, 'main');
+      }
+      setAltFeedback('', 'ok');
+    }
+  }
+
+  function handleModalBodyInput(event) {
+    const target = event.target;
+    if (!target) return;
+    if (target.id === 'altInput') {
+      const feedback = $('altFeedback');
+      if (feedback && feedback.dataset.kind === 'error') setAltFeedback('', 'ok');
+      return;
+    }
+    if (target.dataset && target.dataset.option) {
+      const key = target.dataset.option;
+      if (optionsApi.set(key, target.value, true)) {
+        const out = $(target.id + 'Value');
+        if (out) out.textContent = String(optionsApi.values[key]);
+      }
+    }
+  }
+
+  function setLanguage(lang) {
+    const next = lang === 'ru' ? 'ru' : 'en';
+    currentLang = next;
+    safeStorage.set(KEYS.lang, next);
+    applyI18n();
+    doc.dispatchEvent(new CustomEvent('via:lang-change', { detail: { lang: next } }));
+  }
+
+  /* ---------- Pointer parallax ---------- */
+  const pointer = { tx: 0, ty: 0, x: 0, y: 0 };
+
+  function updatePointerTarget(event) {
+    if (oceanApi.reduceMotion) return;
+    const w = window.innerWidth || 1;
+    const h = window.innerHeight || 1;
+    pointer.tx = clamp((event.clientX / w - 0.5) * 2, -1, 1);
+    pointer.ty = clamp((event.clientY / h - 0.5) * 2, -1, 1);
+  }
+
+  function resetPointerTarget() {
+    pointer.tx = 0;
+    pointer.ty = 0;
+  }
+
+  function smoothPointer(dt) {
+    if (oceanApi.reduceMotion) {
+      pointer.tx = 0;
+      pointer.ty = 0;
+      pointer.x = 0;
+      pointer.y = 0;
+      return;
+    }
+    const k = 1 - Math.exp(-dt * 5.5);
+    pointer.x += (pointer.tx - pointer.x) * k;
+    pointer.y += (pointer.ty - pointer.y) * k;
+    if (Math.abs(pointer.tx - pointer.x) < 0.0004) pointer.x = pointer.tx;
+    if (Math.abs(pointer.ty - pointer.y) < 0.0004) pointer.y = pointer.ty;
+  }
+
+  /* ---------- Boot (fonts) and the single shared rAF loop ---------- */
+  const fontsApi = { ready: false, fallback: false, forced: false, timedOut: false, checks: {} };
+  VIA.fonts = fontsApi;
+
+  const bootStart = performance.now();
+  let fontsLoadSettled = false;
+  let fontsReadySettled = false;
+
+  function checkFontsSettled() {
+    if (fontsLoadSettled && fontsReadySettled) state.fontsSettled = true;
+  }
+
+  function settleFontsWithoutLoad() {
+    fontsLoadSettled = true;
+    fontsReadySettled = true;
+    checkFontsSettled();
+  }
+
+  function startFontLoads() {
+    if (!doc.fonts || typeof doc.fonts.load !== 'function') {
+      settleFontsWithoutLoad();
+      return;
+    }
+    const specs = [
+      ['italic 700 64px "Playfair Display"', 'ViA DLC'],
+      ['400 64px "Great Vibes"', 'D'],
+      ['400 16px "Inter"', 'ViA DLC'],
+      ['500 16px "Inter"', 'ViA DLC'],
+      ['600 16px "Inter"', 'ViA DLC']
+    ];
+    const jobs = [];
+    for (let i = 0; i < specs.length; i++) {
+      try {
+        jobs.push(doc.fonts.load(specs[i][0], specs[i][1]).catch(() => []));
+      } catch (err) {
+        jobs.push(Promise.resolve([]));
+      }
+    }
+    Promise.all(jobs).then(() => {
+      fontsLoadSettled = true;
+      checkFontsSettled();
+    }, () => {
+      fontsLoadSettled = true;
+      checkFontsSettled();
+    });
+    try {
+      doc.fonts.ready.then(() => {
+        fontsReadySettled = true;
+        checkFontsSettled();
+      }, () => {
+        fontsReadySettled = true;
+        checkFontsSettled();
+      });
+    } catch (err) {
+      fontsReadySettled = true;
+      checkFontsSettled();
+    }
+  }
+
+  // The Google Fonts stylesheet is fetched with media="print" so it never blocks the
+  // boot timer or the first paint. On load it is switched on and the font files are
+  // requested explicitly; the shared rAF loop never waits for it longer than 1200ms.
+  const fontsLink = $('fontsLink');
+  let fontsLinkSettled = false;
+
+  function onFontsLinkReady(ok) {
+    if (fontsLinkSettled) return;
+    fontsLinkSettled = true;
+    if (ok) {
+      if (fontsLink) {
+        try { fontsLink.media = 'all'; }
+        catch (err) { /* media switch is best-effort */ }
+      }
+      startFontLoads();
+    } else {
+      settleFontsWithoutLoad();
+    }
+  }
+
+  if (fontsLink) {
+    fontsLink.addEventListener('load', () => onFontsLinkReady(true));
+    fontsLink.addEventListener('error', () => onFontsLinkReady(false));
+    if (fontsLink.sheet) onFontsLinkReady(true);
+  } else {
+    startFontLoads();
+  }
+
+  function finishBoot(forced) {
+    if (state.bootDone) return;
+    state.bootDone = true;
+    const bootNow = performance.now();
+    fontsApi.bootMs = Math.round(bootNow - bootStart);
+    fontsApi.navToBootMs = Math.round(bootNow);
+    let checks = { playfair: false, greatVibes: false, inter: false, interRegular: false, interSemi: false };
+    if (doc.fonts && typeof doc.fonts.check === 'function') {
+      try {
+        checks = {
+          playfair: doc.fonts.check('italic 700 64px "Playfair Display"'),
+          greatVibes: doc.fonts.check('400 64px "Great Vibes"'),
+          inter: doc.fonts.check('500 16px Inter'),
+          interRegular: doc.fonts.check('400 16px Inter'),
+          interSemi: doc.fonts.check('600 16px Inter')
+        };
+      } catch (err) { /* keep the fallback checks */ }
+    }
+    const registered = { playfair: false, greatVibes: false, inter: false };
+    if (doc.fonts) {
+      try {
+        doc.fonts.forEach((face) => {
+          const fam = String(face.family || '').replace(/["']/g, '');
+          if (fam === 'Playfair Display') registered.playfair = true;
+          else if (fam === 'Great Vibes') registered.greatVibes = true;
+          else if (fam === 'Inter') registered.inter = true;
+        });
+      } catch (err) { /* registration probe is best-effort */ }
+    }
+    const allReady = !!(checks.playfair && checks.greatVibes && checks.inter && checks.interRegular && checks.interSemi);
+    const allRegistered = !!(registered.playfair && registered.greatVibes && registered.inter);
+    fontsApi.checks = checks;
+    fontsApi.registered = registered;
+    fontsApi.forced = !!forced;
+    fontsApi.timedOut = !!forced && !state.fontsSettled;
+    fontsApi.ready = state.fontsSettled && allReady && allRegistered;
+    fontsApi.fallback = !fontsApi.ready;
+    if (root.dataset) root.dataset.fonts = fontsApi.fallback ? 'fallback' : 'ready';
+    boot.hidden = true;
+    testControls.hidden = false;
+    if (storageNotified && storageToast) {
+      storageToast.hidden = true;
+      void storageToast.offsetWidth;
+      storageToast.hidden = false;
+    }
+    const seen = safeStorage.get(KEYS.seen) === '1';
+    startScenario(seen ? 'repeat' : 'first');
+  }
+
+  let rafId = 0;
+  let lastTime = 0;
+
+  function scheduleFrame() {
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  }
+
+  function tick(now) {
+    rafId = 0;
+    if (doc.hidden || state.quit) return;
+
+    let dt = lastTime > 0 ? (now - lastTime) / 1000 : 0;
+    lastTime = now;
+    if (!(dt > 0)) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+
+    if (!state.bootDone) {
+      if (state.fontsSettled) finishBoot(false);
+      else if (now - bootStart >= 1200) finishBoot(true);
+      if (!state.bootDone) {
+        scheduleFrame();
+        return;
+      }
+      dt = 0;
+      lastTime = now;
+    }
+
+    if (modalState.closing && modalState.closeStarted > 0 && (performance.now() - modalState.closeStarted) > 420) {
+      finalizeCloseModal(true);
+    }
+
+    if (!state.sceneDone) {
+      const sc = SCENARIOS[state.scenario];
+      state.elapsed += dt;
+      if (state.elapsed >= sc.total) {
+        updateTimeline(sc.total + 0.01);
+        state.elapsed = sc.total;
+        state.sceneDone = true;
+        doc.dispatchEvent(new CustomEvent('via:timeline-complete', { detail: { mode: state.scenario } }));
+      } else {
+        updateTimeline(state.elapsed);
+      }
+    }
+
+    smoothPointer(dt);
+    oceanApi.render(dt, pointer.x, pointer.y);
+    dustApi.update(dt);
+    dustApi.render(pointer.x, pointer.y);
+
+    scheduleFrame();
+  }
+
+  /* ---------- Event wiring ---------- */
+  for (let i = 0; i < menuButtons.length; i++) {
+    menuButtons[i].addEventListener('click', () => openModal(menuButtons[i].dataset.modal, menuButtons[i]));
+  }
+  languagesBtn.addEventListener('click', () => openModal('languages', languagesBtn));
+  testFirst.addEventListener('click', () => startScenario('first'));
+  testRepeat.addEventListener('click', () => startScenario('repeat'));
+  returnToTitle.addEventListener('click', leaveQuitScreen);
+
+  modalClose.addEventListener('click', () => closeModal());
+  modalOverlay.addEventListener('click', () => closeModal());
+  modalBody.addEventListener('click', handleModalBodyClick);
+  modalBody.addEventListener('submit', (event) => {
+    if (event.target && event.target.id === 'altForm') handleAltSubmit(event);
+  });
+  modalBody.addEventListener('input', handleModalBodyInput);
+
+  doc.addEventListener('keydown', (event) => {
+    if (state.quit) {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        returnToTitle.focus();
+      }
+      return;
+    }
+    trapModalKeydown(event);
+  });
+
+  storageToast.addEventListener('animationend', (event) => {
+    if (event.target !== storageToast) return;
+    if (event.animationName !== 'toastLife') return;
+    storageToast.hidden = true;
+  });
+
+  window.addEventListener('pointermove', updatePointerTarget, { passive: true });
+  window.addEventListener('pointerdown', updatePointerTarget, { passive: true });
+  window.addEventListener('pointerup', (event) => {
+    if (event.pointerType !== 'mouse') resetPointerTarget();
+  }, { passive: true });
+  window.addEventListener('pointercancel', resetPointerTarget, { passive: true });
+  window.addEventListener('blur', resetPointerTarget);
+  root.addEventListener('mouseleave', resetPointerTarget);
+  doc.addEventListener('visibilitychange', () => {
+    lastTime = 0;
+    if (doc.hidden) {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    } else if (!state.quit) {
+      scheduleFrame();
+    }
+  });
+
+  const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function syncReducedMotion() {
+    oceanApi.reduceMotion = !!(motionQuery && motionQuery.matches);
+    if (oceanApi.reduceMotion) {
+      pointer.tx = 0;
+      pointer.ty = 0;
+      pointer.x = 0;
+      pointer.y = 0;
+    }
+  }
+  syncReducedMotion();
+  if (motionQuery) {
+    if (typeof motionQuery.addEventListener === 'function') motionQuery.addEventListener('change', syncReducedMotion);
+    else if (typeof motionQuery.addListener === 'function') motionQuery.addListener(syncReducedMotion);
+  }
+
+  function handleViewportChange() {
+    oceanApi.layout();
+    dustApi.layout();
+  }
+  window.addEventListener('resize', handleViewportChange, { passive: true });
+  window.addEventListener('orientationchange', handleViewportChange, { passive: true });
+
+  /* ---------- Exports for future sessions ---------- */
+  VIA.safeStorage = safeStorage;
+  VIA.KEYS = KEYS;
+  VIA.startScenario = startScenario;
+  VIA.resetTransient = resetTransient;
+  VIA.resetMenuHover = resetMenuHover;
+  VIA.options = optionsApi;
+  VIA.alt = altApi;
+  VIA.ocean = oceanApi;
+  VIA.i18n = {
+    t: t,
+    apply: applyI18n,
+    register: registerStrings,
+    getLang() { return currentLang; },
+    setLang: setLanguage
+  };
+  VIA.getPointer = function () {
+    return { tx: pointer.tx, ty: pointer.ty, x: pointer.x, y: pointer.y };
+  };
+  VIA.getDust = function () {
+    return { count: dustApi.count, particles: dustApi.particles.length, parallax: [10, 22, 36] };
+  };
+  VIA.getTimeline = function () {
+    const sc = SCENARIOS[state.scenario];
+    return {
+      scenario: state.scenario,
+      elapsed: state.elapsed,
+      total: sc.total,
+      done: state.sceneDone,
+      quit: state.quit,
+      bootDone: state.bootDone
+    };
+  };
+
+  /* ---------- Init ---------- */
+  applyI18n();
+  oceanApi.init();
+  oceanApi.setFov(optionsApi.values['FOV']);
+  applyGlow();
+  oceanApi.layout();
+  dustApi.layout();
+  syncBackground();
+  scheduleFrame();
+})();
+</script>
+
+
+</body>
+</html>
