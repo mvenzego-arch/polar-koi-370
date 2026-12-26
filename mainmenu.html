@@ -292,6 +292,46 @@ nav#menu {
   opacity: 0.9;
 }
 .menu-label { position: relative; display: block; }
+
+/* Pointer spotlight + sliding focus rail (VIA.menu). */
+.menu-rail {
+  position: absolute;
+  left: -13px;
+  top: 0;
+  width: 2px;
+  height: 44px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFFFFF, rgba(255, 255, 255, 0.35));
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.65), 0 0 3px rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.menu-rail.is-active { opacity: 1; }
+.menu-button {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.menu-button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: radial-gradient(160px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04) 42%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+.menu-button > * { position: relative; z-index: 1; }
+@media (hover: hover) {
+  .menu-button:hover::before { opacity: 1; }
+}
 .menu-button:focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.94);
   outline-offset: 3px;
@@ -974,6 +1014,7 @@ nav#menu {
 @media (prefers-reduced-motion: reduce) {
   .menu-button, .btn, .periph-languages, .test-button, .lang-option, .account-row { transition-duration: 0.01ms; }
   .brand-char, .brand-mark__sheen { will-change: auto; }
+  .menu-rail, .menu-button::before { transition-duration: 0.01ms; }
 }
 </style>
 </head>
@@ -994,6 +1035,7 @@ nav#menu {
   </div>
 
   <nav id="menu" aria-label="Main menu" data-i18n-aria="main.aria" aria-hidden="true" inert>
+    <span class="menu-rail" id="menuRail" aria-hidden="true"></span>
     <div class="menu-slot" inert>
       <button type="button" class="menu-button" data-modal="singleplayer">
         <svg class="menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 11h4M8 9v4m7-1h.01M18 10h.01m-.69-5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></svg>
@@ -1356,6 +1398,7 @@ nav#menu {
   const brandSheen = $('brandSheen');
   const brandChars = brandHero ? Array.prototype.slice.call(brandHero.querySelectorAll('.brand-char')) : [];
   const menu = $('menu');
+  const menuRail = $('menuRail');
   const slots = Array.prototype.slice.call(menu.querySelectorAll('.menu-slot'));
   const menuButtons = Array.prototype.slice.call(menu.querySelectorAll('.menu-button'));
   const periphery = $('periphery');
@@ -3192,6 +3235,84 @@ nav#menu {
     scheduleFrame();
   }
 
+  /* ---------- Main menu hover: sliding focus rail + pointer spotlight (VIA.menu) ---------- */
+  const menuApi = {
+    active: -1,
+    hideTimer: 0,
+    resetHover() {
+      cancelMenuRailHide();
+      menuApi.active = -1;
+      if (menuRail) menuRail.classList.remove('is-active');
+      for (let i = 0; i < menuButtons.length; i++) {
+        menuButtons[i].style.removeProperty('--mx');
+        menuButtons[i].style.removeProperty('--my');
+      }
+      return true;
+    },
+    getActiveIndex() { return menuApi.active; }
+  };
+
+  function cancelMenuRailHide() {
+    if (menuApi.hideTimer) {
+      clearTimeout(menuApi.hideTimer);
+      menuApi.hideTimer = 0;
+    }
+  }
+
+  function scheduleMenuRailHide() {
+    cancelMenuRailHide();
+    menuApi.hideTimer = setTimeout(() => {
+      menuApi.hideTimer = 0;
+      if (menu.contains(doc.activeElement)) return;
+      menuApi.active = -1;
+      if (menuRail) menuRail.classList.remove('is-active');
+    }, 70);
+  }
+
+  function showMenuRail(index) {
+    if (!menuRail || index < 0 || index >= slots.length) return;
+    const slot = slots[index];
+    if (!slot.classList.contains('is-ready')) return;
+    cancelMenuRailHide();
+    menuApi.active = index;
+    menuRail.style.transform = 'translate3d(0, ' + slot.offsetTop + 'px, 0)';
+    menuRail.classList.add('is-active');
+  }
+
+  for (let i = 0; i < menuButtons.length; i++) {
+    const button = menuButtons[i];
+    const index = i;
+    button.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
+      showMenuRail(index);
+    });
+    button.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch') return;
+      const rect = button.getBoundingClientRect();
+      button.style.setProperty('--mx', (event.clientX - rect.left).toFixed(1) + 'px');
+      button.style.setProperty('--my', (event.clientY - rect.top).toFixed(1) + 'px');
+    });
+    button.addEventListener('pointerleave', () => {
+      button.style.removeProperty('--mx');
+      button.style.removeProperty('--my');
+      scheduleMenuRailHide();
+    });
+    button.addEventListener('focus', () => {
+      showMenuRail(index);
+    });
+    button.addEventListener('blur', (event) => {
+      if (event.relatedTarget && menu.contains(event.relatedTarget)) return;
+      scheduleMenuRailHide();
+    });
+  }
+  window.addEventListener('blur', () => {
+    cancelMenuRailHide();
+    if (!menu.contains(doc.activeElement)) {
+      menuApi.active = -1;
+      if (menuRail) menuRail.classList.remove('is-active');
+    }
+  });
+
   /* ---------- Event wiring ---------- */
   for (let i = 0; i < menuButtons.length; i++) {
     menuButtons[i].addEventListener('click', () => openModal(menuButtons[i].dataset.modal, menuButtons[i]));
@@ -3275,6 +3396,7 @@ nav#menu {
   VIA.startScenario = startScenario;
   VIA.resetTransient = resetTransient;
   VIA.resetMenuHover = resetMenuHover;
+  VIA.menu = menuApi;
   VIA.brand = {
     getPhase() { return brandState.phase; },
     getElement() { return brandHero; }

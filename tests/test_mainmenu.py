@@ -100,6 +100,23 @@ class MainMenuTests(unittest.TestCase):
         for url in urls:
             self.assertTrue(url.startswith(allowed_prefixes), f"unexpected external URL: {url}")
 
+    def test_menu_rail_and_pointer_spotlight(self) -> None:
+        self.assertIn('<span class="menu-rail" id="menuRail" aria-hidden="true"></span>', self.html)
+        self.assertIn("const menuRail = $('menuRail');", self.script)
+        self.assertIn("function showMenuRail(index)", self.script)
+        self.assertIn("function resetMenuHover()", self.script)
+        self.assertIn("const menuApi = {", self.script)
+        self.assertIn("VIA.menu = menuApi;", self.script)
+        for token in ("pointerenter", "pointermove", "pointerleave", "focus", "blur"):
+            self.assertIn(token, self.script)
+        self.assertIn(".menu-rail {", self.css)
+        self.assertIn(".menu-rail.is-active { opacity: 1; }", self.css)
+        self.assertIn(".menu-button::before {", self.css)
+        self.assertIn("radial-gradient(160px circle at var(--mx) var(--my)", self.css)
+        self.assertIn("--mx: 50%;", self.css)
+        self.assertIn("--my: 50%;", self.css)
+        self.assertIn("menuRail.style.transform = 'translate3d(0, ' + slot.offsetTop + 'px, 0)';", self.script)
+
     def test_inline_script_parses(self) -> None:
         node = shutil.which("node")
         if node is None:
