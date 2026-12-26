@@ -1,0 +1,2682 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>ViA DLC — Main Menu</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000000'/%3E%3Cpath d='M6 8l6 16 4-12 4 12 6-16' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --font: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --white: #FFFFFF;
+  --silver: #A1A1AA;
+  --panel: #0A0A0D;
+  --ink: #040406;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #000000;
+  color: var(--white);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, input { font-family: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+
+/* Layers: canvas 0, vignette 1, logo 2, menu 3, test controls 5, modal 20 */
+canvas#stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  pointer-events: none;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 56%, rgba(0, 0, 0, 0.46) 100%);
+}
+
+svg#logo {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: block;
+  width: min(78vw, 860px);
+  max-width: 100vw;
+  height: auto;
+  aspect-ratio: 1200 / 360;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  pointer-events: none;
+  opacity: 1;
+  filter: none;
+  transform-origin: 50% 50%;
+}
+
+.ink-path {
+  fill: none;
+  stroke: url(#inkStroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+#spark { pointer-events: none; }
+
+/* ---------- Main menu ---------- */
+nav#menu {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+}
+
+.menu-slot {
+  width: 260px;
+  max-width: calc(100vw - 32px);
+  height: 44px;
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  filter: blur(6px);
+  pointer-events: none;
+  will-change: auto;
+}
+
+.menu-slot.is-ready {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  pointer-events: auto;
+}
+
+.menu-button {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 18px;
+  overflow: hidden;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(10, 10, 13, 0.75);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: rgba(255, 255, 255, 0.92);
+  font: 500 15px/1 var(--font);
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.46),
+    inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  transition:
+    transform 0.34s var(--ease-spring),
+    border-color 0.24s ease,
+    box-shadow 0.28s ease,
+    background-color 0.24s ease,
+    color 0.24s ease;
+}
+
+.menu-button::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-125%);
+  background: linear-gradient(
+    102deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0) 34%,
+    rgba(255, 255, 255, 0.11) 45%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.11) 55%,
+    rgba(255, 255, 255, 0) 66%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.menu-label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  transform: translateZ(0);
+}
+
+@keyframes menuShimmer {
+  0% { opacity: 0; transform: translateX(-125%); }
+  10% { opacity: 1; }
+  86% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(125%); }
+}
+
+.menu-button:focus-visible {
+  outline: 1px solid rgba(255, 255, 255, 0.94);
+  outline-offset: 3px;
+}
+
+.menu-button:focus:not(:focus-visible) { outline: none; }
+
+.menu-button:active {
+  transform: scale(0.97);
+  transition-duration: 0.07s;
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) {
+  .menu-button:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    background: rgba(14, 14, 18, 0.82);
+    color: #FFFFFF;
+    box-shadow:
+      0 14px 34px rgba(0, 0, 0, 0.52),
+      0 0 0 1px rgba(255, 255, 255, 0.03),
+      0 0 26px rgba(220, 235, 255, 0.11),
+      inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  }
+
+  .menu-button:hover::before {
+    animation: menuShimmer 0.65s cubic-bezier(0.22, 0.61, 0.36, 1) 1 forwards;
+  }
+
+  .menu-button:active {
+    transform: translateY(0) scale(0.97);
+  }
+}
+
+/* ---------- Test controls ---------- */
+.test-controls {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: calc(100vw - 28px);
+  pointer-events: none;
+}
+
+.test-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 8px 10px;
+  pointer-events: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(10, 10, 13, 0.75);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: rgba(255, 255, 255, 0.7);
+  font: 500 11.5px/1 var(--font);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.28s var(--ease-spring);
+}
+
+.test-button:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.test-button:active { transform: scale(0.97); transition-duration: 0.07s; }
+
+.test-button:focus-visible {
+  outline: 1px solid rgba(255, 255, 255, 0.94);
+  outline-offset: 3px;
+}
+
+.test-button[aria-pressed="true"] {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(16, 16, 20, 0.82);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 0 18px rgba(220, 235, 255, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.11);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .menu-button,
+  .test-button,
+  .modal-panel,
+  .btn { background: #0A0A0D; }
+  .modal-overlay { background: rgba(0, 0, 0, 0.84); }
+}
+
+/* ---------- Modal system ---------- */
+.modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+
+.modal-root[hidden] { display: none; }
+.modal-root.is-open { animation: overlayIn 0.22s var(--ease-out) both; }
+.modal-root.is-closing { pointer-events: none; animation: overlayOut 0.16s ease-in both; }
+
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.modal-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--panel-width, 460px), 100%);
+  max-height: min(84vh, 640px);
+  max-height: min(84dvh, 640px);
+  padding: 26px 26px 24px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(10, 10, 13, 0.75);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: #FFFFFF;
+  outline: none;
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.74),
+    0 0 0 1px rgba(255, 255, 255, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.modal-panel[data-size="wide"] { --panel-width: 520px; }
+.modal-root.is-open .modal-panel { animation: panelIn 0.22s var(--ease-out) both; }
+.modal-root.is-closing .modal-panel { animation: panelOut 0.16s ease-in both; }
+
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes overlayOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes panelOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+
+.modal-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 15px;
+}
+
+.modal-heading { min-width: 0; }
+
+.modal-eyebrow {
+  margin: 0 0 7px;
+  color: rgba(255, 255, 255, 0.42);
+  font: 600 10px/1.2 var(--font);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.modal-title {
+  margin: 0;
+  color: #FFFFFF;
+  font: 600 23px/1.18 var(--font);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.modal-close {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -4px -4px 0 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 255, 255, 0.62);
+  cursor: pointer;
+  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.modal-close:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.075);
+}
+
+.modal-close svg { display: block; width: 16px; height: 16px; }
+
+.modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -4px 0 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.modal-body::-webkit-scrollbar { width: 6px; }
+.modal-body::-webkit-scrollbar-track { background: transparent; }
+.modal-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 99px; }
+.modal-body::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.26); }
+
+.modal-text {
+  margin: 0;
+  max-width: 46ch;
+  color: rgba(255, 255, 255, 0.66);
+  font: 400 14px/1.65 var(--font);
+}
+
+.modal-text + .modal-text { margin-top: 10px; }
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+/* ---------- Action buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  min-width: 92px;
+  margin: 0;
+  padding: 0 18px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(10, 10, 13, 0.75);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: rgba(255, 255, 255, 0.86);
+  font: 500 13.5px/1 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition:
+    transform 0.28s var(--ease-spring),
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.btn:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(18, 18, 22, 0.84);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.4),
+    0 0 20px rgba(220, 235, 255, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn--primary {
+  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(25, 25, 31, 0.88);
+  color: #FFFFFF;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.42),
+    0 0 22px rgba(220, 235, 255, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.btn--primary:hover {
+  border-color: rgba(255, 255, 255, 0.38);
+  background: rgba(34, 34, 42, 0.92);
+}
+
+.btn:focus-visible,
+.modal-close:focus-visible,
+.row-btn:focus-visible,
+.account-main:focus-visible {
+  outline: 1px solid rgba(255, 255, 255, 0.94);
+  outline-offset: 3px;
+}
+
+/* ---------- Options ---------- */
+.option-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 48px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.option-label {
+  color: rgba(255, 255, 255, 0.84);
+  font: 450 14px/1.35 var(--font);
+}
+
+.option-value {
+  color: var(--silver);
+  font: 500 13px/1.35 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.demo-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.42);
+  font: 400 12px/1.5 var(--font);
+}
+
+.demo-note::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.58);
+  box-shadow: 0 0 8px rgba(220, 235, 255, 0.3);
+}
+
+/* ---------- Alt Manager ---------- */
+.alt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 2px 10px;
+  color: rgba(255, 255, 255, 0.44);
+  font: 500 11.5px/1.3 var(--font);
+  letter-spacing: 0.015em;
+}
+
+.alt-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.account-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 6px 5px 5px;
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.022);
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.account-row:hover {
+  border-color: rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.account-row.is-active {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.048);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.account-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+
+.account-main:hover { background: rgba(255, 255, 255, 0.04); }
+
+.avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.055);
+  color: rgba(255, 255, 255, 0.78);
+  font: 600 10.5px/1 var(--font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.avatar[data-tone="1"] { background: rgba(255, 255, 255, 0.085); }
+.avatar[data-tone="2"] { background: rgba(161, 161, 170, 0.1); color: rgba(255, 255, 255, 0.68); }
+
+.account-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.account-name {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.92);
+  font: 500 13.5px/1.2 var(--font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: rgba(255, 255, 255, 0.44);
+  font: 500 10.5px/1.2 var(--font);
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+}
+
+.badge-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #FFFFFF;
+  font: 600 9.5px/1 var(--font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.badge-active::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 0 7px rgba(220, 235, 255, 0.5);
+}
+
+.account-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.row-btn {
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font: 500 11.5px/1 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.24s var(--ease-spring);
+}
+
+.row-btn:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.row-btn:active { transform: scale(0.96); }
+
+.row-btn--use {
+  border-color: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.035);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.row-btn--remove:hover {
+  color: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.075);
+}
+
+.alt-form {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.alt-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(4, 4, 6, 0.74);
+  color: #FFFFFF;
+  font: 500 13.5px/1 var(--font);
+  outline: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.alt-input::placeholder { color: rgba(255, 255, 255, 0.34); }
+.alt-input:hover { border-color: rgba(255, 255, 255, 0.14); }
+.alt-input:focus {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(4, 4, 6, 0.92);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.07);
+}
+.alt-input[aria-invalid="true"] { border-color: rgba(255, 255, 255, 0.44); }
+.alt-form .btn { flex: 0 0 auto; min-width: 72px; padding: 0 16px; }
+
+.form-feedback {
+  min-height: 20px;
+  margin: 8px 2px 0;
+  color: var(--silver);
+  font: 450 12px/1.45 var(--font);
+}
+
+.form-feedback[data-kind="error"] { color: #FFFFFF; }
+.form-feedback:empty::before { content: "\00a0"; }
+
+.alt-footnote {
+  margin: 10px 0 0;
+  color: rgba(255, 255, 255, 0.36);
+  font: 400 11.5px/1.5 var(--font);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 16px 24px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.015);
+  text-align: center;
+}
+
+.empty-orbit {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+}
+
+.empty-orbit::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+}
+
+.empty-orbit::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.empty-title {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font: 500 13.5px/1.3 var(--font);
+}
+
+.empty-copy {
+  max-width: 30ch;
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.44);
+  font: 400 12px/1.55 var(--font);
+}
+
+@media (max-width: 430px) {
+  .modal-panel { padding: 22px 18px 20px; }
+  .modal-title { font-size: 21px; }
+  .account-row { gap: 2px; padding: 5px; }
+  .account-main { gap: 8px; padding: 3px; }
+  .avatar { width: 30px; height: 30px; font-size: 9.5px; }
+  .row-btn { padding: 0 6px; font-size: 11px; }
+  .account-meta { gap: 5px; font-size: 10px; }
+  .badge-active { font-size: 9px; letter-spacing: 0.08em; }
+}
+
+@media (max-width: 380px) {
+  .modal-root { padding-left: 12px; padding-right: 12px; }
+  .alt-form .btn { min-width: 64px; padding: 0 12px; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .modal-panel, .btn, .btn--primary, .btn--primary:hover, .btn:hover { background: #0A0A0D; }
+}
+
+@media (max-width: 360px) {
+  .test-controls { gap: 6px; right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); }
+  .test-button { font-size: 11px; padding: 7px 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-button,
+  .menu-button:hover,
+  .menu-button:active { transform: none; }
+  .menu-button:hover::before { animation: none; }
+  .test-button,
+  .test-button:active,
+  .btn,
+  .btn:active,
+  .row-btn,
+  .row-btn:active { transform: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<svg id="logo" viewBox="0 0 1200 360" role="img" aria-label="𝓥𝓲𝓐 𝓓𝓛𝓒" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="inkStroke" gradientUnits="userSpaceOnUse" x1="100" y1="70" x2="1140" y2="310">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.52" stop-color="#F4F4F5"/>
+      <stop offset="1" stop-color="#D4D4D8"/>
+    </linearGradient>
+    <radialGradient id="sparkHaloGrad">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.96"/>
+      <stop offset="0.3" stop-color="#DCEBFF" stop-opacity="0.44"/>
+      <stop offset="0.7" stop-color="#DCEBFF" stop-opacity="0.11"/>
+      <stop offset="1" stop-color="#DCEBFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="inkGlow" x="-10%" y="-28%" width="120%" height="156%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="wideBlur"/>
+      <feColorMatrix in="wideBlur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.26 0" result="wideGlow"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="tightBlur"/>
+      <feColorMatrix in="tightBlur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.48 0" result="tightGlow"/>
+      <feMerge>
+        <feMergeNode in="wideGlow"/>
+        <feMergeNode in="tightGlow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g transform="translate(-20 -6)">
+    <g id="ink" filter="url(#inkGlow)">
+      <path id="stroke-V" class="ink-path" data-stroke="V" stroke-width="12" d="M 94 140 C 112 114 138 98 160 104 C 176 108 180 128 176 154 C 170 202 174 254 186 280 C 194 298 212 294 228 268 C 256 224 280 160 306 104 C 314 88 332 88 334 106 C 336 122 322 140 330 156"/>
+      <path id="stroke-i-stem" class="ink-path" data-stroke="i-stem" stroke-width="10.5" d="M 388 138 C 378 148 368 186 362 226 C 356 258 366 280 384 274 C 398 270 408 250 414 232"/>
+      <path id="stroke-i-dot" class="ink-path" data-stroke="i-dot" stroke-width="9.5" d="M 378 102 C 382 92 390 84 400 80"/>
+      <path id="stroke-A" class="ink-path" data-stroke="A" stroke-width="11.5" d="M 420 286 C 448 276 466 228 484 170 C 498 122 512 84 532 82 C 550 80 552 122 558 174 C 564 224 568 264 588 282 C 602 294 618 280 614 260 C 606 238 574 220 532 214 C 494 208 456 218 438 242 C 430 254 440 264 462 262 C 500 258 556 228 630 226"/>
+      <path id="stroke-D" class="ink-path" data-stroke="D" stroke-width="11.5" d="M 702 112 C 714 94 738 86 752 94 C 748 102 730 106 718 118 C 704 148 698 202 694 256 C 692 278 702 290 718 284 C 736 278 744 250 750 204 C 756 162 764 124 778 110 C 796 92 832 98 862 134 C 890 168 894 224 868 262 C 846 294 798 298 754 280"/>
+      <path id="stroke-L" class="ink-path" data-stroke="L" stroke-width="11.5" d="M 922 122 C 934 98 956 82 978 88 C 986 90 986 100 976 104 C 958 110 948 132 944 160 C 936 202 928 244 922 266 C 918 286 938 290 960 280 C 992 266 1024 250 1052 236"/>
+      <path id="stroke-C" class="ink-path" data-stroke="C" stroke-width="11.5" d="M 1134 128 C 1122 98 1084 82 1054 98 C 1022 116 1006 164 1010 214 C 1016 270 1054 298 1094 286 C 1118 278 1136 260 1146 240"/>
+    </g>
+
+    <g id="spark" aria-hidden="true" style="display:none">
+      <path id="sparkTrailWide" fill="none" stroke="#DCEBFF" stroke-opacity="0.18" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d=""/>
+      <path id="sparkTrailMid" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d=""/>
+      <path id="sparkTrailCore" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d=""/>
+      <circle id="sparkHalo" cx="0" cy="0" r="15" fill="url(#sparkHaloGrad)"/>
+      <circle id="sparkCore" cx="0" cy="0" r="3.3" fill="#FFFFFF"/>
+      <circle id="sparkHot" cx="0" cy="0" r="1.4" fill="#FFFFFF"/>
+    </g>
+  </g>
+</svg>
+
+<nav id="menu" aria-label="Main menu" aria-hidden="true" inert>
+  <div class="menu-slot">
+    <button type="button" class="menu-button" data-modal="singleplayer"><span class="menu-label">Singleplayer</span></button>
+  </div>
+  <div class="menu-slot">
+    <button type="button" class="menu-button" data-modal="multiplayer"><span class="menu-label">Multiplayer</span></button>
+  </div>
+  <div class="menu-slot">
+    <button type="button" class="menu-button" data-modal="altmanager"><span class="menu-label">Alt Manager</span></button>
+  </div>
+  <div class="menu-slot">
+    <button type="button" class="menu-button" data-modal="options"><span class="menu-label">Options</span></button>
+  </div>
+  <div class="menu-slot">
+    <button type="button" class="menu-button" data-modal="quit"><span class="menu-label">Quit</span></button>
+  </div>
+</nav>
+
+<div class="test-controls" id="testControls" role="group" aria-label="Prototype scenarios">
+  <button type="button" class="test-button" id="testFirst" aria-pressed="true">[Test: First Launch]</button>
+  <button type="button" class="test-button" id="testRepeat" aria-pressed="false">[Test: Repeat Launch]</button>
+</div>
+
+<div class="modal-root" id="modalRoot" hidden>
+  <div class="modal-overlay" id="modalOverlay"></div>
+  <section class="modal-panel" id="modalPanel" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <header class="modal-head">
+      <div class="modal-heading">
+        <p class="modal-eyebrow" id="modalEyebrow"></p>
+        <h2 class="modal-title" id="modalTitle"></h2>
+      </div>
+      <button type="button" class="modal-close" id="modalClose" aria-label="Close dialog">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </header>
+    <div class="modal-body" id="modalBody"></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Utilities ---------- */
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : (v > b ? b : v));
+  const clamp01 = (v) => (v < 0 ? 0 : (v > 1 ? 1 : v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+  function cubicBezier(x1, y1, x2, y2) {
+    const sampleX = (t) => {
+      const u = 1 - t;
+      return 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t;
+    };
+    const sampleY = (t) => {
+      const u = 1 - t;
+      return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
+    };
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let lo = 0;
+      let hi = 1;
+      let t = x;
+      for (let i = 0; i < 14; i++) {
+        if (sampleX(t) < x) lo = t;
+        else hi = t;
+        t = (lo + hi) * 0.5;
+      }
+      return sampleY(t);
+    };
+  }
+
+  const easeGalaxy = cubicBezier(0.5, 0, 0.75, 0);
+  const easeReveal = cubicBezier(0.16, 1, 0.3, 1);
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- DOM ---------- */
+  const canvas = $('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const logo = $('logo');
+  const inkGroup = $('ink');
+  const spark = $('spark');
+  const sparkTrailWide = $('sparkTrailWide');
+  const sparkTrailMid = $('sparkTrailMid');
+  const sparkTrailCore = $('sparkTrailCore');
+  const sparkHalo = $('sparkHalo');
+  const sparkCore = $('sparkCore');
+  const sparkHot = $('sparkHot');
+  const menu = $('menu');
+  const slots = Array.from(menu.querySelectorAll('.menu-slot'));
+  const menuButtons = Array.from(menu.querySelectorAll('.menu-button'));
+  const testControls = $('testControls');
+  const testFirst = $('testFirst');
+  const testRepeat = $('testRepeat');
+  const modalRoot = $('modalRoot');
+  const modalOverlay = $('modalOverlay');
+  const modalPanel = $('modalPanel');
+  const modalEyebrow = $('modalEyebrow');
+  const modalTitle = $('modalTitle');
+  const modalClose = $('modalClose');
+  const modalBody = $('modalBody');
+
+  /* ---------- Logo paths ---------- */
+  const strokes = Array.from(document.querySelectorAll('.ink-path')).map((el) => {
+    const length = el.getTotalLength();
+    el.setAttribute('stroke-dasharray', length + ' ' + length);
+    el.setAttribute('stroke-dashoffset', String(length));
+    el.style.opacity = '0';
+    return { el, name: el.dataset.stroke, length, progress: 0, shown: false };
+  });
+
+  /* ---------- Safe storage ---------- */
+  const KEYS = {
+    seen: 'viaDlc.mainMenu.seen.v1',
+    alts: 'viaDlc.altManager.v1'
+  };
+  const memoryStore = new Map();
+  let localWritable = true;
+  const storage = {
+    get(key) {
+      if (localWritable) {
+        try { return window.localStorage.getItem(key); }
+        catch (err) { localWritable = false; }
+      }
+      return memoryStore.has(key) ? memoryStore.get(key) : null;
+    },
+    set(key, value) {
+      const text = String(value);
+      memoryStore.set(key, text);
+      if (localWritable) {
+        try { window.localStorage.setItem(key, text); }
+        catch (err) { localWritable = false; }
+      }
+    }
+  };
+
+  /* ---------- Alt Manager state ---------- */
+  const NICKNAME_RE = /^[A-Za-z0-9_]{3,16}$/;
+  const MAX_ACCOUNTS = 8;
+
+  function createDefaultAltState() {
+    return {
+      accounts: [
+        { id: 'via-dlc', name: 'ViaDLC', type: 'Premium' },
+        { id: 'obsidian-nib', name: 'ObsidianNib', type: 'Offline' },
+        { id: 'silver-fox', name: 'SilverFox', type: 'Premium' }
+      ],
+      activeId: 'via-dlc'
+    };
+  }
+
+  function validateAltState(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+    const accounts = data.accounts;
+    if (!Array.isArray(accounts) || accounts.length > MAX_ACCOUNTS) return null;
+    const ids = new Set();
+    const names = new Set();
+    const clean = [];
+    for (const item of accounts) {
+      if (!item || typeof item !== 'object') return null;
+      if (typeof item.id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(item.id)) return null;
+      if (typeof item.name !== 'string' || !NICKNAME_RE.test(item.name)) return null;
+      if (item.type !== 'Premium' && item.type !== 'Offline') return null;
+      const folded = item.name.toLowerCase();
+      if (ids.has(item.id) || names.has(folded)) return null;
+      ids.add(item.id);
+      names.add(folded);
+      clean.push({ id: item.id, name: item.name, type: item.type });
+    }
+    if (clean.length === 0) {
+      if (data.activeId !== null && data.activeId !== undefined && data.activeId !== '') return null;
+      return { accounts: [], activeId: null };
+    }
+    if (typeof data.activeId !== 'string' || !ids.has(data.activeId)) return null;
+    return { accounts: clean, activeId: data.activeId };
+  }
+
+  function loadAltState() {
+    const raw = storage.get(KEYS.alts);
+    if (raw === null) return createDefaultAltState();
+    try {
+      const parsed = validateAltState(JSON.parse(raw));
+      if (parsed) return parsed;
+    } catch (err) { /* Corrupt storage falls through to the starter accounts. */ }
+    const fallback = createDefaultAltState();
+    storage.set(KEYS.alts, JSON.stringify(fallback));
+    return fallback;
+  }
+
+  let altState = loadAltState();
+  const saveAltState = () => storage.set(KEYS.alts, JSON.stringify(altState));
+
+  function makeAccountId() {
+    let id;
+    do {
+      id = 'acc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    } while (altState.accounts.some((account) => account.id === id));
+    return id;
+  }
+
+  /* ---------- Canvas setup and sprites ---------- */
+  const MAX_BUFFER_PIXELS = 4000000;
+  const TILT = 0.44;
+  const COS_TILT = Math.cos(TILT);
+  const SIN_TILT = Math.sin(TILT);
+  const GALAXY_COUNT = 4800;
+  const GALAXY_CAPTURE = 120;
+  const FRAGMENT_COUNT = 232;
+  const SPARK_COUNT = 900;
+  const DUST_COUNT = 156;
+
+  const view = { w: 1, h: 1, dpr: 1, cx: 0, cy: 0, diag: 1, unit: 1 };
+
+  function makeGlowSprite(stops) {
+    const size = 64;
+    const surface = document.createElement('canvas');
+    surface.width = size;
+    surface.height = size;
+    const g = surface.getContext('2d');
+    const gradient = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    for (const stop of stops) gradient.addColorStop(stop[0], stop[1]);
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, size, size);
+    return surface;
+  }
+
+  const spriteWhite = makeGlowSprite([
+    [0, 'rgba(255,255,255,1)'],
+    [0.16, 'rgba(255,255,255,0.98)'],
+    [0.34, 'rgba(255,255,255,0.48)'],
+    [0.64, 'rgba(255,255,255,0.1)'],
+    [1, 'rgba(255,255,255,0)']
+  ]);
+  const spriteSilver = makeGlowSprite([
+    [0, 'rgba(255,255,255,1)'],
+    [0.2, 'rgba(228,228,232,0.82)'],
+    [0.45, 'rgba(190,190,198,0.3)'],
+    [0.74, 'rgba(161,161,170,0.08)'],
+    [1, 'rgba(161,161,170,0)']
+  ]);
+  const spriteIce = makeGlowSprite([
+    [0, 'rgba(255,255,255,1)'],
+    [0.2, 'rgba(220,235,255,0.74)'],
+    [0.48, 'rgba(220,235,255,0.24)'],
+    [0.76, 'rgba(220,235,255,0.06)'],
+    [1, 'rgba(220,235,255,0)']
+  ]);
+  const spriteSprites = [spriteWhite, spriteSilver, spriteIce];
+
+  function gaussian() {
+    let u = 0;
+    let v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v);
+  }
+
+  function layoutCanvas() {
+    const oldW = view.w;
+    const oldH = view.h;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    const budgetDpr = Math.sqrt(MAX_BUFFER_PIXELS / Math.max(1, w * h));
+    const dpr = Math.max(0.25, Math.min(window.devicePixelRatio || 1, 2, budgetDpr));
+    view.w = w;
+    view.h = h;
+    view.dpr = dpr;
+    view.cx = w * 0.5;
+    view.cy = h * 0.5;
+    view.diag = Math.hypot(w, h);
+    view.unit = clamp(Math.min(w, h) / 900, 0.56, 1.7);
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (oldW > 1 && oldH > 1 && (oldW !== w || oldH !== h)) {
+      scaleBurstForResize(w / oldW, h / oldH, Math.min(w / oldW, h / oldH));
+      state.pointer.x = 0;
+      state.pointer.y = 0;
+      state.pointer.tx = 0;
+      state.pointer.ty = 0;
+    }
+  }
+
+  /* ---------- Galaxy ---------- */
+  function createGalaxy() {
+    const n = GALAXY_COUNT;
+    const armCount = 4;
+    const twist = 5.15;
+    const x = new Float32Array(n);
+    const y = new Float32Array(n);
+    const z = new Float32Array(n);
+    const size = new Float32Array(n);
+    const bright = new Float32Array(n);
+    const phase = new Float32Array(n);
+    const twSpeed = new Float32Array(n);
+    const twAmp = new Float32Array(n);
+    const sprite = new Uint8Array(n);
+
+    for (let i = 0; i < n; i++) {
+      const kind = Math.random();
+      let r;
+      let theta;
+      let yy;
+      let s;
+      let b;
+
+      if (kind < 0.18) {
+        r = Math.pow(Math.random(), 1.65) * 0.235;
+        theta = Math.random() * TAU;
+        yy = gaussian() * 0.042 * Math.max(0.25, 1 - r * 1.8);
+        s = 0.0036 + Math.pow(Math.random(), 2) * 0.0055;
+        b = 0.72 + Math.random() * 0.28;
+      } else if (kind < 0.86) {
+        const t = Math.pow(Math.random(), 0.66);
+        const arm = i % armCount;
+        const spread = 0.2 + 0.12 * (1 - t);
+        r = clamp(0.13 + t * 0.88 + gaussian() * 0.028 * (0.5 + t), 0.1, 1.03);
+        theta = arm * (TAU / armCount) + r * twist + gaussian() * spread * 0.85;
+        yy = gaussian() * 0.022 * (1.15 - 0.55 * t);
+        s = 0.0027 + Math.pow(Math.random(), 2.2) * 0.0072;
+        b = 0.56 + Math.random() * 0.4;
+      } else {
+        r = 0.14 + Math.pow(Math.random(), 0.6) * 0.85;
+        theta = Math.random() * TAU;
+        yy = gaussian() * 0.03;
+        s = 0.0028 + Math.pow(Math.random(), 2) * 0.006;
+        b = 0.42 + Math.random() * 0.38;
+      }
+
+      if (Math.random() < 0.035) {
+        s *= 1.45;
+        b = Math.min(1, b + 0.15);
+      }
+
+      x[i] = Math.cos(theta) * r;
+      z[i] = Math.sin(theta) * r;
+      y[i] = yy;
+      size[i] = s;
+      bright[i] = clamp(b, 0.4, 1);
+      phase[i] = Math.random() * TAU;
+      twSpeed[i] = 1.1 + Math.random() * 3.2;
+      twAmp[i] = Math.random() < 0.55 ? 0.1 + Math.random() * 0.16 : 0.04;
+      const tone = Math.random();
+      sprite[i] = tone < 0.58 ? 0 : (tone < 0.86 ? 1 : 2);
+    }
+
+    return {
+      x, y, z, size, bright, phase, twSpeed, twAmp, sprite,
+      lastX: new Float32Array(GALAXY_CAPTURE),
+      lastY: new Float32Array(GALAXY_CAPTURE),
+      lastValid: new Uint8Array(GALAXY_CAPTURE)
+    };
+  }
+
+  function renderGalaxy(t) {
+    const w = view.w;
+    const h = view.h;
+    const cx = view.cx;
+    const cy = view.cy;
+    const g = state.galaxy;
+    const n = GALAXY_COUNT;
+    const u = clamp01(t / SCENES.first.galaxyEnd);
+    const e = easeGalaxy(u);
+    const camZ = lerp(4.65, 0.16, e);
+    const focal = Math.min(w, h) * 1.78;
+    const spin = 0.35 + t * 0.82;
+    const cs = Math.cos(spin);
+    const sn = Math.sin(spin);
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+
+    /* The core halo stays compact and fades as the camera gets close, so it never tints the whole screen. */
+    const coreProximity = clamp01(camZ / 4.65);
+    const coreD = Math.min(w, h) * 0.28 * Math.min(1.65, 4.65 / camZ);
+    const coreAlpha = 0.46 * Math.pow(coreProximity, 0.85) * (0.72 + 0.28 * coreProximity);
+    ctx.globalAlpha = coreAlpha;
+    ctx.drawImage(spriteWhite, cx - coreD * 0.5, cy - coreD * 0.5, coreD, coreD);
+
+    const maxSize = Math.min(w, h) * 0.95;
+    const maxDim = Math.max(w, h);
+    const captureLimit = Math.min(GALAXY_CAPTURE, n);
+    const gx = g.x;
+    const gy = g.y;
+    const gz = g.z;
+    const gSize = g.size;
+    const gBright = g.bright;
+    const gPhase = g.phase;
+    const gTwSpeed = g.twSpeed;
+    const gTwAmp = g.twAmp;
+    const gSprite = g.sprite;
+
+    for (let i = 0; i < n; i++) {
+      const x0 = gx[i];
+      const z0 = gz[i];
+      const xr = x0 * cs - z0 * sn;
+      const zr = x0 * sn + z0 * cs;
+      const y0 = gy[i];
+      const yt = y0 * COS_TILT - zr * SIN_TILT;
+      const zt = y0 * SIN_TILT + zr * COS_TILT;
+      const depth = camZ - zt;
+      if (depth <= 0.055) continue;
+
+      const sc = focal / depth;
+      const sx = cx + xr * sc;
+      const sy = cy + yt * sc;
+      let sz = gSize[i] * sc;
+      let sizeFade = 1;
+      if (sz > maxSize) {
+        sizeFade = Math.sqrt(maxSize / sz);
+        sz = maxSize;
+      }
+      if (sz < 0.55) continue;
+      if (sx < -sz || sx > w + sz || sy < -sz || sy > h + sz) continue;
+
+      if (i < captureLimit) {
+        g.lastX[i] = sx;
+        g.lastY[i] = sy;
+        g.lastValid[i] = 1;
+      }
+
+      let alpha = gBright[i] * clamp(5 / depth, 0.5, 2.2) * sizeFade;
+      alpha *= 1 + gTwAmp[i] * Math.sin(t * gTwSpeed[i] + gPhase[i]);
+      if (alpha > 1) alpha = 1;
+      else if (alpha < 0.03) continue;
+
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(spriteSprites[gSprite[i]], sx - sz * 0.5, sy - sz * 0.5, sz, sz);
+
+      if (depth < 1.05) {
+        const dx = sx - cx;
+        const dy = sy - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 4) {
+          const len = Math.min(maxDim * 0.055, dist * 0.045 * (1.05 - depth));
+          if (len > 1.2) {
+            const inv = len / dist;
+            ctx.globalAlpha = alpha * 0.24;
+            ctx.strokeStyle = '#DCEBFF';
+            ctx.lineWidth = Math.max(0.7, Math.min(2.2, sz * 0.05));
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx - dx * inv, sy - dy * inv);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------- Burst: shards and sparks ---------- */
+  function createBurst() {
+    const frag = {
+      x: new Float32Array(FRAGMENT_COUNT),
+      y: new Float32Array(FRAGMENT_COUNT),
+      vx: new Float32Array(FRAGMENT_COUNT),
+      vy: new Float32Array(FRAGMENT_COUNT),
+      angle: new Float32Array(FRAGMENT_COUNT),
+      spin: new Float32Array(FRAGMENT_COUNT),
+      speed: new Float32Array(FRAGMENT_COUNT),
+      drag: new Float32Array(FRAGMENT_COUNT),
+      life: new Float32Array(FRAGMENT_COUNT),
+      age: new Float32Array(FRAGMENT_COUNT),
+      w: new Float32Array(FRAGMENT_COUNT),
+      h: new Float32Array(FRAGMENT_COUNT),
+      alpha: new Float32Array(FRAGMENT_COUNT),
+      kind: new Uint8Array(FRAGMENT_COUNT)
+    };
+    for (let i = 0; i < FRAGMENT_COUNT; i++) {
+      frag.angle[i] = (i * 2.399963229728653 + Math.random() * 0.35) % TAU;
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      frag.spin[i] = dir * (0.55 + Math.random() * 2.5);
+      frag.speed[i] = 0.28 + Math.pow(Math.random(), 0.8) * 0.95;
+      frag.drag[i] = 2.0 + Math.random() * 1.5;
+      frag.life[i] = 0.42 + Math.pow(Math.random(), 1.35) * 1.06;
+      const wBase = 7 + Math.random() * 20;
+      frag.w[i] = wBase;
+      frag.h[i] = wBase * (0.42 + Math.random() * 0.62);
+      frag.alpha[i] = 0.55 + Math.random() * 0.42;
+      frag.kind[i] = i % 5 === 0 || i % 5 === 3 ? 1 : 0;
+    }
+
+    const spark = {
+      x: new Float32Array(SPARK_COUNT),
+      y: new Float32Array(SPARK_COUNT),
+      vx: new Float32Array(SPARK_COUNT),
+      vy: new Float32Array(SPARK_COUNT),
+      speed: new Float32Array(SPARK_COUNT),
+      angle: new Float32Array(SPARK_COUNT),
+      drag: new Float32Array(SPARK_COUNT),
+      life: new Float32Array(SPARK_COUNT),
+      age: new Float32Array(SPARK_COUNT),
+      width: new Float32Array(SPARK_COUNT),
+      bright: new Float32Array(SPARK_COUNT)
+    };
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      spark.angle[i] = (i * 2.399963229728653 + Math.random() * 0.5) % TAU;
+      spark.speed[i] = 0.42 + Math.pow(Math.random(), 0.8) * 1.55;
+      spark.drag[i] = 2.1 + Math.random() * 1.4;
+      spark.life[i] = 0.26 + Math.pow(Math.random(), 1.7) * 1.44;
+      spark.width[i] = 0.9 + Math.random() * 1.2;
+      spark.bright[i] = 0.5 + Math.random() * 0.5;
+    }
+
+    return { frag, spark };
+  }
+
+  function triggerBurst() {
+    const w = view.w;
+    const h = view.h;
+    const cx = view.cx;
+    const cy = view.cy;
+    const diag = view.diag;
+    const minDim = Math.min(w, h);
+    const b = state.burst;
+    const f = b.frag;
+    const s = b.spark;
+    const g = state.galaxy;
+    const inheritCount = Math.min(110, FRAGMENT_COUNT);
+
+    for (let i = 0; i < FRAGMENT_COUNT; i++) {
+      let px;
+      let py;
+      if (i < inheritCount && i < GALAXY_CAPTURE && g && g.lastValid[i]) {
+        px = g.lastX[i];
+        py = g.lastY[i];
+      } else {
+        const rad = Math.pow(Math.random(), 0.7) * minDim * 0.14;
+        const a = Math.random() * TAU;
+        px = cx + Math.cos(a) * rad;
+        py = cy + Math.sin(a) * rad;
+      }
+      f.x[i] = px;
+      f.y[i] = py;
+      f.vx[i] = Math.cos(f.angle[i]) * f.speed[i] * diag;
+      f.vy[i] = Math.sin(f.angle[i]) * f.speed[i] * diag;
+      f.age[i] = 0;
+    }
+
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      let px = cx;
+      let py = cy;
+      if (i < 320 && g) {
+        const cap = (i * 7 + 3) % GALAXY_CAPTURE;
+        if (g.lastValid[cap]) {
+          px = g.lastX[cap] + (Math.random() - 0.5) * 22;
+          py = g.lastY[cap] + (Math.random() - 0.5) * 22;
+        } else {
+          const rad = Math.pow(Math.random(), 0.7) * minDim * 0.1;
+          const a = Math.random() * TAU;
+          px = cx + Math.cos(a) * rad;
+          py = cy + Math.sin(a) * rad;
+        }
+      } else {
+        const rad = Math.pow(Math.random(), 0.75) * minDim * 0.075;
+        const a = Math.random() * TAU;
+        px = cx + Math.cos(a) * rad;
+        py = cy + Math.sin(a) * rad;
+      }
+      s.x[i] = px;
+      s.y[i] = py;
+      s.vx[i] = Math.cos(s.angle[i]) * s.speed[i] * diag;
+      s.vy[i] = Math.sin(s.angle[i]) * s.speed[i] * diag;
+      s.age[i] = 0;
+    }
+
+    state.burstTriggered = true;
+  }
+
+  function scaleBurstForResize(rx, ry, rs) {
+    const g = state.galaxy;
+    if (g && !state.burstTriggered) {
+      for (let i = 0; i < GALAXY_CAPTURE; i++) {
+        if (g.lastValid[i]) {
+          g.lastX[i] *= rx;
+          g.lastY[i] *= ry;
+        }
+      }
+      return;
+    }
+    if (!state.burstTriggered || !state.burst) return;
+    const f = state.burst.frag;
+    for (let i = 0; i < FRAGMENT_COUNT; i++) {
+      if (f.age[i] < f.life[i]) {
+        f.x[i] *= rx;
+        f.y[i] *= ry;
+        f.vx[i] *= rx;
+        f.vy[i] *= ry;
+      }
+    }
+    const s = state.burst.spark;
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      if (s.age[i] < s.life[i]) {
+        s.x[i] *= rx;
+        s.y[i] *= ry;
+        s.vx[i] *= rx;
+        s.vy[i] *= ry;
+      }
+    }
+  }
+
+  function renderBurst(t, dt) {
+    const w = view.w;
+    const h = view.h;
+    const cx = view.cx;
+    const cy = view.cy;
+    const diag = view.diag;
+    const unit = view.unit;
+    const b = state.burst;
+    const ft = Math.max(0, t - SCENES.first.burstAt);
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+
+    /* Shards */
+    const f = b.frag;
+    ctx.fillStyle = 'rgba(255,255,255,0.13)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.86)';
+    const shardStroke = Math.max(0.7, 0.95 * Math.min(unit, 1.25));
+    for (let i = 0; i < FRAGMENT_COUNT; i++) {
+      if (f.age[i] >= f.life[i]) continue;
+      if (dt > 0) {
+        const damp = Math.exp(-f.drag[i] * dt);
+        f.vx[i] *= damp;
+        f.vy[i] *= damp;
+        f.x[i] += f.vx[i] * dt;
+        f.y[i] += f.vy[i] * dt;
+        f.angle[i] += f.spin[i] * dt;
+        f.age[i] += dt;
+        if (f.age[i] >= f.life[i]) continue;
+      }
+      const fade = Math.pow(1 - f.age[i] / f.life[i], 1.35) * f.alpha[i];
+      const fw = f.w[i] * unit;
+      const fh = f.h[i] * unit;
+      ctx.save();
+      ctx.translate(f.x[i], f.y[i]);
+      ctx.rotate(f.angle[i]);
+      ctx.globalAlpha = fade;
+      ctx.beginPath();
+      if (f.kind[i] === 0) {
+        ctx.moveTo(-fw * 0.46, fh * 0.34);
+        ctx.lineTo(fw * 0.5, fh * 0.22);
+        ctx.lineTo(-fw * 0.08, -fh * 0.52);
+      } else {
+        ctx.moveTo(-fw * 0.5, -fh * 0.18);
+        ctx.lineTo(fw * 0.08, -fh * 0.5);
+        ctx.lineTo(fw * 0.5, fh * 0.1);
+        ctx.lineTo(-fw * 0.12, fh * 0.5);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.lineWidth = shardStroke;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* Sparks */
+    const s = b.spark;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      if (s.age[i] >= s.life[i]) continue;
+      if (dt > 0) {
+        const damp = Math.exp(-s.drag[i] * dt);
+        s.vx[i] *= damp;
+        s.vy[i] *= damp;
+        s.x[i] += s.vx[i] * dt;
+        s.y[i] += s.vy[i] * dt;
+        s.age[i] += dt;
+        if (s.age[i] >= s.life[i]) continue;
+      }
+      const fade = Math.pow(1 - s.age[i] / s.life[i], 1.15) * s.bright[i];
+      ctx.globalAlpha = fade;
+      ctx.lineWidth = Math.min(2.6, s.width[i] * Math.min(unit, 1.35));
+      ctx.beginPath();
+      ctx.moveTo(s.x[i] - s.vx[i] * 0.021, s.y[i] - s.vy[i] * 0.021);
+      ctx.lineTo(s.x[i], s.y[i]);
+      ctx.stroke();
+    }
+
+    /* White flash: peak around 45 ms, then fast decay */
+    const rise = clamp01(ft / 0.045);
+    const fall = clamp01((ft - 0.045) / 0.36);
+    const flash = 0.97 * (rise < 1 ? Math.pow(rise, 0.72) : Math.pow(1 - fall, 2.6));
+    if (flash > 0.002) {
+      const bloomP = clamp01(ft / 0.55);
+      const bloomAlpha = Math.pow(1 - bloomP, 2) * 0.9;
+      if (bloomAlpha > 0.002) {
+        const bloomD = diag * (0.1 + easeOutCubic(clamp01(ft / 0.42)) * 1.15);
+        ctx.globalAlpha = bloomAlpha;
+        ctx.drawImage(spriteWhite, cx - bloomD * 0.5, cy - bloomD * 0.5, bloomD, bloomD);
+      }
+      ctx.globalAlpha = flash;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    /* Expanding shockwave and a finer echo ring */
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = '#FFFFFF';
+    const ringP = clamp01(ft / 0.72);
+    if (ft >= 0 && ringP < 1) {
+      ctx.globalAlpha = Math.pow(1 - ringP, 1.7) * 0.85;
+      ctx.lineWidth = Math.max(0.6, (1 - ringP) * 3.4 + 0.6);
+      ctx.beginPath();
+      ctx.arc(cx, cy, (0.035 + 0.68 * easeOutCubic(ringP)) * diag, 0, TAU);
+      ctx.stroke();
+    }
+    const echoP = clamp01((ft - 0.055) / 0.62);
+    if (echoP > 0 && echoP < 1) {
+      ctx.globalAlpha = Math.pow(1 - echoP, 2) * 0.38;
+      ctx.lineWidth = Math.max(0.5, (1 - echoP) * 1.8 + 0.5);
+      ctx.beginPath();
+      ctx.arc(cx, cy, (0.02 + 0.57 * easeOutCubic(echoP)) * diag, 0, TAU);
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------- Repeat background: slow three-layer dust ---------- */
+  function createDust() {
+    const n = DUST_COUNT;
+    const x = new Float32Array(n);
+    const y = new Float32Array(n);
+    const vx = new Float32Array(n);
+    const vy = new Float32Array(n);
+    const size = new Float32Array(n);
+    const alpha = new Float32Array(n);
+    const phase = new Float32Array(n);
+    const twSpeed = new Float32Array(n);
+    const layer = new Uint8Array(n);
+    const tone = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const roll = Math.random();
+      const l = roll < 0.42 ? 0 : (roll < 0.76 ? 1 : 2);
+      layer[i] = l;
+      x[i] = Math.random();
+      y[i] = Math.random();
+      const driftSpeed = l === 0 ? 2.2 : (l === 1 ? 4.2 : 7.2);
+      const driftAngle = Math.random() * TAU;
+      vx[i] = Math.cos(driftAngle) * driftSpeed * (0.55 + Math.random() * 0.9);
+      vy[i] = Math.sin(driftAngle) * driftSpeed * (0.55 + Math.random() * 0.9) - l * 0.45;
+      size[i] = (l === 0 ? 2.6 : (l === 1 ? 3.7 : 5.0)) + Math.random() * (l === 0 ? 1.6 : (l === 1 ? 2.2 : 3.0));
+      alpha[i] = 0.04 + Math.random() * 0.12;
+      phase[i] = Math.random() * TAU;
+      twSpeed[i] = 0.35 + Math.random() * 0.65;
+      const t = Math.random();
+      tone[i] = t < 0.58 ? 0 : (t < 0.86 ? 1 : 2);
+    }
+    return { x, y, vx, vy, size, alpha, phase, twSpeed, layer, tone };
+  }
+
+  function renderDust(t, dt) {
+    const w = view.w;
+    const h = view.h;
+    const p = state.pointer;
+    const d = state.dust;
+    const reduce = state.reduceMotion;
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+
+    if (reduce) {
+      p.tx = 0;
+      p.ty = 0;
+    }
+    if (dt > 0) {
+      const k = 1 - Math.exp(-dt * 4.4);
+      p.x += (p.tx - p.x) * k;
+      p.y += (p.ty - p.y) * k;
+      if (Math.abs(p.x) < 0.0004) p.x = 0;
+      if (Math.abs(p.y) < 0.0004) p.y = 0;
+    }
+
+    const ox0 = p.x * 14;
+    const ox1 = p.x * 26;
+    const ox2 = p.x * 40;
+    const oy0 = p.y * 14;
+    const oy1 = p.y * 26;
+    const oy2 = p.y * 40;
+    const sizeScale = clamp(Math.min(w, h) / 720, 0.72, 1.45);
+
+    for (let i = 0; i < DUST_COUNT; i++) {
+      if (dt > 0) {
+        let nx = d.x[i] + (d.vx[i] * dt) / w;
+        let ny = d.y[i] + (d.vy[i] * dt) / h;
+        if (nx < 0) nx += 1;
+        else if (nx >= 1) nx -= 1;
+        if (ny < 0) ny += 1;
+        else if (ny >= 1) ny -= 1;
+        d.x[i] = nx;
+        d.y[i] = ny;
+      }
+      const l = d.layer[i];
+      const ox = l === 0 ? ox0 : (l === 1 ? ox1 : ox2);
+      const oy = l === 0 ? oy0 : (l === 1 ? oy1 : oy2);
+      let px = d.x[i] * w + ox;
+      let py = d.y[i] * h + oy;
+      if (px < 0) px += w;
+      else if (px >= w) px -= w;
+      if (py < 0) py += h;
+      else if (py >= h) py -= h;
+      const twinkle = 0.72 + 0.28 * Math.sin(t * d.twSpeed[i] + d.phase[i]);
+      const a = d.alpha[i] * twinkle;
+      const sz = d.size[i] * sizeScale;
+      ctx.globalAlpha = a;
+      ctx.drawImage(spriteSprites[d.tone[i]], px - sz * 0.5, py - sz * 0.5, sz, sz);
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------- Scenario timelines ---------- */
+  const PAUSE_SECONDS = 0.12;
+  const STROKE_WEIGHTS = [0.70, 0.32, 0.08, 0.68, 0.72, 0.52, 0.74]; // V, i-stem, i-dot, A, D, L, C
+  const STROKE_WEIGHT_SUM = STROKE_WEIGHTS.reduce((sum, w) => sum + w, 0);
+  const ERASE_ORDER = [6, 5, 4, 3, 2, 1, 0]; // C, L, D, A, i-dot, i-stem, V
+  const BUTTON_STAGGER = 0.08;
+  const BUTTON_DURATION = 0.6;
+
+  function buildDrawPlan(drawStart, drawDuration) {
+    const scale = (drawDuration - PAUSE_SECONDS) / STROKE_WEIGHT_SUM;
+    const plan = [];
+    let cursor = drawStart;
+    for (let i = 0; i < STROKE_WEIGHTS.length; i++) {
+      if (i === 4) cursor += PAUSE_SECONDS; // breath between ViA and DLC
+      const dur = STROKE_WEIGHTS[i] * scale;
+      plan.push({ index: i, start: cursor, end: cursor + dur, dur });
+      cursor += dur;
+    }
+    return plan;
+  }
+
+  function buildErasePlan(eraseStart, eraseDuration) {
+    const scale = eraseDuration / STROKE_WEIGHT_SUM;
+    const plan = [];
+    let cursor = eraseStart;
+    for (const index of ERASE_ORDER) {
+      const dur = STROKE_WEIGHTS[index] * scale;
+      plan.push({ index, start: cursor, end: cursor + dur, dur });
+      cursor += dur;
+    }
+    return plan;
+  }
+
+  const SCENES = {
+    first: {
+      galaxyEnd: 2.2,
+      burstAt: 2.2,
+      debrisEnd: 4.0,
+      drawStart: 3.0,
+      drawEnd: 7.0,
+      drawPlan: buildDrawPlan(3.0, 4.0),
+      eraseStart: 7.4,
+      eraseEnd: 8.1,
+      eraseDur: 0.7,
+      erasePlan: buildErasePlan(7.4, 0.7),
+      buttonsStart: 7.55,
+      complete: 8.6
+    },
+    repeat: {
+      galaxyEnd: 0,
+      burstAt: Infinity,
+      debrisEnd: 0,
+      drawStart: 0,
+      drawEnd: 2.1,
+      drawPlan: buildDrawPlan(0, 2.1),
+      eraseStart: 2.4,
+      eraseEnd: 3.1,
+      eraseDur: 0.7,
+      erasePlan: buildErasePlan(2.4, 0.7),
+      buttonsStart: 2.55,
+      complete: 3.5
+    }
+  };
+
+  const reduceQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+  const state = {
+    mode: 'first',
+    scene: SCENES.first,
+    elapsed: 0,
+    lastTime: null,
+    rafId: null,
+    keepAlive: false,
+    menuInteractive: false,
+    slotReady: [false, false, false, false, false],
+    logoPhase: 'waiting',
+    logoEraseWillChange: false,
+    sparkOn: false,
+    burstTriggered: false,
+    burstCleared: false,
+    galaxy: null,
+    burst: null,
+    dust: null,
+    pointer: { x: 0, y: 0, tx: 0, ty: 0 },
+    reduceMotion: reduceQuery ? reduceQuery.matches : false
+  };
+
+  if (reduceQuery) {
+    const onReduceChange = (event) => {
+      state.reduceMotion = event.matches;
+      if (event.matches) {
+        state.pointer.tx = 0;
+        state.pointer.ty = 0;
+      }
+    };
+    if (typeof reduceQuery.addEventListener === 'function') reduceQuery.addEventListener('change', onReduceChange);
+  }
+
+  /* ---------- Logo writing and spark ---------- */
+  const sparkPoints = new Float32Array(12);
+
+  function hideSpark() {
+    if (state.sparkOn) {
+      spark.style.display = 'none';
+      state.sparkOn = false;
+    }
+  }
+
+  function showSpark() {
+    if (!state.sparkOn) {
+      spark.style.display = 'block';
+      state.sparkOn = true;
+    }
+  }
+
+  function setStrokeState(index, progress, force) {
+    const s = strokes[index];
+    const shown = progress > 0;
+    if (!force && shown === s.shown && Math.abs(s.progress - progress) < 0.000001) return;
+    s.progress = progress;
+    s.el.setAttribute('stroke-dashoffset', (s.length * (1 - progress)).toFixed(3));
+    if (shown !== s.shown) {
+      s.shown = shown;
+      s.el.style.opacity = shown ? '1' : '0';
+    }
+  }
+
+  function resetLogo() {
+    hideSpark();
+    for (let i = 0; i < strokes.length; i++) {
+      const s = strokes[i];
+      s.progress = -1;
+      s.shown = true;
+      setStrokeState(i, 0, true);
+    }
+    logo.style.opacity = '1';
+    logo.style.filter = 'none';
+    logo.style.removeProperty('will-change');
+    logo.setAttribute('aria-hidden', 'true');
+    state.logoPhase = 'waiting';
+    state.logoEraseWillChange = false;
+  }
+
+  function sparkSubPath(a, b) {
+    let d = 'M' + sparkPoints[a * 2].toFixed(2) + ' ' + sparkPoints[a * 2 + 1].toFixed(2);
+    for (let k = a + 1; k <= b; k++) {
+      d += 'L' + sparkPoints[k * 2].toFixed(2) + ' ' + sparkPoints[k * 2 + 1].toFixed(2);
+    }
+    return d;
+  }
+
+  function drawSpark(strokeIndex, progress, t) {
+    const s = strokes[strokeIndex];
+    /* The active pen tip is sampled once per frame at L * p. */
+    const tip = s.el.getPointAtLength(s.length * progress);
+    const trail = Math.max(24, Math.min(58, s.length * 0.1));
+    for (let k = 0; k < 5; k++) {
+      const dist = Math.max(0, s.length * progress - trail * (1 - k / 5));
+      const q = s.el.getPointAtLength(dist);
+      sparkPoints[k * 2] = q.x;
+      sparkPoints[k * 2 + 1] = q.y;
+    }
+    sparkPoints[10] = tip.x;
+    sparkPoints[11] = tip.y;
+
+    sparkTrailWide.setAttribute('d', sparkSubPath(0, 2));
+    sparkTrailMid.setAttribute('d', sparkSubPath(1, 4));
+    sparkTrailCore.setAttribute('d', sparkSubPath(3, 5));
+
+    const cx = tip.x.toFixed(2);
+    const cy = tip.y.toFixed(2);
+    sparkHalo.setAttribute('cx', cx);
+    sparkHalo.setAttribute('cy', cy);
+    sparkHalo.setAttribute('r', (15 + Math.sin(t * 38) * 1.2).toFixed(2));
+    sparkCore.setAttribute('cx', cx);
+    sparkCore.setAttribute('cy', cy);
+    sparkHot.setAttribute('cx', cx);
+    sparkHot.setAttribute('cy', cy);
+    showSpark();
+  }
+
+  function updateLogo(t, scene) {
+    if (t < scene.drawStart) return;
+
+    if (t < scene.drawEnd) {
+      if (state.logoPhase !== 'drawing') {
+        state.logoPhase = 'drawing';
+        logo.removeAttribute('aria-hidden');
+        logo.style.opacity = '1';
+        logo.style.filter = 'none';
+      }
+      let active = -1;
+      let activeProgress = 0;
+      for (let i = 0; i < scene.drawPlan.length; i++) {
+        const step = scene.drawPlan[i];
+        let p;
+        if (t <= step.start) p = 0;
+        else if (t >= step.end) p = 1;
+        else {
+          p = (t - step.start) / step.dur;
+          active = i;
+          activeProgress = p;
+        }
+        setStrokeState(i, p, false);
+      }
+      if (active >= 0 && activeProgress > 0 && activeProgress < 1) drawSpark(active, activeProgress, t);
+      else hideSpark();
+      return;
+    }
+
+    if (t < scene.eraseStart) {
+      if (state.logoPhase !== 'holding') {
+        state.logoPhase = 'holding';
+        logo.removeAttribute('aria-hidden');
+        logo.style.opacity = '1';
+        logo.style.filter = 'none';
+        logo.style.removeProperty('will-change');
+        state.logoEraseWillChange = false;
+        for (let i = 0; i < strokes.length; i++) setStrokeState(i, 1, false);
+        hideSpark();
+      }
+      return;
+    }
+
+    if (t < scene.eraseEnd) {
+      if (state.logoPhase !== 'erasing') {
+        state.logoPhase = 'erasing';
+        logo.removeAttribute('aria-hidden');
+        logo.style.willChange = 'filter, opacity';
+        state.logoEraseWillChange = true;
+        hideSpark();
+      }
+      const r = clamp01((t - scene.eraseStart) / scene.eraseDur);
+      for (const step of scene.erasePlan) {
+        let p;
+        if (t >= step.end) p = 0;
+        else if (t <= step.start) p = 1;
+        else p = 1 - (t - step.start) / step.dur;
+        setStrokeState(step.index, p, false);
+      }
+      logo.style.opacity = (1 - r).toFixed(4);
+      logo.style.filter = 'blur(' + (r * 10).toFixed(3) + 'px)';
+      hideSpark();
+      return;
+    }
+
+    if (state.logoPhase !== 'erased') {
+      state.logoPhase = 'erased';
+      for (let i = 0; i < strokes.length; i++) setStrokeState(i, 0, false);
+      logo.style.opacity = '0';
+      logo.style.filter = 'blur(10px)';
+      logo.style.removeProperty('will-change');
+      state.logoEraseWillChange = false;
+      logo.setAttribute('aria-hidden', 'true');
+      hideSpark();
+    }
+  }
+
+  /* ---------- Menu reveal ---------- */
+  function resetMenuReveal() {
+    for (let i = 0; i < slots.length; i++) {
+      const slot = slots[i];
+      slot.classList.remove('is-ready');
+      slot.style.removeProperty('opacity');
+      slot.style.removeProperty('transform');
+      slot.style.removeProperty('filter');
+      slot.style.removeProperty('will-change');
+      state.slotReady[i] = false;
+    }
+    state.menuInteractive = false;
+  }
+
+  function finishSlot(i) {
+    const slot = slots[i];
+    slot.classList.add('is-ready');
+    slot.style.removeProperty('opacity');
+    slot.style.removeProperty('transform');
+    slot.style.removeProperty('filter');
+    slot.style.removeProperty('will-change');
+    state.slotReady[i] = true;
+  }
+
+  function updateMenu(t, scene) {
+    for (let i = 0; i < slots.length; i++) {
+      if (state.slotReady[i]) continue;
+      const start = scene.buttonsStart + i * BUTTON_STAGGER;
+      const end = start + BUTTON_DURATION;
+      if (t < start) continue;
+      if (t < end) {
+        const raw = (t - start) / BUTTON_DURATION;
+        const e = easeReveal(raw);
+        const slot = slots[i];
+        if (!slot.style.willChange) slot.style.willChange = 'transform, opacity, filter';
+        slot.style.opacity = e.toFixed(4);
+        slot.style.transform = 'translate3d(0,' + (22 * (1 - e)).toFixed(3) + 'px,0)';
+        slot.style.filter = 'blur(' + (6 * (1 - e)).toFixed(3) + 'px)';
+      } else {
+        finishSlot(i);
+      }
+    }
+    if (t >= scene.complete && !state.menuInteractive) {
+      for (let i = 0; i < slots.length; i++) {
+        if (!state.slotReady[i]) finishSlot(i);
+      }
+      state.menuInteractive = true;
+      syncChromeInteractivity();
+    }
+  }
+
+  /* ---------- Render loop: one rAF at a time ---------- */
+  function cancelScene() {
+    if (state.rafId !== null) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = null;
+    }
+  }
+
+  function clearStage() {
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, view.w, view.h);
+  }
+
+  function renderScene(t, dt) {
+    const scene = state.scene;
+
+    if (state.mode === 'first') {
+      if (t < scene.galaxyEnd) {
+        renderGalaxy(t);
+      } else {
+        if (!state.burstTriggered) triggerBurst();
+        if (t < scene.debrisEnd) {
+          renderBurst(t, dt);
+        } else if (!state.burstCleared) {
+          clearStage();
+          state.burstCleared = true;
+        }
+      }
+    } else {
+      renderDust(t, dt);
+    }
+
+    updateLogo(t, scene);
+    updateMenu(t, scene);
+
+    if (state.mode === 'first' && t >= scene.complete) state.keepAlive = false;
+  }
+
+  function tick(now) {
+    state.rafId = null;
+    if (!state.keepAlive) return;
+    if (state.lastTime === null) state.lastTime = now;
+    let dt = (now - state.lastTime) / 1000;
+    state.lastTime = now;
+    if (!Number.isFinite(dt) || dt < 0) dt = 0;
+    if (dt > 0.05) dt = 0.05;
+    state.elapsed += dt;
+    renderScene(state.elapsed, dt);
+    if (state.keepAlive) state.rafId = requestAnimationFrame(tick);
+  }
+
+  function updateTestButtons() {
+    testFirst.setAttribute('aria-pressed', state.mode === 'first' ? 'true' : 'false');
+    testRepeat.setAttribute('aria-pressed', state.mode === 'repeat' ? 'true' : 'false');
+  }
+
+  function startScenario(mode, options) {
+    const opts = options || {};
+    const nextMode = mode === 'repeat' ? 'repeat' : 'first';
+
+    cancelScene();
+    if (modalState.name) closeModal({ immediate: true, restoreFocus: false });
+
+    const p = state.pointer;
+    p.x = 0;
+    p.y = 0;
+    p.tx = 0;
+    p.ty = 0;
+
+    resetLogo();
+    resetMenuReveal();
+
+    state.burstTriggered = false;
+    state.burstCleared = false;
+    state.galaxy = null;
+    state.burst = null;
+    state.dust = null;
+    clearStage();
+
+    state.mode = nextMode;
+    state.scene = SCENES[nextMode];
+    state.elapsed = 0;
+    state.lastTime = null;
+    state.keepAlive = true;
+
+    if (nextMode === 'first') {
+      state.galaxy = createGalaxy();
+      state.burst = createBurst();
+    } else {
+      state.dust = createDust();
+    }
+
+    storage.set(KEYS.seen, '1');
+    updateTestButtons();
+    syncChromeInteractivity();
+
+    /* Paint t = 0 synchronously so the first frame is never empty. */
+    renderScene(0, 0);
+
+    if (opts.resetFocus !== false) {
+      const active = document.activeElement;
+      if (active && active !== document.body && typeof active.blur === 'function') active.blur();
+    }
+
+    state.rafId = requestAnimationFrame(tick);
+  }
+
+  /* ---------- Pointer tracking for dust parallax ---------- */
+  function updatePointerTarget(event) {
+    if (state.reduceMotion) return;
+    state.pointer.tx = clamp((event.clientX / view.w) * 2 - 1, -1, 1);
+    state.pointer.ty = clamp((event.clientY / view.h) * 2 - 1, -1, 1);
+  }
+
+  function resetPointerTarget() {
+    state.pointer.tx = 0;
+    state.pointer.ty = 0;
+  }
+
+  /* ---------- Modal shell ---------- */
+  const modalState = { name: null, trigger: null, closeTimer: null, closing: false, quitView: 'initial' };
+  const FOCUSABLE_SELECTOR = 'button:not([disabled]), input:not([disabled]), a[href], select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => {
+      if (ch === '&') return '&amp;';
+      if (ch === '<') return '&lt;';
+      if (ch === '>') return '&gt;';
+      if (ch === '"') return '&quot;';
+      return '&#39;';
+    });
+  }
+
+  function syncChromeInteractivity() {
+    const modalOpen = !!modalState.name;
+    const menuActive = state.menuInteractive && !modalOpen;
+    if (menuActive) {
+      menu.removeAttribute('inert');
+      menu.removeAttribute('aria-hidden');
+    } else {
+      menu.setAttribute('inert', '');
+      menu.setAttribute('aria-hidden', 'true');
+    }
+    if (modalOpen) {
+      testControls.setAttribute('inert', '');
+      testControls.setAttribute('aria-hidden', 'true');
+    } else {
+      testControls.removeAttribute('inert');
+      testControls.removeAttribute('aria-hidden');
+    }
+  }
+
+  function getModalFocusable() {
+    return Array.from(modalPanel.querySelectorAll(FOCUSABLE_SELECTOR)).filter((el) => {
+      if (el.disabled) return false;
+      if (el.closest('[hidden]')) return false;
+      return el.getClientRects().length > 0;
+    });
+  }
+
+  function focusModalStart() {
+    try { modalPanel.focus({ preventScroll: true }); }
+    catch (err) { modalPanel.focus(); }
+  }
+
+  function focusBackOnTrigger(trigger) {
+    if (!trigger || !document.contains(trigger)) return;
+    if (trigger.closest('[inert]') || trigger.disabled) return;
+    try { trigger.focus({ preventScroll: true }); }
+    catch (err) { trigger.focus(); }
+  }
+
+  function finalizeCloseModal(trigger, restoreFocus) {
+    if (modalState.closeTimer !== null) {
+      clearTimeout(modalState.closeTimer);
+      modalState.closeTimer = null;
+    }
+    modalRoot.hidden = true;
+    modalRoot.classList.remove('is-open', 'is-closing');
+    modalState.name = null;
+    modalState.trigger = null;
+    modalState.closing = false;
+    modalState.quitView = 'initial';
+    syncChromeInteractivity();
+    if (restoreFocus) focusBackOnTrigger(trigger);
+  }
+
+  function closeModal(options) {
+    const opts = options || {};
+    if (!modalState.name) return;
+    const trigger = modalState.trigger;
+    if (opts.immediate) {
+      finalizeCloseModal(trigger, opts.restoreFocus !== false);
+      return;
+    }
+    if (modalState.closing) return;
+    modalState.closing = true;
+    modalRoot.classList.remove('is-open');
+    modalRoot.classList.add('is-closing');
+    if (modalState.closeTimer !== null) clearTimeout(modalState.closeTimer);
+    modalState.closeTimer = setTimeout(() => {
+      modalState.closeTimer = null;
+      if (modalState.closing) finalizeCloseModal(trigger, opts.restoreFocus !== false);
+    }, 165);
+  }
+
+  function openModal(name, trigger) {
+    const def = MODALS[name];
+    if (!def) return;
+
+    const previousTrigger = modalState.trigger;
+    const active = document.activeElement;
+    const nextTrigger = trigger || previousTrigger || (active && active !== document.body ? active : null);
+    if (modalState.closeTimer !== null) {
+      clearTimeout(modalState.closeTimer);
+      modalState.closeTimer = null;
+    }
+    modalState.name = name;
+    modalState.closing = false;
+    modalState.quitView = 'initial';
+    modalState.trigger = nextTrigger;
+
+    if (def.wide) modalPanel.setAttribute('data-size', 'wide');
+    else modalPanel.removeAttribute('data-size');
+
+    modalEyebrow.textContent = def.eyebrow;
+    modalTitle.textContent = def.title;
+    modalBody.innerHTML = def.body();
+    modalBody.scrollTop = 0;
+
+    const wasHidden = modalRoot.hidden;
+    modalRoot.classList.remove('is-closing');
+    modalRoot.hidden = false;
+    if (wasHidden || !modalRoot.classList.contains('is-open')) {
+      modalRoot.classList.remove('is-open');
+      void modalRoot.offsetWidth;
+      modalRoot.classList.add('is-open');
+    }
+
+    syncChromeInteractivity();
+    focusModalStart();
+  }
+
+  /* ---------- Alt Manager: rendering and mutations ---------- */
+  function avatarInitials(name) {
+    const letters = name.replace(/_/g, '');
+    return (letters.slice(0, 2) || '??').toUpperCase();
+  }
+
+  function avatarTone(id) {
+    let sum = 0;
+    for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+    return sum % 3;
+  }
+
+  function renderAccountRow(account, activeId) {
+    const active = account.id === activeId;
+    const idAttr = escapeHtml(account.id);
+    const name = escapeHtml(account.name);
+    const type = escapeHtml(account.type);
+    const initials = escapeHtml(avatarInitials(account.name));
+    return '<li class="account-row' + (active ? ' is-active' : '') + '" data-account-id="' + idAttr + '">' +
+      '<button type="button" class="account-main" data-action="account-use" data-account-id="' + idAttr + '"' + (active ? ' aria-current="true"' : '') + ' aria-label="Use ' + name + (active ? ' (active account)' : '') + '">' +
+        '<span class="avatar" data-tone="' + avatarTone(account.id) + '" aria-hidden="true">' + initials + '</span>' +
+        '<span class="account-copy">' +
+          '<span class="account-name">' + name + '</span>' +
+          '<span class="account-meta"><span>' + type + '</span>' + (active ? '<span class="badge-active">Active</span>' : '') + '</span>' +
+        '</span>' +
+      '</button>' +
+      '<span class="account-actions">' +
+        '<button type="button" class="row-btn row-btn--use" data-action="account-use" data-account-id="' + idAttr + '" aria-label="Use ' + name + '">Use</button>' +
+        '<button type="button" class="row-btn row-btn--remove" data-action="account-remove" data-account-id="' + idAttr + '" aria-label="Remove ' + name + '">Remove</button>' +
+      '</span>' +
+    '</li>';
+  }
+
+  function renderAltListHtml() {
+    const count = altState.accounts.length;
+    let content;
+    if (count === 0) {
+      content = '<div class="empty-state">' +
+        '<span class="empty-orbit" aria-hidden="true"></span>' +
+        '<p class="empty-title">No accounts yet</p>' +
+        '<p class="empty-copy">Add a nickname below to create your first Offline account.</p>' +
+      '</div>';
+    } else {
+      content = '<ul class="account-list">' + altState.accounts.map((account) => renderAccountRow(account, altState.activeId)).join('') + '</ul>';
+    }
+    return '<div class="alt-toolbar"><span>Saved accounts</span><span class="alt-count" aria-live="polite">' + count + ' / ' + MAX_ACCOUNTS + '</span></div>' + content;
+  }
+
+  function renderAltManagerBody() {
+    return '<div id="altListHost">' + renderAltListHtml() + '</div>' +
+      '<form class="alt-form" id="altForm" novalidate>' +
+        '<input class="alt-input" id="altInput" name="nickname" type="text" placeholder="Nickname" aria-label="Nickname" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="altFeedback">' +
+        '<button type="submit" class="btn btn--primary">Add</button>' +
+      '</form>' +
+      '<p class="form-feedback" id="altFeedback" role="status" aria-live="polite" data-kind="ok"></p>' +
+      '<p class="alt-footnote">3–16 letters, numbers or underscores. New accounts are Offline and stay in this browser.</p>' +
+      '<div class="modal-actions"><button type="button" class="btn" data-action="close-modal">Close</button></div>';
+  }
+
+  const MODALS = {
+    singleplayer: {
+      eyebrow: 'Worlds',
+      title: 'Singleplayer',
+      wide: false,
+      body: () => '<p class="modal-text">The world list is disabled in this prototype. Singleplayer worlds are not available in the demo.</p>' +
+        '<div class="modal-actions"><button type="button" class="btn btn--primary" data-action="close-modal">Close</button></div>'
+    },
+    multiplayer: {
+      eyebrow: 'Servers',
+      title: 'Multiplayer',
+      wide: false,
+      body: () => '<p class="modal-text">No servers are configured in this prototype. The server list and direct connect are disabled for the demo.</p>' +
+        '<div class="modal-actions"><button type="button" class="btn btn--primary" data-action="close-modal">Close</button></div>'
+    },
+    altmanager: {
+      eyebrow: 'Accounts',
+      title: 'Alt Manager',
+      wide: true,
+      body: renderAltManagerBody
+    },
+    options: {
+      eyebrow: 'Demo profile',
+      title: 'Options',
+      wide: false,
+      body: () => '<ul class="option-list">' +
+          '<li class="option-row"><span class="option-label">FOV</span><span class="option-value">90</span></li>' +
+          '<li class="option-row"><span class="option-label">GUI Scale</span><span class="option-value">2</span></li>' +
+          '<li class="option-row"><span class="option-label">Master Volume</span><span class="option-value">80%</span></li>' +
+          '<li class="option-row"><span class="option-label">Render Distance</span><span class="option-value">12 chunks</span></li>' +
+        '</ul>' +
+        '<p class="demo-note">Prototype settings are fixed for this demo.</p>' +
+        '<div class="modal-actions"><button type="button" class="btn btn--primary" data-action="close-modal">Close</button></div>'
+    },
+    quit: {
+      eyebrow: 'Session',
+      title: 'Quit ViA DLC?',
+      wide: false,
+      body: () => {
+        if (modalState.quitView === 'complete') {
+          return '<p class="modal-text">You can close this browser tab now. Open mainmenu.html again whenever you want another run.</p>' +
+            '<div class="modal-actions"><button type="button" class="btn btn--primary" data-action="quit-back">Back</button></div>';
+        }
+        return '<p class="modal-text">This prototype runs inside a browser tab. Closing the tab ends the demo session; your Alt Manager list stays in local storage.</p>' +
+          '<div class="modal-actions">' +
+            '<button type="button" class="btn" data-action="quit-demo">Quit Demo</button>' +
+            '<button type="button" class="btn btn--primary" data-action="stay-quit">Stay</button>' +
+          '</div>';
+      }
+    }
+  };
+
+  function updateAltList() {
+    const host = $('altListHost');
+    if (!host) return;
+    host.innerHTML = renderAltListHtml();
+  }
+
+  function setAltFeedback(message, kind) {
+    const feedback = $('altFeedback');
+    const input = $('altInput');
+    if (feedback) {
+      feedback.textContent = message;
+      feedback.dataset.kind = kind || 'ok';
+      if (message && typeof feedback.scrollIntoView === 'function') feedback.scrollIntoView({ block: 'nearest' });
+    }
+    if (input) input.setAttribute('aria-invalid', kind === 'error' ? 'true' : 'false');
+  }
+
+  function focusAccountControl(id, mode) {
+    const rows = modalBody.querySelectorAll('.account-row');
+    for (const row of rows) {
+      if (row.dataset.accountId !== id) continue;
+      let target = null;
+      if (mode === 'use') target = row.querySelector('.row-btn--use');
+      else if (mode === 'remove') target = row.querySelector('.row-btn--remove');
+      else target = row.querySelector('.account-main');
+      if (target) {
+        target.focus({ preventScroll: true });
+        if (typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+      return;
+    }
+  }
+
+  function setActiveAccount(id) {
+    const exists = altState.accounts.some((account) => account.id === id);
+    if (!exists || altState.activeId === id) return false;
+    altState.activeId = id;
+    saveAltState();
+    return true;
+  }
+
+  function removeAccount(id) {
+    const index = altState.accounts.findIndex((account) => account.id === id);
+    if (index < 0) return;
+    const wasActive = altState.activeId === id;
+    altState.accounts.splice(index, 1);
+    if (altState.accounts.length === 0) {
+      altState.activeId = null;
+    } else if (wasActive || !altState.accounts.some((account) => account.id === altState.activeId)) {
+      altState.activeId = altState.accounts[0].id;
+    }
+    saveAltState();
+    updateAltList();
+    setAltFeedback('', 'ok');
+    if (altState.accounts.length === 0) {
+      const input = $('altInput');
+      if (input) input.focus();
+    } else {
+      const next = altState.accounts[Math.min(index, altState.accounts.length - 1)];
+      focusAccountControl(next.id, 'remove');
+    }
+  }
+
+  function handleAltSubmit(event) {
+    event.preventDefault();
+    const input = $('altInput');
+    if (!input) return;
+    const value = input.value.trim();
+    const fail = (message) => {
+      setAltFeedback(message, 'error');
+      input.focus();
+    };
+
+    if (altState.accounts.length >= MAX_ACCOUNTS) {
+      fail('Account limit reached (8). Remove one before adding another.');
+      return;
+    }
+    if (value.length === 0) {
+      fail('Enter a nickname.');
+      return;
+    }
+    if (/[^A-Za-z0-9_]/.test(value)) {
+      fail('Use only letters, numbers and underscores.');
+      return;
+    }
+    if (value.length < 3 || value.length > 16) {
+      fail('Nickname must be 3–16 characters.');
+      return;
+    }
+    if (altState.accounts.some((account) => account.name.toLowerCase() === value.toLowerCase())) {
+      fail('That nickname is already saved.');
+      return;
+    }
+
+    const account = { id: makeAccountId(), name: value, type: 'Offline' };
+    altState.accounts.push(account);
+    if (!altState.activeId) altState.activeId = account.id;
+    saveAltState();
+    input.value = '';
+    updateAltList();
+    setAltFeedback('Added ' + value + ' as Offline.', 'ok');
+    input.focus();
+  }
+
+  function showQuitComplete() {
+    if (modalState.name !== 'quit') return;
+    modalState.quitView = 'complete';
+    modalEyebrow.textContent = MODALS.quit.eyebrow;
+    modalTitle.textContent = 'Demo complete';
+    modalBody.innerHTML = MODALS.quit.body();
+    modalBody.scrollTop = 0;
+    focusModalStart();
+  }
+
+  function handleModalBodyClick(event) {
+    const actionButton = event.target.closest('button');
+    if (actionButton && modalBody.contains(actionButton)) {
+      const action = actionButton.dataset.action;
+      if (action === 'close-modal') {
+        closeModal();
+      } else if (action === 'stay-quit') {
+        closeModal();
+      } else if (action === 'quit-demo') {
+        showQuitComplete();
+      } else if (action === 'quit-back') {
+        modalState.quitView = 'initial';
+        modalEyebrow.textContent = MODALS.quit.eyebrow;
+        modalTitle.textContent = MODALS.quit.title;
+        modalBody.innerHTML = MODALS.quit.body();
+        modalBody.scrollTop = 0;
+        focusModalStart();
+      } else if (action === 'account-use') {
+        const id = actionButton.dataset.accountId || '';
+        const mode = actionButton.classList.contains('account-main') ? 'main' : 'use';
+        if (setActiveAccount(id)) {
+          updateAltList();
+          focusAccountControl(id, mode);
+        }
+        setAltFeedback('', 'ok');
+      } else if (action === 'account-remove') {
+        removeAccount(actionButton.dataset.accountId || '');
+      }
+      return;
+    }
+
+    const row = event.target.closest('.account-row');
+    if (row && modalBody.contains(row)) {
+      const id = row.dataset.accountId || '';
+      if (setActiveAccount(id)) {
+        updateAltList();
+        focusAccountControl(id, 'main');
+      }
+      setAltFeedback('', 'ok');
+    }
+  }
+
+  /* ---------- Events and startup ---------- */
+  for (const button of menuButtons) {
+    button.addEventListener('click', () => openModal(button.dataset.modal, button));
+  }
+
+  modalClose.addEventListener('click', () => closeModal());
+  modalOverlay.addEventListener('click', () => closeModal());
+  modalBody.addEventListener('click', handleModalBodyClick);
+  modalBody.addEventListener('submit', (event) => {
+    if (event.target && event.target.id === 'altForm') handleAltSubmit(event);
+  });
+  modalBody.addEventListener('input', (event) => {
+    if (event.target && event.target.id === 'altInput') {
+      const feedback = $('altFeedback');
+      if (feedback && feedback.dataset.kind === 'error') setAltFeedback('', 'ok');
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (!modalState.name) return;
+    if (event.key === 'Escape') {
+      if (!modalState.closing) {
+        event.preventDefault();
+        closeModal();
+      }
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    if (modalState.closing) {
+      event.preventDefault();
+      return;
+    }
+    const items = getModalFocusable();
+    if (items.length === 0) {
+      event.preventDefault();
+      focusModalStart();
+      return;
+    }
+    const active = document.activeElement;
+    const index = items.indexOf(active);
+    if (event.shiftKey) {
+      if (index <= 0) {
+        event.preventDefault();
+        items[items.length - 1].focus();
+      }
+    } else if (index === -1 || index === items.length - 1) {
+      event.preventDefault();
+      items[0].focus();
+    }
+  });
+
+  testFirst.addEventListener('click', () => startScenario('first'));
+  testRepeat.addEventListener('click', () => startScenario('repeat'));
+
+  function handleResize() {
+    const oldW = view.w;
+    const oldH = view.h;
+    layoutCanvas();
+    if (view.w === oldW && view.h === oldH) return;
+    if (state.mode === 'repeat') {
+      renderDust(state.elapsed, 0);
+    } else if (state.elapsed < state.scene.galaxyEnd) {
+      renderGalaxy(state.elapsed);
+    } else if (state.burstTriggered && state.elapsed < state.scene.debrisEnd) {
+      renderBurst(state.elapsed, 0);
+    } else {
+      clearStage();
+    }
+  }
+
+  window.addEventListener('resize', handleResize, { passive: true });
+  window.addEventListener('pointermove', updatePointerTarget, { passive: true });
+  window.addEventListener('pointerdown', updatePointerTarget, { passive: true });
+  window.addEventListener('pointerup', (event) => {
+    if (event.pointerType !== 'mouse') resetPointerTarget();
+  }, { passive: true });
+  window.addEventListener('pointercancel', resetPointerTarget, { passive: true });
+  window.addEventListener('blur', resetPointerTarget);
+  document.documentElement.addEventListener('mouseleave', resetPointerTarget);
+  document.addEventListener('visibilitychange', () => {
+    state.lastTime = null;
+  });
+
+  /* Boot: calculate canvas size first, then choose first or repeat launch. */
+  layoutCanvas();
+  const hasSeenIntro = storage.get(KEYS.seen) === '1';
+  startScenario(hasSeenIntro ? 'repeat' : 'first', { resetFocus: false });
+})();
+</script>
+</body>
+</html>
