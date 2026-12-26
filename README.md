@@ -18,6 +18,18 @@ opencode auth login
 
 `gh auth login` — под своим GitHub-аккаунтом, у которого есть доступ к репозиторию. `opencode auth login` — свой API-ключ провайдера модели.
 
+## Главное меню
+
+`mainmenu.html` — автономный прототип главного меню ViA DLC: океан на WebGL с Canvas2D-фолбэком, 3D-параллакс пыли, сценарии первого и повторного запуска, модалки Singleplayer / Multiplayer / Alt Manager / Options / Languages / Quit, сохранение настроек в localStorage и EN/RU-локализация.
+
+Экран входа построен на HTML-бренд-блоке `ViA DLC`: посимвольное появление, световой блик, дышащее свечение и обратное растворение перед показом меню. Legacy SVG-логотип и его JS-анимация удалены; экспорт `VIA.brand` отдаёт текущую фазу и элемент блока.
+
+Проверка:
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
 ## Ежедневный цикл
 
 ```powershell

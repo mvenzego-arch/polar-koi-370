@@ -23,7 +23,6 @@
   --font-script: 'Great Vibes', 'Segoe Script', 'Brush Script MT', cursive;
   --font-ui: Inter, 'Segoe UI', system-ui, sans-serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --logo-size: clamp(56px, 9.2vw, 128px);
   --glow-strength: 0.7;
   --glow-blur: 13.2px;
   --glow-alpha: 0.35;
@@ -106,41 +105,6 @@ button { -webkit-tap-highlight-color: transparent; }
   pointer-events: auto;
 }
 
-/* ---------- Logo (legacy SVG, session 02 replaces with HTML brand block) ---------- */
-.logo-layer {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  z-index: 20;
-  display: flex;
-  justify-content: center;
-  width: min(88vw, calc(var(--logo-size) * 6.8));
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-}
-svg#logo {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  aspect-ratio: 1200 / 360;
-  overflow: visible;
-  pointer-events: none;
-  opacity: 1;
-  visibility: visible;
-  filter: drop-shadow(0 0 var(--glow-blur) rgba(255, 255, 255, var(--glow-alpha)));
-}
-.ink-path {
-  fill: none;
-  stroke: url(#inkStroke);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0;
-}
-#spark { pointer-events: none; }
-
 /* ---------- Brand block used by watermark and quit sign ---------- */
 .brand-mark {
   display: inline-flex;
@@ -178,6 +142,85 @@ svg#logo {
   background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
+}
+
+/* ---------- Hero brand block (HTML/CSS, replaces legacy SVG logo) ---------- */
+.logo-layer {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(92vw, 1080px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.brand-mark--hero {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  font-size: clamp(64px, 11.4vw, 184px);
+  line-height: 1;
+  white-space: nowrap;
+  color: #FFFFFF;
+  filter: drop-shadow(0 0 calc(var(--glow-blur) * 1.15) rgba(255, 255, 255, var(--glow-alpha)));
+  will-change: transform, opacity, filter;
+}
+.brand-mark--hero .brand-mark__via {
+  position: relative;
+  z-index: 1;
+  letter-spacing: -0.022em;
+}
+.brand-mark--hero .brand-mark__space { width: 0.24em; }
+.brand-mark--hero .brand-mark__dlc {
+  position: relative;
+  z-index: 1;
+  align-items: baseline;
+}
+.brand-mark--hero .brand-mark__d {
+  font-size: 1.34em;
+  line-height: 0.72;
+  margin-right: -0.02em;
+}
+.brand-mark--hero .brand-mark__lc {
+  position: relative;
+  z-index: 1;
+  letter-spacing: -0.032em;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  color: #D4D4D8;
+}
+.brand-mark--hero .brand-mark__lc .brand-char {
+  background: linear-gradient(180deg, #FFFFFF 0%, #A1A1AA 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+.brand-char {
+  display: inline-block;
+  transform-origin: 50% 70%;
+  backface-visibility: hidden;
+  will-change: transform, opacity, filter;
+}
+.brand-mark__sheen {
+  position: absolute;
+  top: -14%;
+  bottom: -14%;
+  left: 0;
+  z-index: 0;
+  width: 30%;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.1) 26%, rgba(255, 255, 255, 0.32) 50%, rgba(255, 255, 255, 0.1) 74%, rgba(255, 255, 255, 0) 100%);
+  filter: blur(16px);
+  will-change: transform, opacity;
 }
 
 /* ---------- Main menu ---------- */
@@ -930,6 +973,7 @@ nav#menu {
 
 @media (prefers-reduced-motion: reduce) {
   .menu-button, .btn, .periph-languages, .test-button, .lang-option, .account-row { transition-duration: 0.01ms; }
+  .brand-char, .brand-mark__sheen { will-change: auto; }
 }
 </style>
 </head>
@@ -942,52 +986,11 @@ nav#menu {
   </div>
   <div class="veil" id="veil" aria-hidden="true"></div>
 
-  <div class="logo-layer" id="logoLayer">
-    <svg id="logo" viewBox="0 0 1200 360" role="img" aria-label="ViA DLC" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <linearGradient id="inkStroke" gradientUnits="userSpaceOnUse" x1="100" y1="70" x2="1140" y2="310">
-          <stop offset="0" stop-color="#FFFFFF"/>
-          <stop offset="0.52" stop-color="#FFFFFF"/>
-          <stop offset="1" stop-color="#D4D4D8"/>
-        </linearGradient>
-        <radialGradient id="sparkHaloGrad">
-          <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.96"/>
-          <stop offset="0.3" stop-color="#FFFFFF" stop-opacity="0.44"/>
-          <stop offset="0.7" stop-color="#FFFFFF" stop-opacity="0.11"/>
-          <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-        </radialGradient>
-        <filter id="inkGlow" x="-10%" y="-28%" width="120%" height="156%" color-interpolation-filters="sRGB">
-          <feGaussianBlur in="SourceGraphic" stdDeviation="7.5" result="wideBlur"/>
-          <feColorMatrix id="inkGlowWide" in="wideBlur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.26 0" result="wideGlow"/>
-          <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="tightBlur"/>
-          <feColorMatrix id="inkGlowTight" in="tightBlur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.48 0" result="tightGlow"/>
-          <feMerge>
-            <feMergeNode in="wideGlow"/>
-            <feMergeNode in="tightGlow"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-      </defs>
-      <g transform="translate(-20 -6)">
-        <g id="ink" filter="url(#inkGlow)">
-          <path id="stroke-V" class="ink-path" data-stroke="V" stroke-width="12" d="M 94 140 C 112 114 138 98 160 104 C 176 108 180 128 176 154 C 170 202 174 254 186 280 C 194 298 212 294 228 268 C 256 224 280 160 306 104 C 314 88 332 88 334 106 C 336 122 322 140 330 156"/>
-          <path id="stroke-i-stem" class="ink-path" data-stroke="i-stem" stroke-width="10.5" d="M 388 138 C 378 148 368 186 362 226 C 356 258 366 280 384 274 C 398 270 408 250 414 232"/>
-          <path id="stroke-i-dot" class="ink-path" data-stroke="i-dot" stroke-width="9.5" d="M 378 102 C 382 92 390 84 400 80"/>
-          <path id="stroke-A" class="ink-path" data-stroke="A" stroke-width="11.5" d="M 420 286 C 448 276 466 228 484 170 C 498 122 512 84 532 82 C 550 80 552 122 558 174 C 564 224 568 264 588 282 C 602 294 618 280 614 260 C 606 238 574 220 532 214 C 494 208 456 218 438 242 C 430 254 440 264 462 262 C 500 258 556 228 630 226"/>
-          <path id="stroke-D" class="ink-path" data-stroke="D" stroke-width="11.5" d="M 702 112 C 714 94 738 86 752 94 C 748 102 730 106 718 118 C 704 148 698 202 694 256 C 692 278 702 290 718 284 C 736 278 744 250 750 204 C 756 162 764 124 778 110 C 796 92 832 98 862 134 C 890 168 894 224 868 262 C 846 294 798 298 754 280"/>
-          <path id="stroke-L" class="ink-path" data-stroke="L" stroke-width="11.5" d="M 922 122 C 934 98 956 82 978 88 C 986 90 986 100 976 104 C 958 110 948 132 944 160 C 936 202 928 244 922 266 C 918 286 938 290 960 280 C 992 266 1024 250 1052 236"/>
-          <path id="stroke-C" class="ink-path" data-stroke="C" stroke-width="11.5" d="M 1134 128 C 1122 98 1084 82 1054 98 C 1022 116 1006 164 1010 214 C 1016 270 1054 298 1094 286 C 1118 278 1136 260 1146 240"/>
-        </g>
-        <g id="spark" aria-hidden="true" style="display:none">
-          <path id="sparkTrailWide" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d=""/>
-          <path id="sparkTrailMid" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" d=""/>
-          <path id="sparkTrailCore" fill="none" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d=""/>
-          <circle id="sparkHalo" cx="0" cy="0" r="15" fill="url(#sparkHaloGrad)"/>
-          <circle id="sparkCore" cx="0" cy="0" r="3.3" fill="#FFFFFF"/>
-          <circle id="sparkHot" cx="0" cy="0" r="1.4" fill="#FFFFFF"/>
-        </g>
-      </g>
-    </svg>
+  <div class="logo-layer" id="logoLayer" aria-hidden="true">
+    <div class="brand-mark brand-mark--hero" id="brandHero" role="img" aria-label="ViA DLC">
+      <span class="brand-mark__sheen" id="brandSheen" aria-hidden="true"></span>
+      <span class="brand-mark__via" aria-hidden="true"><span class="brand-char" data-brand-char="V">V</span><span class="brand-char" data-brand-char="i">i</span><span class="brand-char" data-brand-char="A">A</span></span><span class="brand-mark__space" aria-hidden="true"> </span><span class="brand-mark__dlc" aria-hidden="true"><span class="brand-mark__d"><span class="brand-char" data-brand-char="D">D</span></span><span class="brand-mark__lc"><span class="brand-char" data-brand-char="L">L</span><span class="brand-char" data-brand-char="C">C</span></span></span>
+    </div>
   </div>
 
   <nav id="menu" aria-label="Main menu" data-i18n-aria="main.aria" aria-hidden="true" inert>
@@ -1349,7 +1352,9 @@ nav#menu {
   const veil = $('veil');
   const boot = $('boot');
   const logoLayer = $('logoLayer');
-  const logo = $('logo');
+  const brandHero = $('brandHero');
+  const brandSheen = $('brandSheen');
+  const brandChars = brandHero ? Array.prototype.slice.call(brandHero.querySelectorAll('.brand-char')) : [];
   const menu = $('menu');
   const slots = Array.prototype.slice.call(menu.querySelectorAll('.menu-slot'));
   const menuButtons = Array.prototype.slice.call(menu.querySelectorAll('.menu-button'));
@@ -1955,10 +1960,6 @@ nav#menu {
     root.style.setProperty('--glow-strength', g.toFixed(3));
     root.style.setProperty('--glow-alpha', (0.5 * g).toFixed(3));
     root.style.setProperty('--glow-blur', (2 + 16 * g).toFixed(1) + 'px');
-    const wide = $('inkGlowWide');
-    const tight = $('inkGlowTight');
-    if (wide) wide.setAttribute('values', '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ' + (0.26 * g).toFixed(3) + ' 0');
-    if (tight) tight.setAttribute('values', '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ' + (0.48 * g).toFixed(3) + ' 0');
   }
 
   function applyFov() {
@@ -2470,208 +2471,165 @@ nav#menu {
     }
   };
 
-  /* ---------- Logo strokes and spark ---------- */
-  const spark = $('spark');
-  const sparkTrailWide = $('sparkTrailWide');
-  const sparkTrailMid = $('sparkTrailMid');
-  const sparkTrailCore = $('sparkTrailCore');
+  /* ---------- Hero brand block: staggered glyphs, sheen and breathing glow ---------- */
+  const BRAND_CHAR_COUNT = brandChars.length;
+  const brandState = { phase: 'hidden' };
 
-  const STROKE_WEIGHTS = [0.70, 0.32, 0.08, 0.68, 0.72, 0.52, 0.74];
-  const ERASE_ORDER = [6, 5, 4, 3, 2, 1, 0];
-  const strokes = [];
-  const inkPathNodes = doc.querySelectorAll('.ink-path');
-  const weightSum = STROKE_WEIGHTS.reduce((sum, w) => sum + w, 0);
-
-  (function prepareStrokes() {
-    let acc = 0;
-    for (let i = 0; i < inkPathNodes.length; i++) {
-      const el = inkPathNodes[i];
-      const weight = STROKE_WEIGHTS[i] || 0.5;
-      let length = 0;
-      try { length = el.getTotalLength(); } catch (err) { length = 400; }
-      el.setAttribute('stroke-dasharray', length + ' ' + length);
-      el.setAttribute('stroke-dashoffset', String(length));
-      el.style.opacity = '0';
-      strokes.push({
-        el: el,
-        length: length,
-        weight: weight,
-        writeStart: acc / weightSum,
-        writeEnd: (acc + weight) / weightSum,
-        eraseStart: 0,
-        eraseEnd: 1,
-        shown: false
-      });
-      acc += weight;
-    }
-    let eraseAcc = 0;
-    for (let k = 0; k < ERASE_ORDER.length; k++) {
-      const index = ERASE_ORDER[k];
-      const stroke = strokes[index];
-      if (!stroke) continue;
-      stroke.eraseStart = eraseAcc / weightSum;
-      eraseAcc += stroke.weight;
-      stroke.eraseEnd = eraseAcc / weightSum;
-    }
-  })();
-
-  const logoState = { phase: 'hidden', sparkActive: false, trail: [], lastTrailX: 0, lastTrailY: 0 };
-
-  function setStrokeOffset(stroke, offset, visible) {
-    const off = Math.round(offset * 100) / 100;
-    const offText = String(off);
-    if (stroke.el.getAttribute('stroke-dashoffset') !== offText) stroke.el.setAttribute('stroke-dashoffset', offText);
-    if (stroke.shown !== visible) {
-      stroke.shown = visible;
-      stroke.el.style.opacity = visible ? '1' : '0';
-    }
+  function brandGlow(t, sc, strength) {
+    const g = clamp(optionsApi.values.Glow, 0, 100) / 100;
+    const baseBlur = 2 + 16 * g;
+    const baseAlpha = 0.5 * g;
+    const breath = oceanApi.reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin((t - sc.writeStart) * 1.65);
+    const blurPx = (baseBlur * 1.15 * (0.86 + 0.14 * breath)).toFixed(2);
+    const alpha = (baseAlpha * (0.82 + 0.26 * breath) * strength).toFixed(3);
+    return 'drop-shadow(0 0 ' + blurPx + 'px rgba(255, 255, 255, ' + alpha + '))';
   }
 
-  function hideSpark() {
-    if (logoState.sparkActive) {
-      logoState.sparkActive = false;
-      spark.style.display = 'none';
-    }
-    if (logoState.trail.length > 0) {
-      logoState.trail.length = 0;
-      sparkTrailWide.setAttribute('d', '');
-      sparkTrailMid.setAttribute('d', '');
-      sparkTrailCore.setAttribute('d', '');
-    }
+  function presetBrandChar(ch, willChange) {
+    ch.style.opacity = '0';
+    ch.style.transform = 'translate3d(0, 0.18em, 0) scale(0.9)';
+    ch.style.filter = 'blur(9px)';
+    ch.style.willChange = willChange;
   }
 
-  function updateSpark(stroke, local) {
-    if (stroke.local <= 0) return;
-    let x = 0;
-    let y = 0;
-    try {
-      const pt = stroke.el.getPointAtLength(stroke.length * local);
-      x = pt.x;
-      y = pt.y;
-    } catch (err) { return; }
-    spark.setAttribute('transform', 'translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ')');
-    if (!logoState.sparkActive) {
-      logoState.sparkActive = true;
-      spark.style.display = '';
-    }
-    const trail = logoState.trail;
-    const dx = x - logoState.lastTrailX;
-    const dy = y - logoState.lastTrailY;
-    if (trail.length === 0 || (dx * dx + dy * dy) > 9) {
-      logoState.lastTrailX = x;
-      logoState.lastTrailY = y;
-      trail.push(x, y);
-      if (trail.length > 24) trail.splice(0, trail.length - 24);
-      if (trail.length >= 2) {
-        let d = 'M ' + trail[0].toFixed(1) + ' ' + trail[1].toFixed(1);
-        for (let i = 2; i < trail.length; i += 2) d += ' L ' + trail[i].toFixed(1) + ' ' + trail[i + 1].toFixed(1);
-        sparkTrailWide.setAttribute('d', d);
-        sparkTrailMid.setAttribute('d', d);
-        sparkTrailCore.setAttribute('d', d);
-      }
-    }
+  function clearBrandChar(ch) {
+    ch.style.opacity = '';
+    ch.style.transform = '';
+    ch.style.filter = '';
+    ch.style.willChange = '';
   }
 
-  function resetLogo() {
-    for (let i = 0; i < strokes.length; i++) setStrokeOffset(strokes[i], strokes[i].length, false);
-    hideSpark();
+  function resetBrand() {
+    for (let i = 0; i < BRAND_CHAR_COUNT; i++) presetBrandChar(brandChars[i], 'transform, opacity, filter');
+    if (brandSheen) {
+      brandSheen.style.opacity = '0';
+      brandSheen.style.transform = 'translate3d(-130%, 0, 0) skewX(-18deg)';
+      brandSheen.style.willChange = 'transform, opacity';
+    }
     logoLayer.style.visibility = 'hidden';
     logoLayer.style.opacity = '0';
     logoLayer.style.transform = 'translate(-50%, -50%)';
     logoLayer.style.filter = '';
     logoLayer.style.willChange = '';
-    logo.style.visibility = 'hidden';
-    logo.setAttribute('aria-hidden', 'true');
-    logoState.phase = 'hidden';
-    logoState.lastTrailX = 0;
-    logoState.lastTrailY = 0;
+    logoLayer.setAttribute('aria-hidden', 'true');
+    if (brandHero) brandHero.style.filter = '';
+    brandState.phase = 'hidden';
   }
 
-  function showLogo() {
+  function showBrand() {
     logoLayer.style.visibility = 'visible';
     logoLayer.style.opacity = '1';
     logoLayer.style.transform = 'translate(-50%, -50%)';
-    logo.style.visibility = 'visible';
-    logo.setAttribute('aria-hidden', 'false');
+    logoLayer.style.filter = '';
+    logoLayer.setAttribute('aria-hidden', 'false');
+    brandState.phase = 'entering';
   }
 
-  function finishLogoErase() {
-    for (let i = 0; i < strokes.length; i++) setStrokeOffset(strokes[i], strokes[i].length, false);
-    hideSpark();
+  function finishBrandErase() {
+    for (let i = 0; i < BRAND_CHAR_COUNT; i++) presetBrandChar(brandChars[i], '');
+    if (brandSheen) brandSheen.style.opacity = '0';
     logoLayer.style.filter = '';
-    logoLayer.style.transform = '';
-    logoLayer.style.opacity = '';
+    logoLayer.style.transform = 'translate(-50%, -50%)';
+    logoLayer.style.opacity = '0';
     logoLayer.style.willChange = '';
     logoLayer.style.visibility = 'hidden';
-    logo.style.visibility = 'hidden';
-    logo.setAttribute('aria-hidden', 'true');
-    logoState.phase = 'gone';
+    logoLayer.setAttribute('aria-hidden', 'true');
+    if (brandHero) brandHero.style.filter = '';
+    brandState.phase = 'gone';
   }
 
-  function updateLogo(t, sc) {
-    const writeStart = sc.writeStart;
-    const writeEnd = sc.writeEnd;
+  function updateBrand(t, sc) {
+    const start = sc.writeStart;
     const eraseStart = sc.eraseStart;
     const eraseEnd = sc.eraseEnd;
-
-    if (t < writeStart) return;
-
+    if (t < start) return;
     if (t >= eraseEnd) {
-      if (logoState.phase !== 'gone') finishLogoErase();
+      if (brandState.phase !== 'gone') finishBrandErase();
       return;
     }
+
+    const enterWindow = Math.max(0.2, sc.writeEnd - start);
+    const enterDur = Math.min(1.45, enterWindow * 0.86);
+    const stagger = Math.min(0.085, enterDur * 0.06);
+    const charDur = Math.max(0.3, enterDur - stagger * (BRAND_CHAR_COUNT - 1));
+    const reduced = oceanApi.reduceMotion;
 
     if (t < eraseStart) {
-      if (logoState.phase === 'hidden') {
-        showLogo();
-        logoState.phase = 'writing';
-      }
-      if (t <= writeEnd) {
-        const prog = (t - writeStart) / (writeEnd - writeStart);
-        let activeStroke = null;
-        let activeLocal = 0;
-        for (let i = 0; i < strokes.length; i++) {
-          const stroke = strokes[i];
-          const local = clamp((prog - stroke.writeStart) / (stroke.writeEnd - stroke.writeStart), 0, 1);
-          setStrokeOffset(stroke, stroke.length * (1 - local), local > 0);
-          if (local > 0 && local < 1) {
-            activeStroke = stroke;
-            activeLocal = local;
-          } else if (local >= 1 && prog < stroke.writeEnd && !activeStroke) {
-            activeStroke = stroke;
-            activeLocal = local;
-          }
+      if (brandState.phase === 'hidden' || brandState.phase === 'gone') showBrand();
+      const entering = !reduced && t < start + enterDur;
+      brandState.phase = entering ? 'entering' : 'hold';
+      const globalE = clamp((t - start) / enterDur, 0, 1);
+      if (brandHero) brandHero.style.filter = brandGlow(t, sc, reduced ? 1 : 0.25 + 0.75 * easeOutCubic(globalE));
+      logoLayer.style.opacity = '1';
+      logoLayer.style.transform = 'translate(-50%, -50%)';
+      logoLayer.style.filter = '';
+
+      for (let i = 0; i < BRAND_CHAR_COUNT; i++) {
+        const ch = brandChars[i];
+        if (!entering) {
+          clearBrandChar(ch);
+          continue;
         }
-        if (activeStroke) updateSpark(activeStroke, activeLocal);
-        else hideSpark();
-      } else {
-        if (logoState.phase !== 'hold') {
-          for (let i = 0; i < strokes.length; i++) setStrokeOffset(strokes[i], 0, true);
-          hideSpark();
-          logoState.phase = 'hold';
+        const p = clamp((t - start - i * stagger) / charDur, 0, 1);
+        if (p <= 0) {
+          presetBrandChar(ch, 'transform, opacity, filter');
+          continue;
+        }
+        if (p >= 1) {
+          clearBrandChar(ch);
+          continue;
+        }
+        const e = easeOutCubic(p);
+        ch.style.opacity = e.toFixed(3);
+        ch.style.transform = 'translate3d(0, ' + ((1 - e) * 0.18).toFixed(4) + 'em, 0) scale(' + (0.9 + 0.1 * e).toFixed(4) + ')';
+        ch.style.filter = 'blur(' + ((1 - e) * 9).toFixed(2) + 'px)';
+        ch.style.willChange = 'transform, opacity, filter';
+      }
+
+      if (brandSheen) {
+        if (reduced) {
+          brandSheen.style.opacity = '0';
+        } else {
+          const sheenStart = start + enterDur * 0.36;
+          const sheenDur = Math.min(1.05, enterDur * 0.72);
+          const sp = clamp((t - sheenStart) / sheenDur, 0, 1);
+          if (sp > 0 && sp < 1) {
+            const x = -130 + 360 * easeInOutQuad(sp);
+            brandSheen.style.transform = 'translate3d(' + x.toFixed(2) + '%, 0, 0) skewX(-18deg)';
+            brandSheen.style.opacity = (Math.sin(Math.PI * sp) * 0.72).toFixed(3);
+          } else {
+            brandSheen.style.opacity = '0';
+          }
         }
       }
       return;
     }
 
-    // Erase phase: reverse stroke retraction + opacity/blur/scale.
-    if (logoState.phase !== 'erasing') {
-      for (let i = 0; i < strokes.length; i++) {
-        if (!strokes[i].shown) setStrokeOffset(strokes[i], 0, true);
-      }
-      hideSpark();
-      logoState.phase = 'erasing';
-      logoLayer.style.willChange = 'opacity, filter, transform';
+    // Exit: the mark lifts, blurs and releases glyph by glyph from right to left.
+    if (brandState.phase !== 'erasing') {
+      brandState.phase = 'erasing';
+      logoLayer.style.willChange = 'transform, opacity, filter';
+      if (brandSheen) brandSheen.style.opacity = '0';
     }
     const ep = clamp((t - eraseStart) / (eraseEnd - eraseStart), 0, 1);
-    for (let i = 0; i < strokes.length; i++) {
-      const stroke = strokes[i];
-      const er = clamp((ep - stroke.eraseStart) / (stroke.eraseEnd - stroke.eraseStart), 0, 1);
-      setStrokeOffset(stroke, stroke.length * er, er < 1);
-    }
     logoLayer.style.opacity = (1 - ep).toFixed(3);
-    logoLayer.style.filter = ep > 0.001 ? 'blur(' + (10 * ep).toFixed(2) + 'px)' : '';
-    logoLayer.style.transform = 'translate(-50%, -50%) scale(' + (1 + 0.03 * ep).toFixed(4) + ')';
+    logoLayer.style.transform = 'translate(-50%, -50%) scale(' + (1 + 0.028 * ep).toFixed(4) + ')';
+    logoLayer.style.filter = reduced || ep <= 0.001 ? '' : 'blur(' + (5 * ep).toFixed(2) + 'px)';
+    if (brandHero) brandHero.style.filter = '';
+
+    for (let i = 0; i < BRAND_CHAR_COUNT; i++) {
+      const ch = brandChars[i];
+      if (reduced) {
+        clearBrandChar(ch);
+        continue;
+      }
+      const delay = (BRAND_CHAR_COUNT - 1 - i) * 0.05;
+      const e = easeInOutQuad(clamp((ep - delay) / 0.7, 0, 1));
+      ch.style.willChange = 'transform, opacity, filter';
+      ch.style.opacity = (1 - e).toFixed(3);
+      ch.style.transform = 'translate3d(0, ' + (-0.1 * e).toFixed(4) + 'em, 0) scale(' + (1 + 0.045 * e).toFixed(4) + ')';
+      ch.style.filter = 'blur(' + (7 * e).toFixed(2) + 'px)';
+    }
   }
 
   /* ---------- Scenarios and timeline ---------- */
@@ -2763,7 +2721,7 @@ nav#menu {
       }
     }
 
-    updateLogo(t, sc);
+    updateBrand(t, sc);
 
     // Menu slots: 5 x 0.65s with 65ms stagger from menuStart; each interactive after its own animation.
     for (let i = 0; i < slots.length; i++) {
@@ -2853,7 +2811,7 @@ nav#menu {
     state.worldDone = false;
     state.worldWC = false;
 
-    resetLogo();
+    resetBrand();
 
     state.menuLive = false;
     for (let i = 0; i < slots.length; i++) {
@@ -3317,6 +3275,10 @@ nav#menu {
   VIA.startScenario = startScenario;
   VIA.resetTransient = resetTransient;
   VIA.resetMenuHover = resetMenuHover;
+  VIA.brand = {
+    getPhase() { return brandState.phase; },
+    getElement() { return brandHero; }
+  };
   VIA.options = optionsApi;
   VIA.alt = altApi;
   VIA.ocean = oceanApi;
