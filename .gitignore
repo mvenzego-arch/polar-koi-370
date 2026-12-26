@@ -38,3 +38,6 @@ Desktop.ini
 # Логи
 *.log
 npm-debug.log*
+
+# Minecraft runtime (logs, saves, natives)
+minecraft/26.3/game/
