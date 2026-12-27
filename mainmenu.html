@@ -233,22 +233,56 @@ nav#menu {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
+.menu-backlight {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 440px;
+  max-width: 80vw;
+  height: 470px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(92, 100, 138, 0.85) 0%, rgba(58, 64, 88, 0.55) 40%, rgba(24, 27, 38, 0) 72%);
+  filter: blur(80px);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.94);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.menu-backlight.is-live {
+  opacity: 0.18;
+  transform: translate(-50%, -50%) scale(1);
+}
+.menu-backlight.is-resetting { transition: none; }
+
 .menu-slot {
   position: relative;
+  z-index: 1;
   width: 100%;
   height: 44px;
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
+  transform: translateY(18px) scale(0.94);
   filter: blur(8px);
   pointer-events: none;
 }
+.menu-slot.is-revealing {
+  will-change: opacity, transform, filter;
+}
 .menu-slot.is-ready {
   opacity: 1;
-  transform: none;
+  transform: translateY(0) scale(1);
   filter: none;
   pointer-events: auto;
 }
 .menu-button {
+  --spot-x: 132.5px;
+  --spot-y: 22px;
+  --mag-x: 0px;
+  --mag-y: 0px;
+  --scale: 1;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -259,23 +293,33 @@ nav#menu {
   padding: 0 16px;
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  background: rgba(8, 9, 12, 0.72);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-  color: var(--silver);
-  font: 500 14.5px/1 var(--font-ui);
-  letter-spacing: 0.005em;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  color: rgba(255, 255, 255, 0.9);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, sans-serif;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
   text-align: left;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
+  pointer-events: none;
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.35),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.4),
+    0 10px 30px -5px rgba(0, 0, 0, 0.6);
+  transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(var(--scale, 1));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.menu-slot.is-ready .menu-button { pointer-events: auto; }
+.menu-button > * { position: relative; z-index: 1; }
 .menu-icon {
   flex: 0 0 auto;
   display: block;
@@ -284,62 +328,60 @@ nav#menu {
   color: currentColor;
   opacity: 0.9;
 }
-.menu-label { position: relative; display: block; }
+.menu-label { display: block; }
 
-/* Pointer spotlight + sliding focus rail (VIA.menu). */
-.menu-rail {
-  position: absolute;
-  left: -13px;
-  top: 0;
-  width: 2px;
-  height: 44px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #FFFFFF, rgba(255, 255, 255, 0.35));
-  box-shadow: 0 0 14px rgba(255, 255, 255, 0.65), 0 0 3px rgba(255, 255, 255, 0.9);
-  opacity: 0;
-  transform: translate3d(0, 0, 0);
-  transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-.menu-rail.is-active { opacity: 1; }
-.menu-button {
-  --mx: 50%;
-  --my: 50%;
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
+/* Specular spotlight (::before) and gradient border (::after), under the content. */
 .menu-button::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 0;
   border-radius: inherit;
-  background: radial-gradient(160px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04) 42%, transparent 72%);
+  background: radial-gradient(140px circle at var(--spot-x) var(--spot-y), rgba(255, 255, 255, 0.22), transparent 70%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.22s ease;
+  transition: opacity 0.28s ease;
 }
-.menu-button > * { position: relative; z-index: 1; }
-@media (hover: hover) {
-  .menu-button:hover::before { opacity: 1; }
+.menu-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(100px circle at var(--spot-x) var(--spot-y), rgba(255, 255, 255, 0.65), transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
 }
+.menu-button.is-hovered {
+  --scale: 1.025;
+  color: #FFFFFF;
+}
+.menu-button.is-hovered::before,
+.menu-button.is-hovered::after { opacity: 1; }
+.menu-button[data-modal="quit"].is-hovered::before {
+  background: radial-gradient(140px circle at var(--spot-x) var(--spot-y), rgba(255, 90, 95, 0.18), transparent 70%);
+}
+.menu-button[data-modal="quit"].is-hovered::after {
+  background: radial-gradient(100px circle at var(--spot-x) var(--spot-y), rgba(255, 120, 125, 0.5), transparent 100%);
+}
+.menu-button:active {
+  --scale: 0.96;
+  transition-duration: 90ms;
+}
+.menu-button.is-physics-reset { transition: none !important; }
+.menu-button.is-physics-reset::before,
+.menu-button.is-physics-reset::after { transition: none !important; }
 .menu-button:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.94);
+  outline: 2px solid #FFFFFF;
   outline-offset: 3px;
 }
 .menu-button:focus:not(:focus-visible) { outline: none; }
-@media (hover: hover) {
-  .menu-button:hover {
-    color: #FFFFFF;
-    border-color: rgba(255, 255, 255, 0.18);
-    background: rgba(8, 9, 12, 0.82);
-    box-shadow:
-      0 14px 34px rgba(0, 0, 0, 0.5),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  }
-}
 
 /* ---------- Periphery ---------- */
 .periphery {
@@ -1218,7 +1260,7 @@ nav#menu {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .modal-panel { background: rgba(8, 9, 12, 0.97); }
   .modal-overlay { background: rgba(0, 0, 0, 0.74); }
-  .menu-button,
+  .menu-button { background: rgba(18, 20, 28, 0.86); }
   .periph-languages,
   .dock,
   .popover,
@@ -1229,9 +1271,14 @@ nav#menu {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu-button, .btn, .periph-languages, .dock, .dock-chevron, .popover, .dock-row, .dock-manage, .test-button, .lang-option, .account-row { transition-duration: 0.01ms; }
+  .btn, .periph-languages, .dock, .dock-chevron, .popover, .dock-row, .dock-manage, .test-button, .lang-option, .account-row { transition-duration: 0.01ms; }
   .brand-pen { will-change: auto; }
-  .menu-rail, .menu-button::before { transition-duration: 0.01ms; }
+  .menu-backlight { transform: translate(-50%, -50%) scale(1); transition-duration: 0.2s; transition-timing-function: ease; }
+  .menu-slot { filter: none; }
+  .menu-button { transition-duration: 0.01ms; }
+  .menu-button.is-hovered { --scale: 1; }
+  .menu-button::before, .menu-button::after { display: none; }
+  .menu-button:active { transition-duration: 90ms; }
 }
 </style>
 </head>
@@ -1252,7 +1299,7 @@ nav#menu {
   <span class="brand-pen" id="brandPen" aria-hidden="true"></span>
 
   <nav id="menu" aria-label="Main menu" data-i18n-aria="main.aria" aria-hidden="true" inert>
-    <span class="menu-rail" id="menuRail" aria-hidden="true"></span>
+    <span class="menu-backlight" id="menuBacklight" aria-hidden="true"></span>
     <div class="menu-slot" inert>
       <button type="button" class="menu-button" data-modal="singleplayer">
         <svg class="menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 11h4M8 9v4m7-1h.01M18 10h.01m-.69-5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/></svg>
@@ -1647,7 +1694,7 @@ nav#menu {
   const brandHero = $('brandHero');
   const brandPen = $('brandPen');
   const menu = $('menu');
-  const menuRail = $('menuRail');
+  const menuBacklight = $('menuBacklight');
   const slots = Array.prototype.slice.call(menu.querySelectorAll('.menu-slot'));
   const menuButtons = Array.prototype.slice.call(menu.querySelectorAll('.menu-button'));
   const periphery = $('periphery');
@@ -3166,37 +3213,8 @@ nav#menu {
 
     updateBrand(t, sc);
 
-    // Menu slots: 5 x 0.65s with 65ms stagger from menuStart; each interactive after its own animation.
-    for (let i = 0; i < slots.length; i++) {
-      if (state.slotReady[i]) continue;
-      const start = sc.menuStart + i * sc.slotStagger;
-      const p = (t - start) / sc.slotDur;
-      if (p <= 0) continue;
-      const slot = slots[i];
-      if (p >= 1) {
-        slot.classList.add('is-ready');
-        slot.removeAttribute('inert');
-        slot.style.opacity = '';
-        slot.style.transform = '';
-        slot.style.filter = '';
-        slot.style.willChange = '';
-        state.slotReady[i] = true;
-        state.slotAnimating[i] = false;
-        if (i === 0 && !state.menuLive) {
-          state.menuLive = true;
-          syncBackground();
-        }
-      } else {
-        const e = easeOutCubic(p);
-        if (!state.slotAnimating[i]) {
-          state.slotAnimating[i] = true;
-          slot.style.willChange = 'opacity, transform, filter';
-        }
-        slot.style.opacity = e.toFixed(3);
-        slot.style.transform = 'translate3d(0, ' + ((1 - e) * 18).toFixed(2) + 'px, 0) scale(' + (0.98 + 0.02 * e).toFixed(4) + ')';
-        slot.style.filter = 'blur(' + ((1 - e) * 8).toFixed(2) + 'px)';
-      }
-    }
+    // Menu cascade: CSS transition starts at menuStart; transitionend or the shared-rAF fallback completes it.
+    if (!menuReveal.started && t >= sc.menuStart) startMenuReveal(sc);
 
     // Periphery: watermark, status, Languages button.
     for (let i = 0; i < periphItems.length; i++) {
@@ -3257,17 +3275,24 @@ nav#menu {
     resetBrand();
 
     state.menuLive = false;
+    menuReveal.started = false;
+    menuReveal.active = false;
+    menuReveal.done = false;
+    menuReveal.elapsed = 0;
+    menuReveal.fallback = 0;
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i];
-      slot.classList.remove('is-ready');
+      slot.classList.remove('is-ready', 'is-revealing');
       slot.setAttribute('inert', '');
+      slot.style.transition = 'none';
+      slot.style.transitionDelay = '0ms';
       slot.style.opacity = '0';
-      slot.style.transform = 'translate3d(0, 18px, 0) scale(0.98)';
-      slot.style.filter = 'blur(8px)';
-      slot.style.willChange = '';
+      slot.style.transform = oceanApi.reduceMotion ? 'none' : 'translateY(18px) scale(0.94)';
+      slot.style.filter = oceanApi.reduceMotion ? 'none' : 'blur(8px)';
       state.slotReady[i] = false;
       state.slotAnimating[i] = false;
     }
+    resetMenuBacklight(true);
 
     state.periphLive = false;
     for (let i = 0; i < periphItems.length; i++) {
@@ -3332,6 +3357,7 @@ nav#menu {
     periphery.hidden = true;
     testControls.hidden = true;
     resetMenuHover();
+    hideMenuBacklight();
     quitScreen.hidden = false;
     quitScreen.setAttribute('aria-hidden', 'false');
     quitScreen.classList.remove('is-visible');
@@ -3635,6 +3661,8 @@ nav#menu {
       }
     }
 
+    updateMenuReveal(dt);
+    updateMenuPhysics(dt);
     smoothPointer(dt);
     oceanApi.render(dt, pointer.x, pointer.y);
     dustApi.update(dt);
@@ -3643,82 +3671,367 @@ nav#menu {
     scheduleFrame();
   }
 
-  /* ---------- Main menu hover: sliding focus rail + pointer spotlight (VIA.menu) ---------- */
-  const menuApi = {
-    active: -1,
-    hideTimer: 0,
-    resetHover() {
-      cancelMenuRailHide();
-      menuApi.active = -1;
-      if (menuRail) menuRail.classList.remove('is-active');
-      for (let i = 0; i < menuButtons.length; i++) {
-        menuButtons[i].style.removeProperty('--mx');
-        menuButtons[i].style.removeProperty('--my');
-      }
-      return true;
-    },
-    getActiveIndex() { return menuApi.active; }
+  /* ---------- Main menu: cascade, ambient backlight and hover physics (VIA.menu) ---------- */
+  const MENU_SLOT_COUNT = slots.length;
+  const MENU_REVEAL_MARGIN = 0.02;
+  const MENU_REDUCED_DUR = 0.18;
+  const menuReveal = {
+    started: false,
+    active: false,
+    done: false,
+    elapsed: 0,
+    fallback: 0
   };
 
-  function cancelMenuRailHide() {
-    if (menuApi.hideTimer) {
-      clearTimeout(menuApi.hideTimer);
-      menuApi.hideTimer = 0;
+  const fineHoverQuery = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;
+  let fineHover = !!(fineHoverQuery && fineHoverQuery.matches);
+  const menuRects = [null, null, null, null, null];
+  const menuPhysics = {
+    active: -1,
+    lastX: 0,
+    lastY: 0,
+    targetX: 0,
+    targetY: 0,
+    currentX: 0,
+    currentY: 0,
+    settled: true
+  };
+
+  function menuInteractive() {
+    return state.bootDone && state.menuLive && !state.quit && !menu.hidden && !modalState.name;
+  }
+
+  function canHoverMenu() {
+    return fineHover && !oceanApi.reduceMotion && menuInteractive();
+  }
+
+  function clampMenu(value, min, max) {
+    return value < min ? min : (value > max ? max : value);
+  }
+
+  function resetMenuBacklight(immediate) {
+    if (!menuBacklight) return;
+    menuBacklight.classList.remove('is-live');
+    if (!immediate) return;
+    menuBacklight.classList.add('is-resetting');
+    void menuBacklight.offsetWidth;
+    menuBacklight.classList.remove('is-resetting');
+  }
+
+  function hideMenuBacklight() {
+    if (!menuBacklight) return;
+    menuBacklight.classList.add('is-resetting');
+    menuBacklight.classList.remove('is-live');
+    void menuBacklight.offsetWidth;
+    menuBacklight.classList.remove('is-resetting');
+  }
+
+  function startMenuReveal(sc) {
+    if (menuReveal.started) return;
+    const reduced = !!oceanApi.reduceMotion;
+    menuReveal.started = true;
+    menuReveal.done = false;
+    menuReveal.elapsed = 0;
+    const stagger = reduced ? 0 : sc.slotStagger;
+    const dur = reduced ? MENU_REDUCED_DUR : sc.slotDur;
+    menuReveal.fallback = (MENU_SLOT_COUNT - 1) * stagger + dur + MENU_REVEAL_MARGIN;
+
+    resetMenuPhysics();
+    for (let i = 0; i < MENU_SLOT_COUNT; i++) {
+      const slot = slots[i];
+      slot.classList.remove('is-ready', 'is-revealing');
+      slot.setAttribute('inert', '');
+      slot.style.transition = 'none';
+      slot.style.transitionDelay = '0ms';
+      slot.style.opacity = '0';
+      slot.style.transform = reduced ? 'none' : 'translateY(18px) scale(0.94)';
+      slot.style.filter = reduced ? 'none' : 'blur(8px)';
+      state.slotReady[i] = false;
+      state.slotAnimating[i] = true;
+    }
+    // Flush the start state so the browser animates the transition instead of snapping.
+    void menu.offsetWidth;
+
+    for (let i = 0; i < MENU_SLOT_COUNT; i++) {
+      const slot = slots[i];
+      slot.classList.add('is-revealing');
+      if (reduced) {
+        slot.style.transition = 'opacity ' + dur + 's ease';
+        slot.style.transitionDelay = '0ms';
+        slot.style.opacity = '1';
+        continue;
+      }
+      const delay = Math.round(i * stagger * 1000);
+      slot.style.transition =
+        'opacity ' + dur + 's cubic-bezier(0.22, 1, 0.36, 1), ' +
+        'transform ' + dur + 's cubic-bezier(0.22, 1, 0.36, 1), ' +
+        'filter ' + dur + 's cubic-bezier(0.22, 1, 0.36, 1)';
+      slot.style.transitionDelay = delay + 'ms';
+      slot.style.opacity = '1';
+      slot.style.transform = 'translateY(0) scale(1)';
+      slot.style.filter = 'blur(0px)';
+    }
+    menuReveal.active = true;
+
+    if (menuBacklight) {
+      menuBacklight.classList.remove('is-resetting');
+      menuBacklight.classList.add('is-live');
     }
   }
 
-  function scheduleMenuRailHide() {
-    cancelMenuRailHide();
-    menuApi.hideTimer = setTimeout(() => {
-      menuApi.hideTimer = 0;
-      if (menu.contains(doc.activeElement)) return;
-      menuApi.active = -1;
-      if (menuRail) menuRail.classList.remove('is-active');
-    }, 70);
+  function finishMenuReveal() {
+    if (!menuReveal.active || menuReveal.done) return;
+    menuReveal.active = false;
+    menuReveal.done = true;
+    for (let i = 0; i < MENU_SLOT_COUNT; i++) {
+      const slot = slots[i];
+      slot.style.removeProperty('opacity');
+      slot.style.removeProperty('transform');
+      slot.style.removeProperty('filter');
+      slot.style.removeProperty('transition');
+      slot.style.removeProperty('transition-delay');
+      slot.classList.remove('is-revealing');
+      slot.classList.add('is-ready');
+      slot.removeAttribute('inert');
+      state.slotReady[i] = true;
+      state.slotAnimating[i] = false;
+    }
+    if (!state.menuLive) {
+      state.menuLive = true;
+      syncBackground();
+    }
   }
 
-  function showMenuRail(index) {
-    if (!menuRail || index < 0 || index >= slots.length) return;
+  function updateMenuReveal(dt) {
+    if (!menuReveal.active || menuReveal.done) return;
+    menuReveal.elapsed += dt;
+    if (menuReveal.elapsed >= menuReveal.fallback) finishMenuReveal();
+  }
+
+  const lastMenuSlot = slots[MENU_SLOT_COUNT - 1];
+  if (lastMenuSlot) {
+    lastMenuSlot.addEventListener('transitionend', (event) => {
+      if (!menuReveal.active || menuReveal.done) return;
+      if (event.target !== lastMenuSlot || event.propertyName !== 'opacity') return;
+      finishMenuReveal();
+    });
+  }
+
+  function measureMenuButton(index) {
     const slot = slots[index];
-    if (!slot.classList.contains('is-ready')) return;
-    cancelMenuRailHide();
-    menuApi.active = index;
-    menuRail.style.transform = 'translate3d(0, ' + slot.offsetTop + 'px, 0)';
-    menuRail.classList.add('is-active');
+    const button = menuButtons[index];
+    if (!slot || !button) return;
+    // The slot never receives hover scale or magnet shift, so its box is the stable origin.
+    const rect = slot.getBoundingClientRect();
+    const width = rect.width > 0 ? rect.width : button.offsetWidth;
+    const height = rect.height > 0 ? rect.height : button.offsetHeight;
+    menuRects[index] = {
+      left: rect.left,
+      top: rect.top,
+      width: width,
+      height: height,
+      cx: rect.left + width / 2,
+      cy: rect.top + height / 2
+    };
   }
 
-  for (let i = 0; i < menuButtons.length; i++) {
+  function measureMenuButtons() {
+    for (let i = 0; i < MENU_SLOT_COUNT; i++) measureMenuButton(i);
+  }
+
+  function refreshMenuOnResize() {
+    if (!state.menuLive) return;
+    measureMenuButtons();
+    const index = menuPhysics.active;
+    if (index < 0) return;
+    const base = menuRects[index];
+    const button = menuButtons[index];
+    if (!base || !button) return;
+    const live = button.getBoundingClientRect();
+    const scale = base.width > 0 ? live.width / base.width : 1;
+    menuPhysics.targetX = clampMenu((menuPhysics.lastX - live.left) / (scale > 0.01 ? scale : 1), 0, base.width);
+    menuPhysics.targetY = clampMenu((menuPhysics.lastY - live.top) / (scale > 0.01 ? scale : 1), 0, base.height);
+    menuPhysics.settled = false;
+    applyMagnet(index, menuPhysics.lastX, menuPhysics.lastY);
+  }
+
+  function writeSpot(index) {
+    const button = menuButtons[index];
+    if (!button) return;
+    button.style.setProperty('--spot-x', menuPhysics.currentX.toFixed(2) + 'px');
+    button.style.setProperty('--spot-y', menuPhysics.currentY.toFixed(2) + 'px');
+  }
+
+  function applyMagnet(index, clientX, clientY) {
+    const base = menuRects[index];
+    const button = menuButtons[index];
+    if (!base || !button) return;
+    const dx = clientX - base.cx;
+    const dy = clientY - base.cy;
+    const magX = clampMenu(dx * 0.12, -4, 4);
+    const magY = clampMenu(dy * 0.10, -2, 2);
+    button.style.setProperty('--mag-x', magX.toFixed(2) + 'px');
+    button.style.setProperty('--mag-y', magY.toFixed(2) + 'px');
+  }
+
+  function clearHoverButton(index, snap) {
+    const button = menuButtons[index];
+    if (!button) return;
+    if (snap) {
+      button.classList.add('is-physics-reset');
+      button.classList.remove('is-hovered');
+      button.style.removeProperty('--mag-x');
+      button.style.removeProperty('--mag-y');
+      button.style.removeProperty('--scale');
+      button.style.removeProperty('--spot-x');
+      button.style.removeProperty('--spot-y');
+      void button.offsetWidth;
+      button.classList.remove('is-physics-reset');
+      return;
+    }
+    button.classList.remove('is-hovered');
+    button.style.setProperty('--mag-x', '0px');
+    button.style.setProperty('--mag-y', '0px');
+  }
+
+  function resetMenuPhysics() {
+    menuPhysics.active = -1;
+    menuPhysics.settled = true;
+    menuPhysics.targetX = 0;
+    menuPhysics.targetY = 0;
+    menuPhysics.currentX = 0;
+    menuPhysics.currentY = 0;
+    for (let i = 0; i < MENU_SLOT_COUNT; i++) {
+      const button = menuButtons[i];
+      button.classList.add('is-physics-reset');
+      button.classList.remove('is-hovered');
+      button.style.removeProperty('--mag-x');
+      button.style.removeProperty('--mag-y');
+      button.style.removeProperty('--scale');
+      button.style.removeProperty('--spot-x');
+      button.style.removeProperty('--spot-y');
+    }
+    void menu.offsetWidth;
+    for (let i = 0; i < MENU_SLOT_COUNT; i++) menuButtons[i].classList.remove('is-physics-reset');
+  }
+
+  function beginMenuHover(index, event) {
+    if (!canHoverMenu()) return;
+    const button = menuButtons[index];
+    const slot = slots[index];
+    if (!button || !slot || !slot.classList.contains('is-ready')) return;
+    if (menuPhysics.active === index) return;
+    if (menuPhysics.active >= 0) endMenuHover(menuPhysics.active);
+    measureMenuButton(index);
+    const base = menuRects[index];
+    if (!base) return;
+    const localX = clampMenu(event.clientX - base.left, 0, base.width);
+    const localY = clampMenu(event.clientY - base.top, 0, base.height);
+    menuPhysics.active = index;
+    menuPhysics.lastX = event.clientX;
+    menuPhysics.lastY = event.clientY;
+    menuPhysics.targetX = localX;
+    menuPhysics.targetY = localY;
+    menuPhysics.currentX = localX;
+    menuPhysics.currentY = localY;
+    menuPhysics.settled = true;
+    writeSpot(index);
+    applyMagnet(index, event.clientX, event.clientY);
+    button.classList.add('is-hovered');
+  }
+
+  function moveMenuHover(index, event) {
+    if (menuPhysics.active !== index || !canHoverMenu()) return;
+    const button = menuButtons[index];
+    let base = menuRects[index];
+    if (!button) return;
+    if (!base) {
+      measureMenuButton(index);
+      base = menuRects[index];
+      if (!base) return;
+    }
+    // Local button coordinates compensate for the live hover/active scale.
+    const live = button.getBoundingClientRect();
+    const scale = base.width > 0 ? live.width / base.width : 1;
+    const divisor = scale > 0.01 ? scale : 1;
+    menuPhysics.lastX = event.clientX;
+    menuPhysics.lastY = event.clientY;
+    menuPhysics.targetX = clampMenu((event.clientX - live.left) / divisor, 0, base.width);
+    menuPhysics.targetY = clampMenu((event.clientY - live.top) / divisor, 0, base.height);
+    menuPhysics.settled = false;
+    applyMagnet(index, event.clientX, event.clientY);
+  }
+
+  function endMenuHover(index) {
+    if (menuPhysics.active !== index) return;
+    menuPhysics.active = -1;
+    menuPhysics.settled = true;
+    clearHoverButton(index, false);
+  }
+
+  function updateMenuPhysics(dt) {
+    const index = menuPhysics.active;
+    if (index < 0 || menuPhysics.settled) return;
+    const dx = menuPhysics.targetX - menuPhysics.currentX;
+    const dy = menuPhysics.targetY - menuPhysics.currentY;
+    if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) {
+      menuPhysics.currentX = menuPhysics.targetX;
+      menuPhysics.currentY = menuPhysics.targetY;
+      menuPhysics.settled = true;
+      writeSpot(index);
+      return;
+    }
+    const k = 1 - Math.exp(-dt * 12);
+    menuPhysics.currentX += dx * k;
+    menuPhysics.currentY += dy * k;
+    writeSpot(index);
+  }
+
+  const menuApi = {
+    get active() { return menuPhysics.active; },
+    resetHover() {
+      resetMenuPhysics();
+      return true;
+    },
+    getActiveIndex() { return menuPhysics.active; },
+    isRevealed() { return menuReveal.done && state.menuLive; }
+  };
+
+  function isFinePointer(event) {
+    return event.pointerType === 'mouse' || event.pointerType === 'pen';
+  }
+
+  function syncFineHover() {
+    fineHover = !!(fineHoverQuery && fineHoverQuery.matches);
+    if (!fineHover) resetMenuPhysics();
+  }
+  if (fineHoverQuery) {
+    if (typeof fineHoverQuery.addEventListener === 'function') fineHoverQuery.addEventListener('change', syncFineHover);
+    else if (typeof fineHoverQuery.addListener === 'function') fineHoverQuery.addListener(syncFineHover);
+  }
+
+  for (let i = 0; i < MENU_SLOT_COUNT; i++) {
     const button = menuButtons[i];
     const index = i;
     button.addEventListener('pointerenter', (event) => {
-      if (event.pointerType === 'touch') return;
-      showMenuRail(index);
+      if (!isFinePointer(event)) return;
+      beginMenuHover(index, event);
     });
     button.addEventListener('pointermove', (event) => {
-      if (event.pointerType === 'touch') return;
-      const rect = button.getBoundingClientRect();
-      button.style.setProperty('--mx', (event.clientX - rect.left).toFixed(1) + 'px');
-      button.style.setProperty('--my', (event.clientY - rect.top).toFixed(1) + 'px');
+      if (!isFinePointer(event)) return;
+      moveMenuHover(index, event);
     });
-    button.addEventListener('pointerleave', () => {
-      button.style.removeProperty('--mx');
-      button.style.removeProperty('--my');
-      scheduleMenuRailHide();
+    button.addEventListener('pointerleave', (event) => {
+      if (!isFinePointer(event)) return;
+      endMenuHover(index);
     });
-    button.addEventListener('focus', () => {
-      showMenuRail(index);
-    });
-    button.addEventListener('blur', (event) => {
-      if (event.relatedTarget && menu.contains(event.relatedTarget)) return;
-      scheduleMenuRailHide();
+    button.addEventListener('pointercancel', (event) => {
+      if (!isFinePointer(event)) return;
+      endMenuHover(index);
     });
   }
   window.addEventListener('blur', () => {
-    cancelMenuRailHide();
-    if (!menu.contains(doc.activeElement)) {
-      menuApi.active = -1;
-      if (menuRail) menuRail.classList.remove('is-active');
-    }
+    resetMenuPhysics();
   });
 
   /* ---------- Event wiring ---------- */
@@ -3825,6 +4138,7 @@ nav#menu {
   const motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function syncReducedMotion() {
     oceanApi.reduceMotion = !!(motionQuery && motionQuery.matches);
+    resetMenuPhysics();
     if (oceanApi.reduceMotion) {
       pointer.tx = 0;
       pointer.ty = 0;
@@ -3841,6 +4155,7 @@ nav#menu {
   function handleViewportChange() {
     oceanApi.layout();
     dustApi.layout();
+    refreshMenuOnResize();
   }
   window.addEventListener('resize', handleViewportChange, { passive: true });
   window.addEventListener('orientationchange', handleViewportChange, { passive: true });
