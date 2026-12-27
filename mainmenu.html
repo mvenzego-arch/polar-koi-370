@@ -428,6 +428,227 @@ nav#menu {
   .periph-languages:hover { border-color: rgba(255, 255, 255, 0.2); background: rgba(8, 9, 12, 0.82); }
 }
 
+/* ---------- Account dock + quick switch popover ---------- */
+.dock-layer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 26;
+  display: flex;
+  justify-content: center;
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  pointer-events: none;
+}
+.dock-layer.is-ready { opacity: 1; transform: none; }
+.dock-anchor { position: relative; display: flex; justify-content: center; pointer-events: none; }
+.dock {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  max-width: min(260px, calc(100vw - 32px));
+  margin: 0;
+  padding: 0 11px 0 5px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  background: rgba(8, 9, 12, 0.72);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  color: #FFFFFF;
+  font: 500 12px/1 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  pointer-events: none;
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.dock-layer.is-ready .dock { pointer-events: auto; }
+.dock:hover,
+.dock[aria-expanded="true"] {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(8, 9, 12, 0.84);
+}
+.dock .avatar--dock {
+  width: 26px;
+  height: 26px;
+  font-size: 9px;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.dock-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dock-name {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.94);
+  font: 500 12px/1.1 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dock-meta {
+  color: var(--muted);
+  font: 500 9px/1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.dock-chevron {
+  flex: 0 0 auto;
+  display: block;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: transform 0.22s ease, color 0.2s ease;
+}
+.dock[aria-expanded="true"] .dock-chevron { transform: rotate(180deg); color: #FFFFFF; }
+.popover {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  width: 264px;
+  max-width: calc(100vw - 24px);
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(8, 9, 12, 0.92);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(-50%, 8px, 0) scale(0.98);
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.22s;
+}
+.popover[hidden] { display: none; }
+.popover.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(-50%, 0, 0) scale(1);
+  pointer-events: auto;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+}
+.popover::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(8, 9, 12, 0.92);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+.popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 4px 8px;
+}
+.popover-title {
+  color: var(--muted);
+  font: 600 10px/1 var(--font-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.popover-count {
+  color: var(--muted);
+  font: 500 10.5px/1 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 246px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+.dock-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px 8px 4px 5px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.dock-row .avatar { width: 28px; height: 28px; font-size: 9px; }
+.dock-row.is-active {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.055);
+}
+@media (hover: hover) {
+  .dock-row:hover { border-color: rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); }
+}
+.dock-row-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.dock-row-name {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.94);
+  font: 500 12.5px/1.15 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dock-row-meta {
+  color: var(--muted);
+  font: 500 9.5px/1 var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dock-row-check { flex: 0 0 auto; display: grid; place-items: center; color: #FFFFFF; opacity: 0.9; }
+.dock-row-check .icon { display: block; width: 14px; height: 14px; }
+.dock-empty { margin: 4px 4px 8px; color: var(--muted); font: 400 12px/1.45 var(--font-ui); }
+.popover-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.dock-manage {
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--silver);
+  font: 500 12px/1 var(--font-ui);
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+@media (hover: hover) {
+  .dock-manage:hover { color: #FFFFFF; border-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06); }
+}
+.dock:focus-visible,
+.dock-row:focus-visible,
+.dock-manage:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.94);
+  outline-offset: 3px;
+}
+
 /* ---------- Test controls ---------- */
 .test-controls {
   position: fixed;
@@ -968,6 +1189,7 @@ nav#menu {
   .periph-status { left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); }
   .periph-languages { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
   .periph-watermark { top: max(14px, env(safe-area-inset-top)); }
+  .dock-layer { bottom: calc(54px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 430px) {
   .modal-panel { padding: 20px 18px 18px; }
@@ -998,6 +1220,8 @@ nav#menu {
   .modal-overlay { background: rgba(0, 0, 0, 0.74); }
   .menu-button,
   .periph-languages,
+  .dock,
+  .popover,
   .btn,
   .test-button,
   .lang-option { background: rgba(8, 9, 12, 0.96); }
@@ -1005,7 +1229,7 @@ nav#menu {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .menu-button, .btn, .periph-languages, .test-button, .lang-option, .account-row { transition-duration: 0.01ms; }
+  .menu-button, .btn, .periph-languages, .dock, .dock-chevron, .popover, .dock-row, .dock-manage, .test-button, .lang-option, .account-row { transition-duration: 0.01ms; }
   .brand-pen { will-change: auto; }
   .menu-rail, .menu-button::before { transition-duration: 0.01ms; }
 }
@@ -1072,6 +1296,28 @@ nav#menu {
       <svg class="menu-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 8l6 6m-7 0l6-6l2-3M2 5h12M7 2h1m14 20l-5-10l-5 10m2-4h6"/></svg>
       <span data-i18n="languages">Languages</span>
     </button>
+    <div class="dock-layer" id="dockLayer">
+      <div class="dock-anchor" id="dockAnchor" data-via-dock>
+        <div class="popover" id="profilePopover" data-via-popover role="dialog" aria-label="Quick account switch" data-i18n-aria="dock.popoverAria" hidden>
+          <div class="popover-head">
+            <span class="popover-title" data-i18n="dock.accounts">Accounts</span>
+            <span class="popover-count" id="dockCount">0 / 8</span>
+          </div>
+          <div class="popover-list" id="dockList"></div>
+          <div class="popover-foot">
+            <button type="button" class="dock-manage" id="dockManage" data-i18n="dock.manage">Alt Manager</button>
+          </div>
+        </div>
+        <button type="button" class="dock" id="dockTrigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="profilePopover">
+          <span class="avatar avatar--dock" id="dockAvatar" data-tone="0" aria-hidden="true">VD</span>
+          <span class="dock-copy">
+            <span class="dock-name" id="dockName">ViaDLC</span>
+            <span class="dock-meta" id="dockMeta">Premium</span>
+          </span>
+          <svg class="dock-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9l6 6l6-6"/></svg>
+        </button>
+      </div>
+    </div>
   </div>
 
   <div class="test-controls" id="testControls" role="group" aria-label="Prototype scenarios" data-i18n-aria="test.groupAria" hidden inert aria-hidden="true">
@@ -1229,6 +1475,13 @@ nav#menu {
       'alt.errLength': 'Nickname must be 3\u201316 characters.',
       'alt.errDup': 'That nickname is already saved.',
       'alt.added': 'Added {name} as Offline.',
+      'dock.accounts': 'Accounts',
+      'dock.manage': 'Alt Manager',
+      'dock.triggerAria': 'Account {name}, {type}. Open quick switch',
+      'dock.currentAria': '{name} ({type}), active account',
+      'dock.useAria': 'Switch to {name} ({type})',
+      'dock.noAccount': 'No account selected',
+      'dock.popoverAria': 'Quick account switch',
       'options.title': 'Options',
       'options.fov': 'FOV',
       'options.volume': 'Master Volume',
@@ -1297,6 +1550,13 @@ nav#menu {
       'alt.errLength': '\u041d\u0438\u043a\u043d\u0435\u0439\u043c \u0434\u043e\u043b\u0436\u0435\u043d \u0441\u043e\u0434\u0435\u0440\u0436\u0430\u0442\u044c \u043e\u0442 3 \u0434\u043e 16 \u0441\u0438\u043c\u0432\u043e\u043b\u043e\u0432.',
       'alt.errDup': '\u0422\u0430\u043a\u043e\u0439 \u043d\u0438\u043a\u043d\u0435\u0439\u043c \u0443\u0436\u0435 \u0441\u043e\u0445\u0440\u0430\u043d\u0451\u043d.',
       'alt.added': '\u0410\u043a\u043a\u0430\u0443\u043d\u0442 {name} \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d \u0441 \u0442\u0438\u043f\u043e\u043c Offline.',
+      'dock.accounts': 'Аккаунты',
+      'dock.manage': 'Менеджер аккаунтов',
+      'dock.triggerAria': 'Аккаунт {name}, {type}. Открыть быстрый выбор',
+      'dock.currentAria': '{name} ({type}), активный аккаунт',
+      'dock.useAria': 'Переключиться на {name} ({type})',
+      'dock.noAccount': 'Аккаунт не выбран',
+      'dock.popoverAria': 'Быстрое переключение аккаунтов',
       'options.title': '\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438',
       'options.fov': 'FOV',
       'options.volume': '\u041e\u0431\u0449\u0430\u044f \u0433\u0440\u043e\u043c\u043a\u043e\u0441\u0442\u044c',
@@ -1395,6 +1655,16 @@ nav#menu {
   const statusWrap = $('statusWrap');
   const statusText = $('statusText');
   const languagesBtn = $('languagesBtn');
+  const dockLayer = $('dockLayer');
+  const dockAnchor = $('dockAnchor');
+  const dockTrigger = $('dockTrigger');
+  const dockAvatar = $('dockAvatar');
+  const dockName = $('dockName');
+  const dockMeta = $('dockMeta');
+  const profilePopover = $('profilePopover');
+  const dockCount = $('dockCount');
+  const dockList = $('dockList');
+  const dockManage = $('dockManage');
   const testControls = $('testControls');
   const testFirst = $('testFirst');
   const testRepeat = $('testRepeat');
@@ -1509,15 +1779,19 @@ nav#menu {
   }
 
   function closeFutureLayers() {
-    const selectors = ['[data-via-dock]', '[data-via-popover]', '.dock.is-open', '.popover.is-open'];
+    if (VIA.dock && typeof VIA.dock.close === 'function') {
+      try { VIA.dock.close(); } catch (err) { /* future hook */ }
+    }
+    if (VIA.popover && typeof VIA.popover.close === 'function') {
+      try { VIA.popover.close(); } catch (err) { /* future hook */ }
+    }
+    const selectors = ['.dock.is-open', '.popover.is-open'];
     for (let s = 0; s < selectors.length; s++) {
       const nodes = doc.querySelectorAll(selectors[s]);
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        if (node.hasAttribute('data-via-dock') || node.hasAttribute('data-via-popover')) node.hidden = true;
-        node.classList.remove('is-open');
-      }
+      for (let i = 0; i < nodes.length; i++) nodes[i].classList.remove('is-open');
     }
+    const popovers = doc.querySelectorAll('[data-via-popover]');
+    for (let i = 0; i < popovers.length; i++) popovers[i].hidden = true;
   }
 
   function syncBackground() {
@@ -1881,6 +2155,7 @@ nav#menu {
     if (!exists || altActiveId === id) return false;
     altActiveId = id;
     persistAltState();
+    syncDock();
     return true;
   }
 
@@ -1896,6 +2171,7 @@ nav#menu {
     }
     persistAltState();
     updateAltList();
+    syncDock();
     setAltFeedback('', 'ok');
     if (altAccounts.length === 0) {
       const input = $('altInput');
@@ -1926,6 +2202,7 @@ nav#menu {
     persistAltState();
     if (input) input.value = '';
     updateAltList();
+    syncDock();
     setAltFeedback(t('alt.added', { name: value }), 'ok');
     if (input) input.focus();
     return true;
@@ -1948,6 +2225,145 @@ nav#menu {
     },
     add(name) { return addAccount(name); },
     remove(id) { removeAccount(id); }
+  };
+
+  /* ---------- Account dock + quick switch popover ---------- */
+  let popoverHideTimer = 0;
+
+  function focusElement(el) {
+    if (!el || typeof el.focus !== 'function') return;
+    try { el.focus({ preventScroll: true }); }
+    catch (err) { el.focus(); }
+  }
+
+  function popoverVisible() {
+    return !!(profilePopover && !profilePopover.hidden && profilePopover.classList.contains('is-open'));
+  }
+
+  function renderDockListHtml() {
+    if (altAccounts.length === 0) {
+      return '<p class="dock-empty">' + escapeHtml(t('alt.emptyCopy')) + '</p>';
+    }
+    let html = '';
+    for (let i = 0; i < altAccounts.length; i++) {
+      const account = altAccounts[i];
+      const active = account.id === altActiveId;
+      const label = escapeHtml(t(active ? 'dock.currentAria' : 'dock.useAria', { name: account.name, type: account.type }));
+      html += '<button type="button" class="dock-row' + (active ? ' is-active' : '') + '" data-dock-account="' + escapeHtml(account.id) + '"' + (active ? ' aria-current="true"' : '') + ' aria-label="' + label + '">' +
+        '<span class="avatar" data-tone="' + avatarTone(account.id) + '" aria-hidden="true">' + escapeHtml(avatarInitials(account.name)) + '</span>' +
+        '<span class="dock-row-copy"><span class="dock-row-name">' + escapeHtml(account.name) + '</span><span class="dock-row-meta">' + escapeHtml(account.type) + '</span></span>' +
+        (active ? '<span class="dock-row-check" aria-hidden="true">' + ICON_CHECK + '</span>' : '') +
+      '</button>';
+    }
+    return html;
+  }
+
+  function renderDockPopover() {
+    if (!dockList) return;
+    const focused = doc.activeElement;
+    const focusId = focused && focused.classList && focused.classList.contains('dock-row') && dockList.contains(focused)
+      ? focused.dataset.dockAccount
+      : null;
+    dockList.innerHTML = renderDockListHtml();
+    dockList.scrollTop = 0;
+    if (focusId) {
+      const rows = dockList.querySelectorAll('.dock-row');
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].dataset.dockAccount === focusId) {
+          focusElement(rows[i]);
+          break;
+        }
+      }
+    }
+  }
+
+  function syncDock() {
+    if (!dockTrigger) return;
+    let active = null;
+    for (let i = 0; i < altAccounts.length; i++) {
+      if (altAccounts[i].id === altActiveId) {
+        active = altAccounts[i];
+        break;
+      }
+    }
+    if (active) {
+      dockAvatar.textContent = avatarInitials(active.name);
+      dockAvatar.dataset.tone = String(avatarTone(active.id));
+      dockName.textContent = active.name;
+      dockMeta.textContent = active.type;
+      dockTrigger.setAttribute('aria-label', t('dock.triggerAria', { name: active.name, type: active.type }));
+    } else {
+      dockAvatar.textContent = '--';
+      dockAvatar.dataset.tone = '2';
+      dockName.textContent = t('dock.noAccount');
+      dockMeta.textContent = altAccounts.length + ' / ' + MAX_ACCOUNTS;
+      dockTrigger.setAttribute('aria-label', t('dock.noAccount'));
+    }
+    if (dockCount) dockCount.textContent = altAccounts.length + ' / ' + MAX_ACCOUNTS;
+    if (profilePopover && !profilePopover.hidden) renderDockPopover();
+  }
+
+  function openDockPopover() {
+    if (!profilePopover || state.quit || !state.bootDone || modalState.name) return false;
+    if (popoverHideTimer) {
+      clearTimeout(popoverHideTimer);
+      popoverHideTimer = 0;
+    }
+    if (popoverVisible()) return true;
+    syncDock();
+    renderDockPopover();
+    profilePopover.hidden = false;
+    void profilePopover.offsetWidth;
+    profilePopover.classList.add('is-open');
+    dockTrigger.setAttribute('aria-expanded', 'true');
+    const target = (dockList && dockList.querySelector('.dock-row.is-active')) ||
+      (dockList && dockList.querySelector('.dock-row')) ||
+      dockManage;
+    focusElement(target);
+    doc.dispatchEvent(new CustomEvent('via:dock-open'));
+    return true;
+  }
+
+  function closeDockPopover(opts) {
+    const options = opts || {};
+    if (!profilePopover || profilePopover.hidden) {
+      if (dockTrigger) dockTrigger.setAttribute('aria-expanded', 'false');
+      return false;
+    }
+    profilePopover.classList.remove('is-open');
+    dockTrigger.setAttribute('aria-expanded', 'false');
+    if (popoverHideTimer) {
+      clearTimeout(popoverHideTimer);
+      popoverHideTimer = 0;
+    }
+    if (options.immediate) {
+      profilePopover.hidden = true;
+    } else {
+      popoverHideTimer = setTimeout(() => {
+        popoverHideTimer = 0;
+        if (!profilePopover.classList.contains('is-open')) profilePopover.hidden = true;
+      }, 200);
+    }
+    if (options.restoreFocus) focusElement(dockTrigger);
+    doc.dispatchEvent(new CustomEvent('via:dock-close'));
+    return true;
+  }
+
+  function toggleDockPopover() {
+    if (popoverVisible()) closeDockPopover({ restoreFocus: true });
+    else openDockPopover();
+  }
+
+  const dockApi = {
+    open() { return openDockPopover(); },
+    close() { return closeDockPopover({ immediate: true }); },
+    toggle() { toggleDockPopover(); },
+    isOpen() { return popoverVisible(); }
+  };
+  const popoverApi = {
+    open() { return openDockPopover(); },
+    close() { return closeDockPopover({ immediate: true }); },
+    isOpen() { return popoverVisible(); }
   };
 
   /* ---------- Options: state, persistence, visual bindings ---------- */
@@ -2661,10 +3077,11 @@ nav#menu {
   /* ---------- Scenarios and timeline ---------- */
   const periphItems = [
     { el: watermarkWrap, delay: 0 },
-    { el: statusWrap, delay: 0.07 },
-    { el: languagesBtn, delay: 0.15 }
+    { el: statusWrap, delay: 0.05 },
+    { el: languagesBtn, delay: 0.1 },
+    { el: dockLayer, delay: 0.15 }
   ];
-  const PERIPH_DUR = 0.6;
+  const PERIPH_DUR = 0.55;
 
   const SCENARIOS = {
     first: {
@@ -2710,8 +3127,8 @@ nav#menu {
     worldWC: false,
     slotReady: [false, false, false, false, false],
     slotAnimating: [false, false, false, false, false],
-    periphReady: [false, false, false],
-    periphAnimating: [false, false, false]
+    periphReady: [false, false, false, false],
+    periphAnimating: [false, false, false, false]
   };
 
   function updateTestButtons(mode) {
@@ -2806,7 +3223,7 @@ nav#menu {
         el.style.transform = 'translate3d(0, ' + ((1 - e) * 8).toFixed(2) + 'px, 0)';
       }
     }
-    if (!state.periphLive && state.periphReady[0] && state.periphReady[1] && state.periphReady[2]) {
+    if (!state.periphLive && state.periphReady[0] && state.periphReady[1] && state.periphReady[2] && state.periphReady[3]) {
       state.periphLive = true;
       syncBackground();
     }
@@ -2996,6 +3413,7 @@ nav#menu {
     currentLang = next;
     safeStorage.set(KEYS.lang, next);
     applyI18n();
+    syncDock();
     doc.dispatchEvent(new CustomEvent('via:lang-change', { detail: { lang: next } }));
   }
 
@@ -3308,6 +3726,48 @@ nav#menu {
     menuButtons[i].addEventListener('click', () => openModal(menuButtons[i].dataset.modal, menuButtons[i]));
   }
   languagesBtn.addEventListener('click', () => openModal('languages', languagesBtn));
+  dockTrigger.addEventListener('click', toggleDockPopover);
+  dockList.addEventListener('click', (event) => {
+    const row = event.target.closest ? event.target.closest('.dock-row') : null;
+    if (!row || !dockList.contains(row)) return;
+    setActiveAccount(row.dataset.dockAccount || '');
+    closeDockPopover({ restoreFocus: true });
+  });
+  dockManage.addEventListener('click', () => {
+    closeDockPopover({ immediate: true });
+    openModal('altmanager', dockTrigger);
+  });
+  dockAnchor.addEventListener('focusout', () => {
+    setTimeout(() => {
+      if (!popoverVisible()) return;
+      if (dockAnchor.contains(doc.activeElement)) return;
+      closeDockPopover();
+    }, 0);
+  });
+  profilePopover.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeDockPopover({ restoreFocus: true });
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return;
+    const buttons = Array.prototype.slice.call(profilePopover.querySelectorAll('button'));
+    if (buttons.length === 0) return;
+    const current = buttons.indexOf(doc.activeElement);
+    let next;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = buttons.length - 1;
+    else if (event.key === 'ArrowDown') next = (current + 1) % buttons.length;
+    else next = current <= 0 ? buttons.length - 1 : current - 1;
+    event.preventDefault();
+    focusElement(buttons[next]);
+  });
+  doc.addEventListener('pointerdown', (event) => {
+    if (!popoverVisible()) return;
+    if (dockAnchor.contains(event.target)) return;
+    closeDockPopover();
+  }, true);
   testFirst.addEventListener('click', () => startScenario('first'));
   testRepeat.addEventListener('click', () => startScenario('repeat'));
   returnToTitle.addEventListener('click', leaveQuitScreen);
@@ -3329,6 +3789,11 @@ nav#menu {
       return;
     }
     trapModalKeydown(event);
+    if (modalState.name) return;
+    if (event.key === 'Escape' && popoverVisible()) {
+      event.preventDefault();
+      closeDockPopover({ restoreFocus: true });
+    }
   });
 
   storageToast.addEventListener('animationend', (event) => {
@@ -3387,6 +3852,8 @@ nav#menu {
   VIA.resetTransient = resetTransient;
   VIA.resetMenuHover = resetMenuHover;
   VIA.menu = menuApi;
+  VIA.dock = dockApi;
+  VIA.popover = popoverApi;
   VIA.brand = {
     getPhase() { return brandState.phase; },
     getElement() { return brandHero; },
@@ -3422,6 +3889,7 @@ nav#menu {
 
   /* ---------- Init ---------- */
   applyI18n();
+  syncDock();
   oceanApi.init();
   oceanApi.setFov(optionsApi.values['FOV']);
   applyGlow();
