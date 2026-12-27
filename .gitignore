@@ -50,6 +50,8 @@ horizon/options.txt
 horizon/horizon-graphics.txt
 horizon/horizon-extras.txt
 horizon/horizon-player.txt
+horizon/via-menu.txt
+horizon/via-alts.txt
 
 # Локальные файлы Minecraft вне репозитория (ресурсы лежат в horizon/resources)
 minecraft/
