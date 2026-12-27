@@ -27,6 +27,11 @@
   --glow-blur: 13.2px;
   --glow-alpha: 0.35;
 }
+:root[data-fonts="fallback"] {
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-script: 'Segoe Script', 'Brush Script MT', cursive;
+  --font-ui: 'Segoe UI', system-ui, sans-serif;
+}
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body {
@@ -105,7 +110,7 @@ button { -webkit-tap-highlight-color: transparent; }
   pointer-events: auto;
 }
 
-/* ---------- Brand block used by watermark and quit sign ---------- */
+/* ---------- Brand block used by the hero logo, watermark and quit sign ---------- */
 .brand-mark {
   display: inline-flex;
   align-items: baseline;
@@ -120,23 +125,23 @@ button { -webkit-tap-highlight-color: transparent; }
   font-style: italic;
   font-weight: 700;
   color: #FFFFFF;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.005em;
 }
-.brand-mark__space { width: 0.30em; flex: 0 0 auto; }
+.brand-mark__space { width: 0.3em; flex: 0 0 auto; }
 .brand-mark__dlc { display: inline-flex; align-items: baseline; }
 .brand-mark__d {
   font-family: var(--font-script);
   font-weight: 400;
   font-size: 1.35em;
-  line-height: 0.8;
+  line-height: 1;
   color: #FFFFFF;
-  margin-right: -0.03em;
+  margin-right: 0.045em;
 }
 .brand-mark__lc {
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.005em;
   background: linear-gradient(180deg, #FFFFFF 0%, #A1A1AA 100%);
   -webkit-background-clip: text;
   background-clip: text;
@@ -144,7 +149,7 @@ button { -webkit-tap-highlight-color: transparent; }
   color: transparent;
 }
 
-/* ---------- Hero brand block (HTML/CSS, replaces legacy SVG logo) ---------- */
+/* ---------- Hero brand block: live HTML text with oblique mask sweep ---------- */
 .logo-layer {
   position: fixed;
   left: 50%;
@@ -153,7 +158,7 @@ button { -webkit-tap-highlight-color: transparent; }
   display: flex;
   align-items: center;
   justify-content: center;
-  width: min(92vw, 1080px);
+  width: min(94vw, 1100px);
   transform: translate(-50%, -50%);
   pointer-events: none;
   opacity: 0;
@@ -163,63 +168,51 @@ button { -webkit-tap-highlight-color: transparent; }
   position: relative;
   display: inline-flex;
   align-items: baseline;
-  font-size: clamp(64px, 11.4vw, 184px);
-  line-height: 1;
   white-space: nowrap;
+  font-size: clamp(56px, 9.2vw, 128px);
+  line-height: 1;
   color: #FFFFFF;
-  filter: drop-shadow(0 0 calc(var(--glow-blur) * 1.15) rgba(255, 255, 255, var(--glow-alpha)));
-  will-change: transform, opacity, filter;
+  padding: 0.2em 0.12em;
+  margin: -0.2em -0.12em;
+  --brand-sweep: -15%;
+  -webkit-mask-image: linear-gradient(105deg, #000 var(--brand-sweep), transparent calc(var(--brand-sweep) + 15%));
+  mask-image: linear-gradient(105deg, #000 var(--brand-sweep), transparent calc(var(--brand-sweep) + 15%));
+  filter: none;
+}
+.brand-mark--hero.is-mask-off {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 .brand-mark--hero .brand-mark__via {
-  position: relative;
-  z-index: 1;
-  letter-spacing: -0.022em;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
-.brand-mark--hero .brand-mark__space { width: 0.24em; }
-.brand-mark--hero .brand-mark__dlc {
-  position: relative;
-  z-index: 1;
-  align-items: baseline;
-}
+.brand-mark--hero .brand-mark__space { width: 0.3em; }
 .brand-mark--hero .brand-mark__d {
-  font-size: 1.34em;
-  line-height: 0.72;
-  margin-right: -0.02em;
+  font-size: 1.35em;
+  line-height: 1;
+  margin-right: 0.05em;
 }
 .brand-mark--hero .brand-mark__lc {
-  position: relative;
-  z-index: 1;
-  letter-spacing: -0.032em;
-  background: none;
-  -webkit-background-clip: border-box;
-  background-clip: border-box;
-  -webkit-text-fill-color: currentColor;
-  color: #D4D4D8;
+  letter-spacing: 0.01em;
+  filter: drop-shadow(0 0 calc(var(--glow-blur) * 1.15) rgba(255, 255, 255, var(--glow-alpha)));
 }
-.brand-mark--hero .brand-mark__lc .brand-char {
-  background: linear-gradient(180deg, #FFFFFF 0%, #A1A1AA 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-.brand-char {
-  display: inline-block;
-  transform-origin: 50% 70%;
-  backface-visibility: hidden;
-  will-change: transform, opacity, filter;
-}
-.brand-mark__sheen {
-  position: absolute;
-  top: -14%;
-  bottom: -14%;
+.brand-pen {
+  position: fixed;
   left: 0;
-  z-index: 0;
-  width: 30%;
+  top: 0;
+  z-index: 21;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #FFFFFF 0%, #FFFFFF 32%, rgba(255, 255, 255, 0.72) 50%, rgba(255, 255, 255, 0) 74%);
+  box-shadow:
+    0 0 calc(var(--glow-blur) * 0.8) calc(var(--glow-blur) * 0.3) rgba(255, 255, 255, var(--glow-alpha)),
+    0 0 18px 4px rgba(255, 255, 255, 0.16);
   opacity: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.1) 26%, rgba(255, 255, 255, 0.32) 50%, rgba(255, 255, 255, 0.1) 74%, rgba(255, 255, 255, 0) 100%);
-  filter: blur(16px);
   will-change: transform, opacity;
 }
 
@@ -1013,7 +1006,7 @@ nav#menu {
 
 @media (prefers-reduced-motion: reduce) {
   .menu-button, .btn, .periph-languages, .test-button, .lang-option, .account-row { transition-duration: 0.01ms; }
-  .brand-char, .brand-mark__sheen { will-change: auto; }
+  .brand-pen { will-change: auto; }
   .menu-rail, .menu-button::before { transition-duration: 0.01ms; }
 }
 </style>
@@ -1029,10 +1022,10 @@ nav#menu {
 
   <div class="logo-layer" id="logoLayer" aria-hidden="true">
     <div class="brand-mark brand-mark--hero" id="brandHero" role="img" aria-label="ViA DLC">
-      <span class="brand-mark__sheen" id="brandSheen" aria-hidden="true"></span>
-      <span class="brand-mark__via" aria-hidden="true"><span class="brand-char" data-brand-char="V">V</span><span class="brand-char" data-brand-char="i">i</span><span class="brand-char" data-brand-char="A">A</span></span><span class="brand-mark__space" aria-hidden="true"> </span><span class="brand-mark__dlc" aria-hidden="true"><span class="brand-mark__d"><span class="brand-char" data-brand-char="D">D</span></span><span class="brand-mark__lc"><span class="brand-char" data-brand-char="L">L</span><span class="brand-char" data-brand-char="C">C</span></span></span>
+      <span class="brand-mark__via" aria-hidden="true">ViA</span><span class="brand-mark__space" aria-hidden="true"> </span><span class="brand-mark__dlc" aria-hidden="true"><span class="brand-mark__d">D</span><span class="brand-mark__lc">LC</span></span>
     </div>
   </div>
+  <span class="brand-pen" id="brandPen" aria-hidden="true"></span>
 
   <nav id="menu" aria-label="Main menu" data-i18n-aria="main.aria" aria-hidden="true" inert>
     <span class="menu-rail" id="menuRail" aria-hidden="true"></span>
@@ -1125,9 +1118,6 @@ nav#menu {
   function easeOutCubic(x) {
     const inv = 1 - x;
     return 1 - inv * inv * inv;
-  }
-  function easeInOutQuad(x) {
-    return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
   }
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, (ch) => {
@@ -1395,8 +1385,7 @@ nav#menu {
   const boot = $('boot');
   const logoLayer = $('logoLayer');
   const brandHero = $('brandHero');
-  const brandSheen = $('brandSheen');
-  const brandChars = brandHero ? Array.prototype.slice.call(brandHero.querySelectorAll('.brand-char')) : [];
+  const brandPen = $('brandPen');
   const menu = $('menu');
   const menuRail = $('menuRail');
   const slots = Array.prototype.slice.call(menu.querySelectorAll('.menu-slot'));
@@ -2514,49 +2503,83 @@ nav#menu {
     }
   };
 
-  /* ---------- Hero brand block: staggered glyphs, sheen and breathing glow ---------- */
-  const BRAND_CHAR_COUNT = brandChars.length;
-  const brandState = { phase: 'hidden' };
+  /* ---------- Hero brand block: oblique mask sweep, pen dot and erasure ---------- */
+  const BRAND_SWEEP_DEG = 105;
+  const BRAND_SWEEP_FEATHER = 15;
+  const BRAND_SWEEP_RAD = BRAND_SWEEP_DEG * Math.PI / 180;
+  const BRAND_SWEEP_DX = Math.sin(BRAND_SWEEP_RAD);
+  const BRAND_SWEEP_DY = -Math.cos(BRAND_SWEEP_RAD);
+  const brandState = { phase: 'hidden', progress: 0 };
 
-  function brandGlow(t, sc, strength) {
-    const g = clamp(optionsApi.values.Glow, 0, 100) / 100;
-    const baseBlur = 2 + 16 * g;
-    const baseAlpha = 0.5 * g;
-    const breath = oceanApi.reduceMotion ? 0.5 : 0.5 + 0.5 * Math.sin((t - sc.writeStart) * 1.65);
-    const blurPx = (baseBlur * 1.15 * (0.86 + 0.14 * breath)).toFixed(2);
-    const alpha = (baseAlpha * (0.82 + 0.26 * breath) * strength).toFixed(3);
-    return 'drop-shadow(0 0 ' + blurPx + 'px rgba(255, 255, 255, ' + alpha + '))';
+  function brandSweepEdge(p) {
+    return -BRAND_SWEEP_FEATHER + p * (100 + BRAND_SWEEP_FEATHER);
   }
 
-  function presetBrandChar(ch, willChange) {
-    ch.style.opacity = '0';
-    ch.style.transform = 'translate3d(0, 0.18em, 0) scale(0.9)';
-    ch.style.filter = 'blur(9px)';
-    ch.style.willChange = willChange;
+  function hideBrandPen() {
+    if (brandPen) brandPen.style.opacity = '0';
   }
 
-  function clearBrandChar(ch) {
-    ch.style.opacity = '';
-    ch.style.transform = '';
-    ch.style.filter = '';
-    ch.style.willChange = '';
+  function clearBrandMask() {
+    if (brandHero) {
+      brandHero.classList.add('is-mask-off');
+      brandHero.style.removeProperty('--brand-sweep');
+    }
+    brandState.progress = 1;
+  }
+
+  function updateBrandPen(p) {
+    if (!brandPen || !brandHero) return;
+    const edge = brandSweepEdge(p);
+    const mid = (edge + BRAND_SWEEP_FEATHER * 0.5) / 100;
+    if (mid <= 0 || mid >= 1) {
+      hideBrandPen();
+      return;
+    }
+    const rect = brandHero.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    if (!(w > 0) || !(h > 0)) {
+      hideBrandPen();
+      return;
+    }
+    // For 105deg the gradient line runs from the top-left to the bottom-right
+    // corner with vector (sin, -cos) in screen coordinates.
+    const lineLen = w * BRAND_SWEEP_DX + h * BRAND_SWEEP_DY;
+    const cy = h * 0.5;
+    const xRel = (mid * lineLen - BRAND_SWEEP_DY * cy) / BRAND_SWEEP_DX;
+    if (xRel < 0 || xRel > w) {
+      hideBrandPen();
+      return;
+    }
+    const x = rect.left + xRel;
+    const y = rect.top + cy;
+    brandPen.style.transform = 'translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, 0)';
+    brandPen.style.opacity = '1';
+  }
+
+  function applyBrandSweep(p) {
+    if (!brandHero) return;
+    brandState.progress = p;
+    brandHero.classList.remove('is-mask-off');
+    brandHero.style.setProperty('--brand-sweep', brandSweepEdge(p).toFixed(3) + '%');
+    updateBrandPen(p);
   }
 
   function resetBrand() {
-    for (let i = 0; i < BRAND_CHAR_COUNT; i++) presetBrandChar(brandChars[i], 'transform, opacity, filter');
-    if (brandSheen) {
-      brandSheen.style.opacity = '0';
-      brandSheen.style.transform = 'translate3d(-130%, 0, 0) skewX(-18deg)';
-      brandSheen.style.willChange = 'transform, opacity';
+    if (brandHero) {
+      brandHero.classList.remove('is-mask-off');
+      brandHero.style.setProperty('--brand-sweep', '-' + BRAND_SWEEP_FEATHER + '%');
     }
+    hideBrandPen();
+    if (brandPen) brandPen.style.transform = 'translate3d(-999px, -999px, 0)';
     logoLayer.style.visibility = 'hidden';
     logoLayer.style.opacity = '0';
     logoLayer.style.transform = 'translate(-50%, -50%)';
     logoLayer.style.filter = '';
     logoLayer.style.willChange = '';
     logoLayer.setAttribute('aria-hidden', 'true');
-    if (brandHero) brandHero.style.filter = '';
     brandState.phase = 'hidden';
+    brandState.progress = 0;
   }
 
   function showBrand() {
@@ -2569,20 +2592,21 @@ nav#menu {
   }
 
   function finishBrandErase() {
-    for (let i = 0; i < BRAND_CHAR_COUNT; i++) presetBrandChar(brandChars[i], '');
-    if (brandSheen) brandSheen.style.opacity = '0';
+    clearBrandMask();
+    hideBrandPen();
     logoLayer.style.filter = '';
     logoLayer.style.transform = 'translate(-50%, -50%)';
     logoLayer.style.opacity = '0';
     logoLayer.style.willChange = '';
     logoLayer.style.visibility = 'hidden';
     logoLayer.setAttribute('aria-hidden', 'true');
-    if (brandHero) brandHero.style.filter = '';
     brandState.phase = 'gone';
+    brandState.progress = 0;
   }
 
   function updateBrand(t, sc) {
     const start = sc.writeStart;
+    const writeEnd = sc.writeEnd;
     const eraseStart = sc.eraseStart;
     const eraseEnd = sc.eraseEnd;
     if (t < start) return;
@@ -2591,87 +2615,46 @@ nav#menu {
       return;
     }
 
-    const enterWindow = Math.max(0.2, sc.writeEnd - start);
-    const enterDur = Math.min(1.45, enterWindow * 0.86);
-    const stagger = Math.min(0.085, enterDur * 0.06);
-    const charDur = Math.max(0.3, enterDur - stagger * (BRAND_CHAR_COUNT - 1));
     const reduced = oceanApi.reduceMotion;
 
     if (t < eraseStart) {
       if (brandState.phase === 'hidden' || brandState.phase === 'gone') showBrand();
-      const entering = !reduced && t < start + enterDur;
-      brandState.phase = entering ? 'entering' : 'hold';
-      const globalE = clamp((t - start) / enterDur, 0, 1);
-      if (brandHero) brandHero.style.filter = brandGlow(t, sc, reduced ? 1 : 0.25 + 0.75 * easeOutCubic(globalE));
+      logoLayer.style.filter = '';
       logoLayer.style.opacity = '1';
       logoLayer.style.transform = 'translate(-50%, -50%)';
-      logoLayer.style.filter = '';
-
-      for (let i = 0; i < BRAND_CHAR_COUNT; i++) {
-        const ch = brandChars[i];
-        if (!entering) {
-          clearBrandChar(ch);
-          continue;
-        }
-        const p = clamp((t - start - i * stagger) / charDur, 0, 1);
-        if (p <= 0) {
-          presetBrandChar(ch, 'transform, opacity, filter');
-          continue;
-        }
-        if (p >= 1) {
-          clearBrandChar(ch);
-          continue;
-        }
-        const e = easeOutCubic(p);
-        ch.style.opacity = e.toFixed(3);
-        ch.style.transform = 'translate3d(0, ' + ((1 - e) * 0.18).toFixed(4) + 'em, 0) scale(' + (0.9 + 0.1 * e).toFixed(4) + ')';
-        ch.style.filter = 'blur(' + ((1 - e) * 9).toFixed(2) + 'px)';
-        ch.style.willChange = 'transform, opacity, filter';
-      }
-
-      if (brandSheen) {
+      logoLayer.style.willChange = '';
+      if (t < writeEnd) {
+        const p = clamp((t - start) / (writeEnd - start), 0, 1);
+        brandState.phase = 'entering';
         if (reduced) {
-          brandSheen.style.opacity = '0';
+          clearBrandMask();
+          hideBrandPen();
         } else {
-          const sheenStart = start + enterDur * 0.36;
-          const sheenDur = Math.min(1.05, enterDur * 0.72);
-          const sp = clamp((t - sheenStart) / sheenDur, 0, 1);
-          if (sp > 0 && sp < 1) {
-            const x = -130 + 360 * easeInOutQuad(sp);
-            brandSheen.style.transform = 'translate3d(' + x.toFixed(2) + '%, 0, 0) skewX(-18deg)';
-            brandSheen.style.opacity = (Math.sin(Math.PI * sp) * 0.72).toFixed(3);
-          } else {
-            brandSheen.style.opacity = '0';
-          }
+          applyBrandSweep(p);
         }
+      } else {
+        clearBrandMask();
+        hideBrandPen();
+        brandState.phase = 'hold';
       }
       return;
     }
 
-    // Exit: the mark lifts, blurs and releases glyph by glyph from right to left.
+    // Erase: opacity 1 -> 0, blur 0 -> 10px, scale 1 -> 1.03 over 0.7s.
     if (brandState.phase !== 'erasing') {
       brandState.phase = 'erasing';
+      hideBrandPen();
+      brandState.progress = 1;
       logoLayer.style.willChange = 'transform, opacity, filter';
-      if (brandSheen) brandSheen.style.opacity = '0';
     }
     const ep = clamp((t - eraseStart) / (eraseEnd - eraseStart), 0, 1);
     logoLayer.style.opacity = (1 - ep).toFixed(3);
-    logoLayer.style.transform = 'translate(-50%, -50%) scale(' + (1 + 0.028 * ep).toFixed(4) + ')';
-    logoLayer.style.filter = reduced || ep <= 0.001 ? '' : 'blur(' + (5 * ep).toFixed(2) + 'px)';
-    if (brandHero) brandHero.style.filter = '';
-
-    for (let i = 0; i < BRAND_CHAR_COUNT; i++) {
-      const ch = brandChars[i];
-      if (reduced) {
-        clearBrandChar(ch);
-        continue;
-      }
-      const delay = (BRAND_CHAR_COUNT - 1 - i) * 0.05;
-      const e = easeInOutQuad(clamp((ep - delay) / 0.7, 0, 1));
-      ch.style.willChange = 'transform, opacity, filter';
-      ch.style.opacity = (1 - e).toFixed(3);
-      ch.style.transform = 'translate3d(0, ' + (-0.1 * e).toFixed(4) + 'em, 0) scale(' + (1 + 0.045 * e).toFixed(4) + ')';
-      ch.style.filter = 'blur(' + (7 * e).toFixed(2) + 'px)';
+    if (reduced) {
+      logoLayer.style.filter = '';
+      logoLayer.style.transform = 'translate(-50%, -50%)';
+    } else {
+      logoLayer.style.filter = ep > 0.001 ? 'blur(' + (10 * ep).toFixed(2) + 'px)' : '';
+      logoLayer.style.transform = 'translate(-50%, -50%) scale(' + (1 + 0.03 * ep).toFixed(4) + ')';
     }
   }
 
@@ -3115,6 +3098,7 @@ nav#menu {
   function onFontsLinkReady(ok) {
     if (fontsLinkSettled) return;
     fontsLinkSettled = true;
+    if (state.bootDone && fontsApi.fallback) return;
     if (ok) {
       if (fontsLink) {
         try { fontsLink.media = 'all'; }
@@ -3172,6 +3156,12 @@ nav#menu {
     fontsApi.ready = state.fontsSettled && allReady && allRegistered;
     fontsApi.fallback = !fontsApi.ready;
     if (root.dataset) root.dataset.fonts = fontsApi.fallback ? 'fallback' : 'ready';
+    if (fontsApi.fallback && fontsLink) {
+      // Keep this session on the fallback stacks if the 1200ms budget ran out
+      // before the webfonts arrived.
+      try { fontsLink.media = 'print'; }
+      catch (err) { /* media switch is best-effort */ }
+    }
     boot.hidden = true;
     testControls.hidden = false;
     if (storageNotified && storageToast) {
@@ -3399,7 +3389,8 @@ nav#menu {
   VIA.menu = menuApi;
   VIA.brand = {
     getPhase() { return brandState.phase; },
-    getElement() { return brandHero; }
+    getElement() { return brandHero; },
+    getProgress() { return brandState.progress; }
   };
   VIA.options = optionsApi;
   VIA.alt = altApi;
