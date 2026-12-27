@@ -27,6 +27,7 @@ out/
 target/
 bin/
 obj/
+publish/
 
 # Редакторы и ОС
 .vscode/

@@ -46,7 +46,7 @@ python -m unittest discover -s tests -v
 - В главном меню убрана кнопка `Minecraft Realms`.
 - В «Настройках» убраны `Online...`, `Skin Customization...`, `Horizon Settings...`, `Mods...`, `Credits & Attribution...`; `Music & Sounds...` открывается; слот `Accessibility Settings...` переименован в `Resourse packs` и открывает выбор наборов ресурсов (ключ `via.resource_packs` добавлен в `en_us.json` и `ru_ru.json`).
 
-`horizon/resources/26.3/` — ресурсы, подготовленные `horizon-prepare` из собственной копии Minecraft Java Edition 26.3 (клиентский JAR, серверный JAR, библиотеки, assets). Ванильного Java-клиента, `server.jar`, `libraries/` и исходников в репозитории нет. Звуки не подготовлены (около 380 МБ) — без них игра запускается без звука.
+`horizon/resources/26.3/` — ресурсы, подготовленные `horizon-prepare` из собственной копии Minecraft Java Edition 26.3 (клиентский JAR, серверный JAR, библиотеки, assets). Ванильного Java-клиента, `server.jar`, `libraries/` и исходников в репозитории нет. Звуки подготовлены (`assets/minecraft/sounds`, `sounds.json`) и лежат в ресурсах.
 
 Запуск:
 
@@ -56,6 +56,15 @@ start_horizon.bat --width 1600 --height 900 --name Player
 ```
 
 Батник запускает `horizon-client.exe` с ресурсами из `horizon\resources\26.3`; рабочий каталог — `horizon\` (миры в `horizon\saves\`, настройки в `horizon\options.txt`). Если ресурсов нет, батник вызывает `horizon-prepare.exe --prepare --root horizon`: нужны установленная и хотя бы раз запущенная Minecraft 26.3 из официального лаунчера, Java 25 и серверный JAR (`HORIZON_SERVER_JAR`, `HORIZON_MINECRAFT_DIR`, подробности в `horizon/PLAY.txt`). Полная подготовка заново: из каталога `horizon\` выполнить `horizon-prepare.exe --prepare --server-jar PATH\server.jar --minecraft-dir PATH`, при необходимости звуки — `horizon-prepare.exe sounds --minecraft-dir PATH`.
+
+## ClickGUI (Via ClickGUI)
+
+`start_horizon.bat` сам вызывает `start_clickgui.bat` и поднимает оверлей поверх окна игры. Если Electron ещё не установлен, `start_clickgui.bat` выполнит `npm install` в `via-clickgui\app` (нужен Node.js). Ручной запуск: `start_clickgui.bat`.
+
+- `Right Shift` — открыть/закрыть ClickGUI; `Esc` — закрыть и вернуться в игру без паузы.
+- Фон — живой кадр окна Minecraft, размытый и затемнённый; клики, перетаскивание и прокрутка работают внутри оверлея.
+- Настройки модулей и слайдеров сохраняются в `localStorage` страницы (`via.clickgui.state.v1`).
+- Звуки интерфейса синтезируются через WebAudio; звуки игры лежат в `horizon/resources/26.3/assets/minecraft/sounds`.
 
 ## Ежедневный цикл
 
