@@ -41,7 +41,7 @@ python -m unittest discover -s tests -v
 Что изменено в `horizon-client.exe` и `horizon-ctl.exe`:
 
 - Встроенная иконка Horizon заменена на стандартную иконку Minecraft (травяной блок) — в ресурсах PE и в окне/панели задач; в свойствах файла `ProductName`/`FileDescription` — `Via dlc`.
-- Заголовок окна — `Via dlc`, версия в футере титульного экрана — `Via dlc 26.3`, шапка `--help` — `Via dlc — Minecraft Java Edition 26.3`.
+- Заголовок окна — `ViA DLC 26.3`, версия в футере титульного экрана — `Via dlc 26.3`, шапка `--help` — `Via dlc — Minecraft Java Edition 26.3`.
 - На титульном экране баннер `RUST EDITION` заменён на `VIA EDITION` (`horizon/resources/26.3/assets/minecraft/textures/gui/title/edition.png`).
 - В главном меню убрана кнопка `Minecraft Realms`.
 - В «Настройках» убраны `Online...`, `Skin Customization...`, `Horizon Settings...`, `Mods...`, `Credits & Attribution...`; `Music & Sounds...` открывается; слот `Accessibility Settings...` переименован в `Resourse packs` и открывает выбор наборов ресурсов (ключ `via.resource_packs` добавлен в `en_us.json` и `ru_ru.json`).
