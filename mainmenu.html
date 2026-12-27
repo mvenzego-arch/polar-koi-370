@@ -4019,7 +4019,8 @@ nav#menu {
     });
     button.addEventListener('pointermove', (event) => {
       if (!isFinePointer(event)) return;
-      moveMenuHover(index, event);
+      if (menuPhysics.active !== index) beginMenuHover(index, event);
+      else moveMenuHover(index, event);
     });
     button.addEventListener('pointerleave', (event) => {
       if (!isFinePointer(event)) return;

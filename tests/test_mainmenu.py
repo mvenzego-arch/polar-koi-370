@@ -138,22 +138,83 @@ class MainMenuTests(unittest.TestCase):
         for url in urls:
             self.assertTrue(url.startswith(allowed_prefixes), f"unexpected external URL: {url}")
 
-    def test_menu_rail_and_pointer_spotlight(self) -> None:
-        self.assertIn('<span class="menu-rail" id="menuRail" aria-hidden="true"></span>', self.html)
-        self.assertIn("const menuRail = $('menuRail');", self.script)
-        self.assertIn("function showMenuRail(index)", self.script)
-        self.assertIn("function resetMenuHover()", self.script)
-        self.assertIn("const menuApi = {", self.script)
-        self.assertIn("VIA.menu = menuApi;", self.script)
-        for token in ("pointerenter", "pointermove", "pointerleave", "focus", "blur"):
+    def test_liquid_glass_menu_cascade_and_magnetic_hover(self) -> None:
+        self.assertIn('<span class="menu-backlight" id="menuBacklight" aria-hidden="true"></span>', self.html)
+        self.assertNotIn("menu-rail", self.html)
+        self.assertNotIn("menuRail", self.html)
+        self.assertNotIn("menu-rail", self.css)
+        self.assertNotIn("menuRail", self.script)
+        self.assertNotIn("--mx", self.css)
+        self.assertNotIn("--my", self.css)
+
+        for token in (
+            ".menu-backlight {",
+            ".menu-backlight.is-live {",
+            "opacity: 0.18;",
+            ".menu-slot {",
+            "transform: translateY(18px) scale(0.94);",
+            ".menu-slot.is-ready {",
+            ".menu-slot.is-ready .menu-button { pointer-events: auto; }",
+            "--spot-x: 132.5px;",
+            "--spot-y: 22px;",
+            "--mag-x: 0px;",
+            "--mag-y: 0px;",
+            "--scale: 1;",
+            "backdrop-filter: blur(24px) saturate(160%);",
+            "border-radius: 14px;",
+            "transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(var(--scale, 1));",
+            ".menu-button::before {",
+            "radial-gradient(140px circle at var(--spot-x) var(--spot-y), rgba(255, 255, 255, 0.22), transparent 70%)",
+            ".menu-button::after {",
+            "mask-composite: exclude;",
+            ".menu-button.is-hovered {",
+            "--scale: 1.025;",
+            ".menu-button.is-hovered::before,",
+            '.menu-button[data-modal="quit"].is-hovered::before {',
+            "rgba(255, 90, 95, 0.18)",
+            ".menu-button:active {",
+            "--scale: 0.96;",
+            ".menu-button.is-physics-reset { transition: none !important; }",
+            ".menu-button:focus-visible {",
+            "outline: 2px solid #FFFFFF;",
+            ".menu-button.is-hovered { --scale: 1; }",
+            ".menu-button::before, .menu-button::after { display: none; }",
+        ):
+            self.assertIn(token, self.css)
+
+        for token in (
+            "const MENU_SLOT_COUNT = slots.length;",
+            "const MENU_REVEAL_MARGIN = 0.02;",
+            "const MENU_REDUCED_DUR = 0.18;",
+            "const fineHoverQuery = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : null;",
+            "function startMenuReveal(sc)",
+            "function finishMenuReveal()",
+            "function updateMenuReveal(dt)",
+            "lastMenuSlot.addEventListener('transitionend'",
+            "function measureMenuButton(index)",
+            "function refreshMenuOnResize()",
+            "function applyMagnet(index, clientX, clientY)",
+            "const magX = clampMenu(dx * 0.12, -4, 4);",
+            "const magY = clampMenu(dy * 0.10, -2, 2);",
+            "function resetMenuPhysics()",
+            "function beginMenuHover(index, event)",
+            "function moveMenuHover(index, event)",
+            "function endMenuHover(index)",
+            "function updateMenuPhysics(dt)",
+            "const k = 1 - Math.exp(-dt * 12);",
+            "isRevealed() { return menuReveal.done && state.menuLive; }",
+            "VIA.menu = menuApi;",
+            "if (!menuReveal.started && t >= sc.menuStart) startMenuReveal(sc);",
+            "resetMenuBacklight(true);",
+            "hideMenuBacklight();",
+            "updateMenuReveal(dt);",
+            "updateMenuPhysics(dt);",
+            "if (menuPhysics.active !== index) beginMenuHover(index, event);",
+            "else moveMenuHover(index, event);",
+        ):
             self.assertIn(token, self.script)
-        self.assertIn(".menu-rail {", self.css)
-        self.assertIn(".menu-rail.is-active { opacity: 1; }", self.css)
-        self.assertIn(".menu-button::before {", self.css)
-        self.assertIn("radial-gradient(160px circle at var(--mx) var(--my)", self.css)
-        self.assertIn("--mx: 50%;", self.css)
-        self.assertIn("--my: 50%;", self.css)
-        self.assertIn("menuRail.style.transform = 'translate3d(0, ' + slot.offsetTop + 'px, 0)';", self.script)
+        self.assertIn("function resetMenuHover()", self.script)
+        self.assertIn("if (VIA.menu && typeof VIA.menu.resetHover === 'function')", self.script)
 
     def test_account_dock_and_quick_switch_popover(self) -> None:
         self.assertIn('id="dockLayer"', self.html)
