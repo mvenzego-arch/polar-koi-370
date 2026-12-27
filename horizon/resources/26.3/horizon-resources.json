@@ -1,0 +1,74 @@
+{
+  "schema": 7,
+  "minecraft": "26.3",
+  "client_sha256": "4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d",
+  "server_sha256": "a362163eec5d1612d520772bc16e5b39c09e3b234fdc045f56bf544284ee8ae6",
+  "exporter_sha256": "fbf6a4f4b82e764b8a7c4d41bd84428bd8f875c53d5499e264a0b76166369bb1",
+  "health_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaDamageSourceOracle.java": "5c71f7bff309d0009ab1dba221a89fcc628fc58570c338e92ff2af0973744e3a",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaPlayerHealthOracle.java": "e33a4df14ecee0f9e649c435ce2291fb10442d8a6b101bff1c515c18b99e45dc",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaEntityAttributeOracle.java": "f363917969146bc47d74667db3f0d6ab33a03ba3150d3c503d3f0e3c1b6337e7"
+  },
+  "health_files_sha256": {
+    "damage-types.json": "7abeae64e201eede7bf88f0b62c903a22c64aadcc6f0194510f7440620ff210f",
+    "damage-tags.json": "724c58fcba818f6c255c5596039883099a79bb15d19138e891c752d5a890cddc",
+    "damage-catalog.json": "1c40ea4dc7430aa7ad737258a320ef35e72df977370d1a228bc2876d69289598",
+    "player-float-ids.json": "f7d6037166d966e2714b01cff5626f0cc0a02ce883885ec791c93e977afde0e6"
+  },
+  "motion_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaMovementRegistryOracle.java": "3fecfa260265954a3b7d9f6428eb18b7c7166022528b57f82ceea834cc754ec4",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaEntityAttributeOracle.java": "f363917969146bc47d74667db3f0d6ab33a03ba3150d3c503d3f0e3c1b6337e7",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaHeightmapOracle.java": "fbf6a4f4b82e764b8a7c4d41bd84428bd8f875c53d5499e264a0b76166369bb1",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaBlockLandingOracle.java": "b1aa8e342aeca24d94b5d79a357c93ca142f3d39180bf299354a8e9894f8c1f8",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaCollisionOracle.java": "972ebd0a57aef70d7c0cc1fcf2f03e8d6b94b9f88db8ff35ee7c4a0246245b72"
+  },
+  "motion_files_sha256": {
+    "movement-properties.nbt": "4b5646cbb675025efc9ac6e24b024ac2edddfa6725eb8e158357beda622a3888",
+    "attributes.json": "d1e488e4f432888beb9f643904c8bca242d1e2093f53e23e07da305d70cf7106",
+    "landing-definitions.json": "03f7a3aaa6e52c0fabb845fb7a43054538771d14e47e5d8f9a88bb907b7780a9"
+  },
+  "collision_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaCollisionOracle.java": "972ebd0a57aef70d7c0cc1fcf2f03e8d6b94b9f88db8ff35ee7c4a0246245b72"
+  },
+  "collision_sha256": "4a274cd720a1bda585b02f50f16e90246576679e1e173c214548c5cbf607ab2d",
+  "render_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaFaceVisibilityOracle.java": "8ca44b0c0285fd91a470fa73c37596be14b2a52997e379d7e548b537bd976f5a",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaCollisionOracle.java": "972ebd0a57aef70d7c0cc1fcf2f03e8d6b94b9f88db8ff35ee7c4a0246245b72",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaHeightmapOracle.java": "fbf6a4f4b82e764b8a7c4d41bd84428bd8f875c53d5499e264a0b76166369bb1"
+  },
+  "render_files_sha256": {
+    "render-definitions.json": "8a5ce58351db8cc29e682f301f499f8fc950c4726f709d830080c4823b967612",
+    "occlusion.nbt": "173983aae7d9eb23440509a22df7d147eb47ce7005ffc78004d411c3057e6010"
+  },
+  "model_state_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaBlockStateBindingOracle.java": "fca025d031d4abf4334ff32fb02b29efffc6416632bfcd60fc1a6c69ffa52fd8",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaCuboidModelOracle.java": "e4650de6138c37f6278e2da5974663debddbbf5837900e078088bfec64517f0a"
+  },
+  "gameplay_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaGameplayFactsExporter.java": "005df63bbea309e954ba14b1786a26e1f8ea58837c8172d1d8c94b7774d306ea"
+  },
+  "entity_model_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaEntityModelExporter.java": "bb6b7862efec4b91e6967f569a6730ee376dbcf8ffddd74f54be9c757b2033eb"
+  },
+  "creative_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaCreativeTabsExporter.java": "49f73e0f7d626e31ea5013b00debada40750e4dd73ed4d8887a271a142baebdd",
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\ParityData.java": "3f8b2e0af7dde3ee2cc1c0dfca694aa3813ee305719f2af666e8f3c86d677d30"
+  },
+  "mob_data_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaMobDataExporter.java": "f5587a8b57c1a48e41f45966188d22edbf7db45575cf19842847460e4936a574"
+  },
+  "entity_types_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaEntityTypesExporter.java": "bf2fb175d5664aeb606f370135d0973f1d1cf71cdb93f7d6b27f3779bbfe07c8"
+  },
+  "behaviour_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaBlockBehaviourExporter.java": "cbc965901846b29862c67eeeed52aaeff6401d26954538ca612a8c6b8ce40501"
+  },
+  "command_registries_exporters_sha256": {
+    "mods\\horizon\\src\\test\\java\\dev\\horizonlab\\parity\\VanillaCommandParseOracle.java": "e8990857507819c725c0c8a2c9fe0a20c38a11cb87cd27ebd2b74db388edcba5"
+  },
+  "model_states_sha256": "c400e5438c957d554324afbad198b4baa8ff21d86a59da53d04943a08fb320a5",
+  "data_version": 5023,
+  "facts_sha256": "1d24883ee807b0b71473f0bbf8ed548ddaf712148caeb3fcc7aa13ab973a97b0",
+  "block_tags_sha256": "54213f0039ba8ece55d3c76b6f7a287c50ce52ff8cef2b72122a5fb2a1b22763",
+  "resource_files": 21489
+}

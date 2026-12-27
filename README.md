@@ -34,6 +34,29 @@ opencode auth login
 python -m unittest discover -s tests -v
 ```
 
+## Minecraft 26.3 на Via (Horizon)
+
+`horizon/` — официальная Windows-сборка Via dlc на базе Horizon v0.2.97: Minecraft Java Edition 26.3, нативный клиент (лицензия MIT, https://github.com/horizon-rust/horizon/releases/tag/v0.2.97). Внутри лежат `horizon-client.exe`, `horizon-server.exe`, `horizon-prepare.exe`, `horizon-ctl.exe`, `PLAY.txt`, `LICENSE`, `research-lock.json`, `exporters/`, `mods/`, `tools/` и `crates/` из релиза. SHA-256 релизного архива `horizon-windows-x64.zip`: `29d3cef224aecdafea314cf6a3acb5caf8228edef9a3c5d73a0b4fe3b2696fca`.
+
+Что изменено в `horizon-client.exe` и `horizon-ctl.exe`:
+
+- Встроенная иконка Horizon заменена на стандартную иконку Minecraft (травяной блок) — в ресурсах PE и в окне/панели задач; в свойствах файла `ProductName`/`FileDescription` — `Via dlc`.
+- Заголовок окна — `Via dlc`, версия в футере титульного экрана — `Via dlc 26.3`, шапка `--help` — `Via dlc — Minecraft Java Edition 26.3`.
+- На титульном экране баннер `RUST EDITION` заменён на `VIA EDITION` (`horizon/resources/26.3/assets/minecraft/textures/gui/title/edition.png`).
+- В главном меню убрана кнопка `Minecraft Realms`.
+- В «Настройках» убраны `Online...`, `Skin Customization...`, `Horizon Settings...`, `Mods...`, `Credits & Attribution...`; `Music & Sounds...` открывается; слот `Accessibility Settings...` переименован в `Resourse packs` и открывает выбор наборов ресурсов (ключ `via.resource_packs` добавлен в `en_us.json` и `ru_ru.json`).
+
+`horizon/resources/26.3/` — ресурсы, подготовленные `horizon-prepare` из собственной копии Minecraft Java Edition 26.3 (клиентский JAR, серверный JAR, библиотеки, assets). Ванильного Java-клиента, `server.jar`, `libraries/` и исходников в репозитории нет. Звуки не подготовлены (около 380 МБ) — без них игра запускается без звука.
+
+Запуск:
+
+```bat
+start_horizon.bat
+start_horizon.bat --width 1600 --height 900 --name Player
+```
+
+Батник запускает `horizon-client.exe` с ресурсами из `horizon\resources\26.3`; рабочий каталог — `horizon\` (миры в `horizon\saves\`, настройки в `horizon\options.txt`). Если ресурсов нет, батник вызывает `horizon-prepare.exe --prepare --root horizon`: нужны установленная и хотя бы раз запущенная Minecraft 26.3 из официального лаунчера, Java 25 и серверный JAR (`HORIZON_SERVER_JAR`, `HORIZON_MINECRAFT_DIR`, подробности в `horizon/PLAY.txt`). Полная подготовка заново: из каталога `horizon\` выполнить `horizon-prepare.exe --prepare --server-jar PATH\server.jar --minecraft-dir PATH`, при необходимости звуки — `horizon-prepare.exe sounds --minecraft-dir PATH`.
+
 ## Ежедневный цикл
 
 ```powershell

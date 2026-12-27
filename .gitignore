@@ -39,5 +39,13 @@ Desktop.ini
 *.log
 npm-debug.log*
 
-# Minecraft runtime (logs, saves, natives)
-minecraft/26.3/game/
+# Horizon runtime (logs, saves, caches, options)
+horizon/.local/
+horizon/.horizon-cache/
+horizon/logs/
+horizon/saves/
+horizon/screenshots/
+horizon/options.txt
+horizon/horizon-graphics.txt
+horizon/horizon-extras.txt
+horizon/horizon-player.txt
