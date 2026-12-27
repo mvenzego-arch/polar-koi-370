@@ -89,3 +89,5 @@ python ops/git-sync/git_sync.py
 ## Что не коммитится
 
 `.env`, ключи (`*.key`, `*.pem`), `secrets/`, `config/`, `node_modules/`, виртуальные окружения, логи и артефакты сборки. Полный список — в `.gitignore`.
+
+клиент хуйня
