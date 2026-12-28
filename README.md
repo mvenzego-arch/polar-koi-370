@@ -31,11 +31,12 @@ python -m unittest discover -s tests -v
 Что изменено в `horizon-client.exe` и `horizon-ctl.exe`:
 
 - Встроенная иконка Horizon заменена на стандартную иконку Minecraft (травяной блок) — в ресурсах PE и в окне/панели задач; в свойствах файла `ProductName`/`FileDescription` — `Via dlc`.
-- Заголовок окна — `ViA DLC 26.3`, версия в футере титульного экрана — `Via dlc 26.3`, шапка `--help` — `Via dlc — Minecraft Java Edition 26.3`.
+- Окно со стандартной рамкой и заголовком Windows `ViA DLC 26.3`, версия в футере титульного экрана — `Via dlc 26.3`, шапка `--help` — `Via dlc — Minecraft Java Edition 26.3`.
+- На Windows рендерер по умолчанию запускается на DirectX 12 (Vulkan и OpenGL — запасные): Vulkan-драйвер AMD при полноэкранном окне переключал монитор со 144 на 59 Гц.
 - На титульном экране баннер `RUST EDITION` заменён на `VIA EDITION` (`horizon/resources/26.3/assets/minecraft/textures/gui/title/edition.png`).
 - В главном меню убрана кнопка `Minecraft Realms`.
 - В «Настройках» убраны `Online...`, `Skin Customization...`, `Horizon Settings...`, `Mods...`, `Credits & Attribution...`; `Music & Sounds...` открывается; слот `Accessibility Settings...` переименован в `Resourse packs` и открывает выбор наборов ресурсов (ключ `via.resource_packs` добавлен в `en_us.json` и `ru_ru.json`).
-- Главный экран заменён нативным меню ViA DLC: фон на wgpu-шейдере, появление логотипа с пером, пять кнопок (`Singleplayer`, `Multiplayer`, `Alt Manager`, `Options`, `Quit`) с магнитным наведением, переключатель фона «ФОН» на три варианта и своя шапка окна `ViA DLC 26.3` высотой 36 px. Появление пропускается кликом, `Space` или `Esc`, в полноэкранном режиме шапки нет.
+- Главный экран заменён нативным меню ViA DLC: фон на wgpu-шейдере, появление логотипа с пером, пять кнопок (`Singleplayer`, `Multiplayer`, `Alt Manager`, `Options`, `Quit`) с магнитным наведением, переключатель фона «ФОН» на три варианта. Появление пропускается кликом, `Space` или `Esc`.
 - `Alt Manager` хранит список ников в `via-alts.txt`, выбранный ник записывается в `horizon-player.txt` (`name:...`). Выбранный фон (1–3) хранится в `via-menu.txt` рядом с `options.txt`. Оба файла локальные и в репозиторий не попадают.
 
 `horizon/resources/26.3/` — ресурсы, подготовленные `horizon-prepare` из собственной копии Minecraft Java Edition 26.3 (клиентский JAR, серверный JAR, библиотеки, assets). Ванильного Java-клиента, `server.jar`, `libraries/` и исходников в репозитории нет. Звуки подготовлены (`assets/minecraft/sounds`, `sounds.json`) и лежат в ресурсах.
