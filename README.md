@@ -55,8 +55,10 @@ start_horizon.bat --width 1600 --height 900 --name Player
 
 `start_horizon.bat` сам вызывает `start_clickgui.bat` и поднимает оверлей поверх окна игры. Если Electron ещё не установлен, `start_clickgui.bat` выполнит `npm install` в `via-clickgui\app` (нужен Node.js). Ручной запуск: `start_clickgui.bat`.
 
-- `Right Shift` — открыть/закрыть ClickGUI; `Esc` — закрыть и вернуться в игру без паузы.
-- Фон — живой кадр окна Minecraft, размытый и затемнённый; клики, перетаскивание и прокрутка работают внутри оверлея.
+- `Right Shift` — открыть/закрыть ClickGUI; `Esc` — закрыть и вернуться в игру без паузы. При потере фокуса игры оверлей закрывается сам.
+- Фон ClickGUI — живой кадр клиентской области окна Minecraft (`via-clickgui/app/bgcap.ps1`), размытый и затемнённый; клики, перетаскивание и прокрутка работают внутри оверлея.
+- HUD поверх игры: ватермарка (FPS, мир, сервер), координаты, эффекты с таймерами, броня с прочностью, тотемы, включённые модули с биндами и цель под прицелом. Данные идут от `horizon-client.exe --control`: клиент пишет TCP-порт и токен в `%TEMP%\horizon-control.json`, оверлей опрашивает `state`, `status`, `inventory`, `effects`, `entities`, `messages`; `start_horizon.bat` уже передаёт `--control`.
+- В экране чата (`t`) блоки HUD перетаскиваются мышью, позиции сохраняются в `localStorage` (`via.hud.layout.v1`). Вне ClickGUI и вне режима редактирования оверлей пропускает клики в игру.
 - Настройки модулей и слайдеров сохраняются в `localStorage` страницы (`via.clickgui.state.v1`).
 - Звуки интерфейса синтезируются через WebAudio; звуки игры лежат в `horizon/resources/26.3/assets/minecraft/sounds`.
 

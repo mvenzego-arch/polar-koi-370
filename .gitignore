@@ -52,6 +52,13 @@ horizon/horizon-extras.txt
 horizon/horizon-player.txt
 horizon/via-menu.txt
 horizon/via-alts.txt
+horizon/assets/
+horizon/downloads/
+horizon/command_history.txt
+
+# Локальные бэкапы и исследовательские копии
+ops/backups/
+via-client/
 
 # Локальные файлы Minecraft вне репозитория (ресурсы лежат в horizon/resources)
 minecraft/

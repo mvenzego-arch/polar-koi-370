@@ -138,9 +138,7 @@
     position: absolute;
     inset: 0;
     opacity: 0;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.22));
-    -webkit-backdrop-filter: blur(10px) saturate(0);
-    backdrop-filter: blur(10px) saturate(0);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0.08));
     transition: opacity 0.22s ease;
   }
   .clickgui.open .backdrop { opacity: 1; }
@@ -180,8 +178,8 @@
     overflow: hidden;
     isolation: isolate;
     background: linear-gradient(180deg, rgba(14, 14, 15, 0.82), rgba(4, 4, 5, 0.93));
-    -webkit-backdrop-filter: blur(30px) saturate(0);
-    backdrop-filter: blur(30px) saturate(0);
+    -webkit-backdrop-filter: blur(30px) saturate(1.4);
+    backdrop-filter: blur(30px) saturate(1.4);
     box-shadow:
       0 28px 64px rgba(0, 0, 0, 0.72),
       0 8px 22px rgba(0, 0, 0, 0.46),
@@ -304,8 +302,8 @@
     overflow: hidden;
     isolation: isolate;
     background: linear-gradient(180deg, rgba(14, 14, 15, 0.94), rgba(4, 4, 5, 0.97));
-    -webkit-backdrop-filter: blur(30px) saturate(0);
-    backdrop-filter: blur(30px) saturate(0);
+    -webkit-backdrop-filter: blur(30px) saturate(1.4);
+    backdrop-filter: blur(30px) saturate(1.4);
     box-shadow:
       0 36px 90px rgba(0, 0, 0, 0.82),
       0 10px 28px rgba(0, 0, 0, 0.5),
@@ -616,7 +614,7 @@
     margin: 4px 2px 6px;
     padding: 12px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.026);
+    background: transparent;
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.055);
     display: flex;
     flex-direction: column;
@@ -1029,8 +1027,8 @@
     border-radius: 8px;
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: rgba(14, 14, 15, 0.88);
-    -webkit-backdrop-filter: blur(24px) saturate(0);
-    backdrop-filter: blur(24px) saturate(0);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
     color: #fff;
     font: inherit;
@@ -1152,7 +1150,7 @@
   .clickgui[data-appearance="normal"] .subwindow::after { display: none; }
   .clickgui[data-appearance="normal"] .settings-box,
   .clickgui[data-appearance="normal"] .menu-card {
-    background: #101012;
+    background: #161618;
     box-shadow: inset 0 0 0 1px #28282d;
   }
   .clickgui[data-appearance="normal"] .submenu-button {
@@ -1169,8 +1167,8 @@
   /* ---------- Appearance: liquid glass (iOS-like) ---------- */
   .clickgui[data-appearance="liquid"] .backdrop {
     background: linear-gradient(180deg, rgba(10, 10, 12, 0.3), rgba(10, 10, 12, 0.18));
-    -webkit-backdrop-filter: blur(20px) saturate(0) brightness(1.08);
-    backdrop-filter: blur(20px) saturate(0) brightness(1.08);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4) brightness(1.08);
+    backdrop-filter: blur(20px) saturate(1.4) brightness(1.08);
   }
   .clickgui[data-appearance="liquid"] .column {
     background: linear-gradient(155deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.075) 32%, rgba(255, 255, 255, 0.025) 58%, rgba(6, 6, 8, 0.36) 100%);
@@ -1227,8 +1225,8 @@
   /* ---------- Liquid glass refinement (iOS 26-like) ---------- */
   .clickgui[data-appearance="liquid"] .backdrop {
     background: radial-gradient(120% 90% at 50% 35%, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.18) 70%);
-    -webkit-backdrop-filter: blur(16px) saturate(0) brightness(1.16) contrast(1.04);
-    backdrop-filter: blur(16px) saturate(0) brightness(1.16) contrast(1.04);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4) brightness(1.16) contrast(1.04);
+    backdrop-filter: blur(16px) saturate(1.4) brightness(1.16) contrast(1.04);
   }
   .clickgui[data-appearance="liquid"] .column {
     border-radius: 24px;
@@ -1654,7 +1652,7 @@
       radial-gradient(34% 30% at 76% 28%, rgba(255, 255, 255, 0.22), transparent 72%),
       radial-gradient(42% 36% at 52% 78%, rgba(255, 255, 255, 0.18), transparent 74%),
       radial-gradient(28% 32% at 86% 72%, rgba(255, 255, 255, 0.12), transparent 72%);
-    filter: blur(44px) saturate(0);
+    filter: blur(44px) saturate(1.4);
     will-change: transform;
     animation: bg-aurora-drift 8s ease-in-out infinite alternate;
   }
@@ -1670,7 +1668,7 @@
       repeating-linear-gradient(112deg, transparent 0 44px, rgba(255, 255, 255, 0.065) 48px, transparent 54px 96px),
       repeating-linear-gradient(112deg, transparent 0 82px, rgba(255, 255, 255, 0.04) 88px, transparent 96px 164px),
       linear-gradient(118deg, rgba(255, 255, 255, 0.1) 0%, transparent 32%, rgba(255, 255, 255, 0.07) 58%, transparent 84%);
-    filter: blur(16px) saturate(0);
+    filter: blur(16px) saturate(1.4);
     will-change: transform;
     animation: bg-waves-flow 6.5s ease-in-out infinite alternate;
   }
@@ -1731,7 +1729,7 @@
     background-position: center;
     background-size: cover;
     background-repeat: no-repeat;
-    filter: saturate(0.86) brightness(0.74);
+    filter: saturate(1.08) brightness(0.84);
     will-change: transform;
     transition: opacity 0.42s ease;
     animation: bg-custom-pan 28s ease-in-out infinite alternate;
@@ -1760,8 +1758,8 @@
     border-radius: 12px;
     background: rgba(10, 10, 12, 0.62);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 14px 36px rgba(0, 0, 0, 0.42);
-    -webkit-backdrop-filter: blur(18px) saturate(0);
-    backdrop-filter: blur(18px) saturate(0);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    backdrop-filter: blur(18px) saturate(1.4);
     font-family: var(--font);
     font-size: 14px;
     font-weight: 450;
@@ -1801,8 +1799,8 @@
     overflow: hidden;
     isolation: isolate;
     background: linear-gradient(180deg, rgba(14, 14, 15, 0.82), rgba(4, 4, 5, 0.93));
-    -webkit-backdrop-filter: blur(30px) saturate(0);
-    backdrop-filter: blur(30px) saturate(0);
+    -webkit-backdrop-filter: blur(30px) saturate(1.4);
+    backdrop-filter: blur(30px) saturate(1.4);
     box-shadow:
       0 28px 64px rgba(0, 0, 0, 0.72),
       0 8px 22px rgba(0, 0, 0, 0.46),
@@ -2164,7 +2162,7 @@
       radial-gradient(120% 86% at 50% 36%, transparent 42%, rgba(0, 0, 0, 0.1) 100%),
       linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 24%, transparent 72%, rgba(0, 0, 0, 0.08));
   }
-  .clickgui[data-fg="dark"] .bg-custom { filter: saturate(0.9) brightness(0.98); }
+  .clickgui[data-fg="dark"] .bg-custom { filter: saturate(1.08) brightness(0.98); }
   .clickgui[data-fg="dark"] .column .cat-name { color: rgba(12, 12, 14, 0.7); }
   .clickgui[data-fg="dark"] .column:hover .cat-name { color: rgba(12, 12, 14, 0.94); }
   .clickgui[data-fg="dark"] .column .cat-line { background: rgba(0, 0, 0, 0.14); }
@@ -2518,23 +2516,204 @@
   /* ---------- Via overlay host ---------- */
   html, body { background: transparent !important; }
   .scene, .prototype-hint { display: none !important; }
+  body {
+    opacity: 1;
+  }
+  body.via-closing .clickgui { pointer-events: none !important; }
   #via-bg {
     position: fixed;
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background-repeat: no-repeat;
-    background-position: 0 0;
-    filter: blur(14px) saturate(0.55) brightness(0.72);
-    transform: scale(1.08);
-    transform-origin: center;
+    overflow: hidden;
+    visibility: hidden;
     opacity: 0;
-    transition: opacity 0.18s ease;
+    transition: opacity 0.24s ease-out;
   }
-  #via-bg.ready { opacity: 1; }
+  #via-bg.on { visibility: visible; }
+  #via-bg.visible { opacity: 1; }
+  #via-bg.nofade { transition: none !important; }
+  #via-bg canvas {
+    position: absolute;
+    left: -14px;
+    top: -14px;
+    width: calc(100% + 28px);
+    height: calc(100% + 28px);
+    display: block;
+    -webkit-filter: blur(8px) saturate(1.16) brightness(0.94);
+    filter: blur(8px) saturate(1.16) brightness(0.94);
+    transform: translateZ(0);
+    will-change: transform;
+  }
+  body:not(.gui-open) #via-bg { visibility: hidden !important; }
+  body:not(.gui-open) .clickgui,
+  body:not(.gui-open) .clickgui * {
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transition: none !important;
+  }
+  .gui-stage { transition: transform 0.16s ease-out; }
+  body.via-closing .gui-stage { transform: scale(1.015); }
+  .clickgui.opening-smooth .backdrop { transition-duration: 0s !important; }
+  .clickgui.opening-smooth .column {
+    transition-duration: 0.22s, 0.22s, 0.28s, 0.28s, 0.22s, 0.22s !important;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0, 0, 1), cubic-bezier(0.2, 0, 0, 1), ease, ease !important;
+    transition-delay: calc(var(--i) * 12ms), calc(var(--i) * 12ms), 0s, 0s, 0s, 0s !important;
+  }
+  /* ---------- Via HUD overlay ---------- */
+  body { opacity: 1; }
+  .clickgui { opacity: 1; }
+  body.via-closing .clickgui { opacity: 0; transition: opacity 0.12s ease-out; }
+  .via-hud {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    color: #F2F4F8;
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.16s ease, visibility 0s linear 0.16s;
+  }
+  .via-hud [hidden] { display: none !important; }
+  body.hud-active .via-hud {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.16s ease, visibility 0s linear 0s;
+  }
+  body.hud-active.hud-dim .via-hud,
+  body.hud-active.gui-open .via-hud {
+    opacity: 0.46;
+  }
+  .hud-edit-grid {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.16) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.16) 1px, transparent 1px),
+      linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+    background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+  }
+  body.hud-dragging .hud-edit-grid { opacity: 1; }
+  .hud-editable {
+    position: absolute;
+    z-index: 2;
+  }
+  body.hud-chat:not(.gui-open):not(.via-closing) .via-hud .hud-editable {
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  body.hud-chat:not(.gui-open):not(.via-closing) .via-hud .hud-editable:hover:not(.hud-dragging-el) {
+    outline: 1px dashed rgba(255, 255, 255, 0.34);
+    outline-offset: 2px;
+  }
+  .hud-editable.hud-dragging-el {
+    outline: 1px solid rgba(255, 255, 255, 0.68);
+    outline-offset: 2px;
+    cursor: grabbing;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    z-index: 4;
+  }
+  .hud-pill, .hud-card, .hud-target {
+    background: rgba(10, 11, 13, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  .hud-pill { display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: 8px; white-space: nowrap; }
+  .hud-brand { font-weight: 700; font-size: 11.5px; letter-spacing: 0.04em; color: #fff; }
+  .hud-sep { width: 1px; height: 11px; background: rgba(255, 255, 255, 0.14); }
+  .hud-muted { color: rgba(242, 244, 248, 0.62); }
+  .hud-watermark { left: 8px; top: 8px; }
+  .hud-coords { left: 8px; top: 40px; }
+  .hud-card { border-radius: 8px; padding: 7px 9px; min-width: 112px; }
+  .hud-card-title { font-size: 8px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(242, 244, 248, 0.48); margin-bottom: 5px; }
+  .hud-row { display: flex; align-items: center; gap: 7px; height: 18px; white-space: nowrap; }
+  .hud-row-name { color: rgba(242, 244, 248, 0.9); font-weight: 550; }
+  .hud-row-key { margin-left: auto; padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); font-size: 9px; font-weight: 600; color: rgba(242, 244, 248, 0.78); }
+  .hud-potion-ic { width: 16px; height: 16px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .hud-potion-icon { width: 16px; height: 16px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); }
+  .hud-potion-dot { width: 5px; height: 5px; border-radius: 50%; background: #EEF2F8; flex: none; }
+  .hud-row-time { margin-left: auto; color: rgba(242, 244, 248, 0.55); font-variant-numeric: tabular-nums; }
+  .hud-armor-grid { display: flex; gap: 8px; align-items: flex-end; }
+  .hud-armor-slot { width: 34px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .hud-armor-icon { width: 24px; height: 24px; position: relative; display: flex; align-items: center; justify-content: center; }
+  .hud-armor-icon img { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
+  .hud-armor-fallback { width: 24px; height: 24px; display: none; align-items: center; justify-content: center; font-size: 8px; font-weight: 650; color: rgba(242, 244, 248, 0.55); background: rgba(255, 255, 255, 0.06); border-radius: 4px; }
+  .hud-armor-bar { width: 30px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+  .hud-armor-fill { display: block; height: 100%; background: #7FE08C; border-radius: 2px; }
+  .hud-armor-value { font-size: 8.5px; line-height: 1; color: rgba(242, 244, 248, 0.66); font-variant-numeric: tabular-nums; min-height: 9px; }
+  .hud-totem { left: 8px; bottom: 8px; height: 30px; gap: 6px; padding: 0 9px; }
+  .hud-totem img { width: 18px; height: 18px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); }
+  .hud-totem-count { font-weight: 650; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .hud-target { left: 50%; bottom: 78px; transform: translateX(-50%); width: 312px; min-height: 68px; border-radius: 10px; padding: 10px 12px 10px 10px; display: flex; align-items: center; gap: 11px; }
+  .hud-target-icon { width: 46px; height: 46px; flex: none; border-radius: 9px; overflow: hidden; position: relative; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+  .hud-target-icon img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; padding: 2px; box-sizing: border-box; }
+  .hud-target-face { width: 100%; height: 100%; background-repeat: no-repeat; background-size: 800% 800%; background-position: 14.2857% 14.2857%; image-rendering: pixelated; }
+  .hud-target-fallback { display: none; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: rgba(242, 244, 248, 0.72); letter-spacing: 0.03em; }
+  .hud-target-body { flex: 1; min-width: 0; }
+  .hud-target-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 650; margin-bottom: 8px; }
+  .hud-target-head > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hud-target-bar { position: relative; height: 14px; border-radius: 5px; background: rgba(0, 0, 0, 0.44); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .hud-target-fill { position: absolute; left: 0; top: 0; bottom: 0; height: 100%; width: 100%; background: linear-gradient(180deg, #ff5a67 0%, #e43245 52%, #b91f34 100%); border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), inset 0 -1px 0 rgba(0, 0, 0, 0.22); transition: width 0.12s linear; }
+  .hud-target-hp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 700; color: #fff; letter-spacing: 0.02em; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); font-variant-numeric: tabular-nums; }
+  .hud-toasts { position: absolute; z-index: 3; top: 8px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 5px; align-items: center; }
+  .hud-toast { background: rgba(10, 11, 13, 0.86); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 7px; padding: 6px 11px; font-size: 10.5px; font-weight: 550; color: #F2F4F8; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); animation: hudToastIn 0.18s ease-out both; white-space: nowrap; }
+  .hud-toast.out { animation: hudToastOut 0.22s ease-in both; }
+  @keyframes hudToastIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  @keyframes hudToastOut { to { opacity: 0; transform: translateY(-4px); } }
 </style>
 </head>
 <body>
+  <div class="via-hud" id="viaHud" aria-hidden="true">
+    <div class="hud-edit-grid" id="hudEditGrid" aria-hidden="true"></div>
+    <div class="hud-pill hud-watermark hud-editable" id="hudWatermark">
+      <span class="hud-brand">Via</span>
+      <span class="hud-sep"></span>
+      <span class="hud-muted" id="hudFps">-- FPS</span>
+      <span class="hud-sep"></span>
+      <span id="hudWorld">—</span>
+      <span class="hud-sep"></span>
+      <span class="hud-muted" id="hudServer">—</span>
+    </div>
+    <div class="hud-pill hud-coords hud-editable" id="hudCoords" hidden>
+      <span id="hudXYZ">XYZ 0 0 0</span>
+    </div>
+    <div class="hud-card hud-editable" id="hudKeybinds" hidden>
+      <div class="hud-card-title">Keybinds</div>
+      <div id="hudKeybindsList"></div>
+    </div>
+    <div class="hud-card hud-editable" id="hudPotions" hidden>
+      <div class="hud-card-title">Potions</div>
+      <div id="hudPotionsList"></div>
+    </div>
+    <div class="hud-card hud-editable" id="hudArmor" hidden>
+      <div class="hud-card-title">Armor</div>
+      <div class="hud-armor-grid" id="hudArmorList"></div>
+    </div>
+    <div class="hud-pill hud-totem hud-editable" id="hudTotem" hidden>
+      <img id="hudTotemIcon" alt="">
+      <span class="hud-totem-count" id="hudTotemCount">0</span>
+    </div>
+    <div class="hud-target hud-editable" id="hudTarget" hidden>
+      <div class="hud-target-icon" id="hudTargetIcon"></div>
+      <div class="hud-target-body">
+        <div class="hud-target-head"><span id="hudTargetName">Target</span><span class="hud-muted" id="hudTargetDist"></span></div>
+        <div class="hud-target-bar"><div class="hud-target-fill" id="hudTargetFill"></div><span class="hud-target-hp" id="hudTargetHp"></span></div>
+      </div>
+    </div>
+    <div class="hud-toasts" id="hudToasts"></div>
+  </div>
   <div class="scene" aria-hidden="true"></div>
 
   <div class="prototype-hint">
@@ -2950,6 +3129,9 @@
   const sliderStates = new Map();
   const liquidStates = new Map();
   let open = false;
+  let viaOpenAnimationTimer = 0;
+  let viaCloseTimer = 0;
+  let viaEscapeHeld = false;
   let guiStyle = 'cs';
   let verticalCategory = 0;
   let columnsPages = null;
@@ -5065,32 +5247,63 @@
     suppressNextJellyClick();
   }
 
-  let viaPendingEscapeClose = false;
-
-  function setOpen(value) {
+  function setOpen(value, holdFocus = false) {
     const wasOpen = open;
-    open = value;
-    if (!open) {
-      viaPendingEscapeClose = false;
-      if (panDrag) endGuiPan(null);
-      jellyCandidate = null;
-      finishJelly();
-      resetGlassPhysics();
-      hideFunctionHint();
-      clearBindListen(true);
-      closeSearch(true);
-      closeSubwindow(true);
+    if (value) {
+      clearTimeout(viaCloseTimer);
+      viaEscapeHeld = false;
+      open = true;
+      viaResetBackground();
+      if (window.__viaHudOnOpenChange) window.__viaHudOnOpenChange(true);
+      document.body.classList.remove('via-closing');
+      document.body.classList.add('gui-open');
+      root.classList.add('open');
+      if (!wasOpen) {
+        root.classList.remove('opening-smooth');
+        void root.offsetWidth;
+        root.classList.add('opening-smooth');
+        clearTimeout(viaOpenAnimationTimer);
+        viaOpenAnimationTimer = setTimeout(() => root.classList.remove('opening-smooth'), 340);
+        playUiSound('open');
+        notifyHost({ type: 'open', value: true });
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (open) notifyHost({ type: 'opened' });
+        }));
+      }
+      root.setAttribute('aria-hidden', 'false');
+      return;
     }
-    root.classList.toggle('open', open);
-    root.setAttribute('aria-hidden', String(!open));
-    document.body.classList.toggle('gui-open', open);
-    if (!open && document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
+    if (!wasOpen) {
+      if (!document.body.classList.contains('via-closing')) {
+        root.classList.remove('open', 'opening-smooth');
+        document.body.classList.remove('gui-open');
+        if (window.__viaHudRefresh) window.__viaHudRefresh();
+      }
+      return;
     }
-    if (wasOpen !== open) {
-      playUiSound(open ? 'open' : 'close');
-      notifyHost({ type: 'open', value: open });
-    }
+    open = false;
+    if (!holdFocus) viaEscapeHeld = false;
+    if (panDrag) endGuiPan(null);
+    jellyCandidate = null;
+    finishJelly();
+    resetGlassPhysics();
+    hideFunctionHint();
+    clearBindListen(true);
+    closeSearch(true);
+    closeSubwindow(true);
+    root.setAttribute('aria-hidden', 'true');
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    document.body.classList.add('via-closing');
+    if (window.__viaHudOnOpenChange) window.__viaHudOnOpenChange(false);
+    clearTimeout(viaCloseTimer);
+    viaCloseTimer = setTimeout(() => {
+      if (open) return;
+      root.classList.remove('open', 'opening-smooth');
+      document.body.classList.remove('gui-open', 'via-closing');
+      if (window.__viaHudRefresh) window.__viaHudRefresh();
+    }, 180);
+    playUiSound('close');
+    notifyHost({ type: 'open', value: false, holdFocus: !!holdFocus });
   }
 
   function updateFit() {
@@ -5169,23 +5382,33 @@
       closeSearch();
       return;
     }
+    if (open && event.code === 'ShiftRight') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) {
+        viaEscapeHeld = true;
+        setOpen(false, true);
+      }
+      return;
+    }
     if (open && event.code === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
       if (subwindowLayer.classList.contains('open')) {
         closeSubwindow();
       } else if (!event.repeat) {
-        viaPendingEscapeClose = true;
+        viaEscapeHeld = true;
+        setOpen(false, true);
       }
     }
   }, true);
 
   window.addEventListener('keyup', (event) => {
-    if (event.code !== 'Escape' || !viaPendingEscapeClose) return;
+    if ((event.code !== 'Escape' && event.code !== 'ShiftRight') || !viaEscapeHeld) return;
     event.preventDefault();
     event.stopPropagation();
-    viaPendingEscapeClose = false;
-    if (open) setOpen(false);
+    viaEscapeHeld = false;
+    notifyHost({ type: 'escapeUp' });
   }, true);
 
   root.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -5376,6 +5599,776 @@
   viaStartStateWatcher();
   requestAnimationFrame(animate);
 
+  // ------------------------------------------------------------------ HUD
+  const HUD_LAYOUT_KEY = 'via.hud.layout.v1';
+  const HUD_ASSET_ROOT = new URL('../../horizon/resources/26.3/assets/minecraft/textures/', window.location.href).href;
+  const HUD_TOTEM_FALLBACK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEUAAAD9++747qXq24TRp11B5n/Fh0IAu0agWyOFQA8RGs9sAAAAAXRSTlMAQObYZgAAAF1JREFUeNptzkkOwDAMAsDYEGr+/+FK6RJXKjfPATz+UyvtxsoWIyIT3kAmyAYxyZgN5hE5jwZigvKetAD5ni7QoERZV69dGQmw7PcxklQrrRWPLZTk8QV6dPFTeAJoLQLslSF6LQAAAABJRU5ErkJggg==';
+  const HUD_WORLD_SCREENS = new Set(['playing', 'chat', 'inventory', 'container', 'station', 'creative', 'command-block', 'book', 'sign', 'dead', 'gamemode-switcher']);
+  const HUD_DIM_SCREENS = new Set(['inventory', 'container', 'station', 'creative', 'command-block', 'book', 'sign', 'dead', 'gamemode-switcher']);
+  const HUD_RIGHT_STACK = ['hudKeybinds', 'hudPotions', 'hudArmor'];
+  const HUD_ARMOR_MAX = {
+    leather: { head: 55, chest: 80, legs: 75, feet: 65 },
+    chain: { head: 165, chest: 240, legs: 225, feet: 195 },
+    iron: { head: 165, chest: 240, legs: 225, feet: 195 },
+    golden: { head: 77, chest: 112, legs: 105, feet: 91 },
+    diamond: { head: 363, chest: 528, legs: 495, feet: 429 },
+    netherite: { head: 407, chest: 592, legs: 555, feet: 481 }
+  };
+  const HUD_MOB_MAX_HEALTH = {
+    zombie: 20, husk: 20, drowned: 20, zombie_villager: 20, skeleton: 20, stray: 20, bogged: 20, wither_skeleton: 20,
+    creeper: 20, spider: 16, cave_spider: 12, enderman: 40, endermite: 8, silverfish: 8, witch: 26,
+    slime: 16, magma_cube: 16, blaze: 20, ghast: 10, guardian: 30, elder_guardian: 80, shulker: 30,
+    pig: 10, cow: 10, mooshroom: 10, sheep: 8, chicken: 4, rabbit: 3, horse: 30, donkey: 30, mule: 30,
+    wolf: 8, cat: 10, ocelot: 10, fox: 10, bee: 10, parrot: 6, villager: 20, wandering_trader: 20,
+    iron_golem: 100, snow_golem: 4, piglin: 16, piglin_brute: 50, zombified_piglin: 20, hoglin: 40, zoglin: 40,
+    warden: 500, wither: 300, ender_dragon: 200, allay: 20, axolotl: 14, goat: 10, camel: 32, armadillo: 12,
+    salmon: 3, cod: 3, tropical_fish: 3, pufferfish: 3, squid: 10, glow_squid: 10, dolphin: 10, turtle: 30
+  };
+  const hudState = {
+    connected: false, state: null, status: null, inventory: null,
+    effects: null, entities: null, messages: null,
+    gameActive: false, active: false, screen: '', lastConnected: null,
+    raf: 0, lastRender: 0, hoverRequested: false
+  };
+  let hudLayout = {};
+  try {
+    const stored = localStorage.getItem(HUD_LAYOUT_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) hudLayout = parsed;
+    }
+  } catch (error) {}
+  let hudDrag = null;
+  let hudLayoutSaveTimer = 0;
+
+  function hudById(id) { return document.getElementById(id); }
+
+  function hudTextureUrl(rel) { return HUD_ASSET_ROOT + rel; }
+  function hudItemIconUrl(id) {
+    const name = hudShortId(id);
+    return name ? hudTextureUrl('item/' + encodeURIComponent(name) + '.png') : '';
+  }
+  function hudEffectIconUrl(id) {
+    const name = hudShortId(id);
+    return name ? hudTextureUrl('mob_effect/' + encodeURIComponent(name) + '.png') : '';
+  }
+
+  function hudToast(text) {
+    const box = hudById('hudToasts');
+    if (!box || !text) return;
+    const el = document.createElement('div');
+    el.className = 'hud-toast';
+    el.textContent = text;
+    box.appendChild(el);
+    while (box.children.length > 4) box.removeChild(box.firstChild);
+    setTimeout(() => el.classList.add('out'), 1800);
+    setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 2080);
+  }
+
+  function hudItemId(entry) {
+    if (!entry) return null;
+    let it = entry.item !== undefined ? entry.item : entry;
+    if (!it) return null;
+    if (typeof it === 'string') return it;
+    if (typeof it.id === 'string') return it.id;
+    if (typeof it.item === 'string') return it.item;
+    if (typeof it.name === 'string') return it.name;
+    if (it.item && typeof it.item === 'object') return hudItemId(it.item);
+    return null;
+  }
+
+  function hudShortId(id) {
+    if (!id) return '';
+    return String(id).replace(/^minecraft:/, '');
+  }
+
+  function hudPretty(id) {
+    return hudShortId(id).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  function hudNum(v) {
+    return typeof v === 'number' && Number.isFinite(v) ? v : null;
+  }
+
+  function hudFindDeep(obj, keys, depth = 0) {
+    if (!obj || typeof obj !== 'object' || depth > 4) return null;
+    for (const k of Object.keys(obj)) {
+      const lk = k.toLowerCase();
+      if (keys.some((want) => lk === want || lk.endsWith(':' + want) || lk.endsWith('_' + want))) {
+        const val = obj[k];
+        if (typeof val === 'number' && Number.isFinite(val)) return val;
+      }
+    }
+    for (const k of Object.keys(obj)) {
+      const val = obj[k];
+      if (val && typeof val === 'object') {
+        const found = hudFindDeep(val, keys, depth + 1);
+        if (found !== null) return found;
+      }
+    }
+    return null;
+  }
+
+  function hudParseComponents(entry) {
+    if (!entry) return null;
+    if (typeof entry.components === 'string') {
+      try {
+        const parsed = JSON.parse(entry.components);
+        return parsed && typeof parsed === 'object' ? parsed : null;
+      } catch (error) { return null; }
+    }
+    if (entry.components && typeof entry.components === 'object') return entry.components;
+    return null;
+  }
+
+  function hudArmorMax(id, entry) {
+    const comp = hudParseComponents(entry);
+    if (comp) {
+      for (const key of Object.keys(comp)) {
+        const name = String(key).replace(/^minecraft:/, '');
+        if (name === 'max_damage' || name === 'max_durability') {
+          const n = Number(comp[key]);
+          if (Number.isFinite(n) && n > 0) return n;
+        }
+      }
+    }
+    const short = hudShortId(id).toLowerCase();
+    if (short === 'turtle_helmet') return 275;
+    if (short === 'elytra') return 432;
+    if (short === 'wolf_armor') return 64;
+    const match = short.match(/^(leather|chainmail|chain|iron|golden|gold|diamond|netherite)_(helmet|chestplate|leggings|boots)$/);
+    if (!match) return null;
+    const material = match[1] === 'chainmail' ? 'chain' : (match[1] === 'gold' ? 'golden' : match[1]);
+    const part = match[2] === 'helmet' ? 'head' : (match[2] === 'chestplate' ? 'chest' : (match[2] === 'leggings' ? 'legs' : 'feet'));
+    const table = HUD_ARMOR_MAX[material];
+    return table ? table[part] || null : null;
+  }
+
+  function hudDurabilityInfo(entry) {
+    if (!entry) return null;
+    const id = hudItemId(entry);
+    const max = hudArmorMax(id, entry);
+    if (!max) return null;
+    let damage = hudNum(entry.damage);
+    if (damage === null) {
+      const comp = hudParseComponents(entry);
+      if (comp) {
+        const raw = comp['minecraft:damage'] ?? comp.damage;
+        const n = Number(raw);
+        if (Number.isFinite(n)) damage = n;
+      }
+    }
+    if (damage === null) damage = 0;
+    const remaining = Math.max(0, Math.round(max - damage));
+    return {
+      ratio: Math.max(0, Math.min(1, remaining / max)),
+      remaining,
+      max,
+      damage: Math.max(0, Math.round(damage))
+    };
+  }
+
+  function hudCountItem(id) {
+    const inv = hudState.inventory;
+    if (!inv) return 0;
+    const counts = inv.counts;
+    if (counts && typeof counts === 'object' && !Array.isArray(counts)) {
+      for (const [key, value] of Object.entries(counts)) {
+        if (hudShortId(key) === hudShortId(id) && typeof value === 'number') return Math.max(0, value);
+      }
+    }
+    let count = 0;
+    const stacks = [].concat(inv.hotbar || [], inv.main || [], inv.armor || [], [inv.offhand].filter(Boolean));
+    for (const entry of stacks) {
+      if (hudItemId(entry) === id) {
+        const c = hudFindDeep(entry, ['count']);
+        count += c && c > 0 ? c : 1;
+      }
+    }
+    return count;
+  }
+
+  function hudEffectId(e) {
+    if (!e) return null;
+    if (typeof e === 'string') return e;
+    const raw = e.effect || e.id || e.name || e.type || '';
+    return typeof raw === 'string' ? raw : (raw.id || raw.name || String(raw));
+  }
+
+  function hudEffectAmp(e) {
+    const amp = e ? (e.amplifier ?? e.amp ?? e.level ?? 0) : 0;
+    const n = Number(amp);
+    return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+  }
+
+  function hudEffectSeconds(e) {
+    if (!e) return 0;
+    const secs = e.duration_seconds ?? e.seconds;
+    if (secs !== undefined && secs !== null && Number.isFinite(Number(secs))) return Math.max(0, Math.floor(Number(secs)));
+    const ticks = e.duration_ticks ?? e.ticks ?? e.duration ?? e.remaining_ticks ?? null;
+    if (ticks !== null && Number.isFinite(Number(ticks))) return Math.max(0, Math.floor(Number(ticks) / 20));
+    return 0;
+  }
+
+  function hudFormatTime(sec) {
+    const s = Math.max(0, Math.round(sec));
+    const m = Math.floor(s / 60);
+    return m + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function hudRenderKeybinds() {
+    const card = hudById('hudKeybinds');
+    const list = hudById('hudKeybindsList');
+    if (!card || !list) return;
+    const rows = [];
+    root.querySelectorAll('.column .module').forEach((module) => {
+      if (!module.classList.contains('on')) return;
+      const badge = module.querySelector('.bind-badge');
+      const key = badge ? badge.textContent.trim() : '';
+      if (!key) return;
+      rows.push([module.dataset.name || '', key]);
+    });
+    if (!rows.length) {
+      card.setAttribute('hidden', '');
+      card.dataset.sig = '';
+      return;
+    }
+    const visibleRows = rows.slice(0, 8);
+    const sig = visibleRows.map((r) => r[0] + '\u0000' + r[1]).join('\u0001');
+    card.removeAttribute('hidden');
+    if (card.dataset.sig === sig) return;
+    card.dataset.sig = sig;
+    list.innerHTML = '';
+    for (const [name, key] of visibleRows) {
+      const row = document.createElement('div');
+      row.className = 'hud-row';
+      const n = document.createElement('span');
+      n.className = 'hud-row-name';
+      n.textContent = name;
+      const k = document.createElement('span');
+      k.className = 'hud-row-key';
+      k.textContent = key;
+      row.append(n, k);
+      list.appendChild(row);
+    }
+  }
+
+  function hudRenderPotions() {
+    const card = hudById('hudPotions');
+    const list = hudById('hudPotionsList');
+    if (!card || !list) return;
+    const eff = hudState.effects && hudState.effects.effects ? hudState.effects.effects : hudState.effects;
+    let active = eff && Array.isArray(eff.active) ? eff.active : [];
+    if (!active.length && hudState.state && hudState.state.player && Array.isArray(hudState.state.player.effects)) {
+      active = hudState.state.player.effects;
+    }
+    if (!active.length) {
+      card.setAttribute('hidden', '');
+      card.dataset.sig = '';
+      return;
+    }
+    const visible = active.slice(0, 8);
+    const sig = visible.map((e) => hudShortId(hudEffectId(e)) + '#' + hudEffectAmp(e)).join('|');
+    card.removeAttribute('hidden');
+    if (card.dataset.sig !== sig) {
+      card.dataset.sig = sig;
+      list.innerHTML = '';
+      for (const e of visible) {
+        const id = hudEffectId(e);
+        const amp = hudEffectAmp(e);
+        const row = document.createElement('div');
+        row.className = 'hud-row';
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'hud-potion-ic';
+        const img = document.createElement('img');
+        img.className = 'hud-potion-icon';
+        img.alt = '';
+        const dot = document.createElement('span');
+        dot.className = 'hud-potion-dot';
+        dot.style.display = 'none';
+        let failed = false;
+        img.addEventListener('error', () => {
+          if (failed) return;
+          failed = true;
+          img.style.display = 'none';
+          dot.style.display = 'block';
+        });
+        const url = hudEffectIconUrl(id);
+        if (url) img.src = url;
+        else { img.style.display = 'none'; dot.style.display = 'block'; }
+        iconWrap.append(img, dot);
+        const name = document.createElement('span');
+        name.className = 'hud-row-name';
+        name.textContent = hudPretty(id) + (amp > 0 ? ' ' + (amp + 1) : '');
+        const time = document.createElement('span');
+        time.className = 'hud-row-time';
+        row._time = time;
+        row.append(iconWrap, name, time);
+        list.appendChild(row);
+      }
+    }
+    const rows = list.children;
+    for (let i = 0; i < rows.length && i < visible.length; i++) {
+      const sec = hudEffectSeconds(visible[i]);
+      if (rows[i]._time) rows[i]._time.textContent = sec > 0 ? hudFormatTime(sec) : '∞';
+    }
+  }
+
+  function hudRenderArmor() {
+    const card = hudById('hudArmor');
+    const list = hudById('hudArmorList');
+    if (!card || !list) return;
+    const armor = hudState.inventory && Array.isArray(hudState.inventory.armor) ? hudState.inventory.armor : [];
+    const parts = armor.filter((a) => hudItemId(a));
+    if (!parts.length) {
+      card.setAttribute('hidden', '');
+      card.dataset.sig = '';
+      return;
+    }
+    const sig = parts.map((p) => hudShortId(hudItemId(p))).join('|');
+    card.removeAttribute('hidden');
+    if (card.dataset.sig !== sig) {
+      card.dataset.sig = sig;
+      list.innerHTML = '';
+      for (const part of parts) {
+        const id = hudItemId(part);
+        const slot = document.createElement('div');
+        slot.className = 'hud-armor-slot';
+        const icon = document.createElement('div');
+        icon.className = 'hud-armor-icon';
+        const img = document.createElement('img');
+        img.alt = '';
+        let failed = false;
+        const fb = document.createElement('span');
+        fb.className = 'hud-armor-fallback';
+        fb.textContent = hudShortId(id).replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase() || '?';
+        img.addEventListener('error', () => {
+          if (failed) return;
+          failed = true;
+          img.style.display = 'none';
+          fb.style.display = 'flex';
+        });
+        const url = hudItemIconUrl(id);
+        if (url) img.src = url;
+        else { img.style.display = 'none'; fb.style.display = 'flex'; }
+        icon.append(img, fb);
+        slot.appendChild(icon);
+        const bar = document.createElement('div');
+        bar.className = 'hud-armor-bar';
+        const fill = document.createElement('span');
+        fill.className = 'hud-armor-fill';
+        bar.appendChild(fill);
+        const value = document.createElement('span');
+        value.className = 'hud-armor-value';
+        slot.append(bar, value);
+        slot._bar = bar;
+        slot._fill = fill;
+        slot._value = value;
+        list.appendChild(slot);
+      }
+    }
+    const slots = list.children;
+    for (let i = 0; i < slots.length && i < parts.length; i++) {
+      const slot = slots[i];
+      const info = hudDurabilityInfo(parts[i]);
+      if (!info) {
+        if (slot._bar) slot._bar.style.display = 'none';
+        if (slot._value) slot._value.textContent = '';
+        slot.removeAttribute('title');
+        continue;
+      }
+      const color = info.ratio < 0.25 ? '#ff6b6b' : (info.ratio < 0.5 ? '#ffd166' : '#7FE08C');
+      if (slot._bar) slot._bar.style.display = '';
+      if (slot._fill) {
+        slot._fill.style.width = Math.round(info.ratio * 100) + '%';
+        slot._fill.style.background = color;
+      }
+      if (slot._value) {
+        slot._value.textContent = String(info.remaining);
+        slot._value.style.color = info.ratio < 0.25 ? '#ff8b8b' : (info.ratio < 0.5 ? '#ffd98a' : 'rgba(242, 244, 248, 0.66)');
+      }
+      slot.setAttribute('title', hudPretty(hudItemId(parts[i])) + ': ' + info.remaining + ' / ' + info.max);
+    }
+  }
+
+  function hudEnsureTotemIcon() {
+    const icon = hudById('hudTotemIcon');
+    if (!icon || icon.dataset.bound) return;
+    icon.dataset.bound = '1';
+    let stage = 0;
+    icon.addEventListener('error', () => {
+      if (stage === 0) {
+        stage = 1;
+        icon.src = HUD_TOTEM_FALLBACK;
+        icon.style.display = '';
+      } else {
+        icon.style.display = 'none';
+      }
+    });
+    const url = hudItemIconUrl('minecraft:totem_of_undying');
+    if (url) icon.src = url;
+    else icon.src = HUD_TOTEM_FALLBACK;
+  }
+
+  function hudRenderTotem() {
+    const box = hudById('hudTotem');
+    const countEl = hudById('hudTotemCount');
+    if (!box || !countEl) return;
+    const count = hudCountItem('minecraft:totem_of_undying');
+    if (count <= 0) {
+      box.setAttribute('hidden', '');
+      return;
+    }
+    box.removeAttribute('hidden');
+    countEl.textContent = String(count);
+    hudEnsureTotemIcon();
+  }
+
+  function hudMaxHealthFor(type, ent) {
+    const direct = Number(ent && (ent.max_health ?? ent.maxHealth ?? ent.max_hp));
+    if (Number.isFinite(direct) && direct > 0) return direct;
+    const short = hudShortId(type).toLowerCase();
+    return HUD_MOB_MAX_HEALTH[short] || 20;
+  }
+
+  function hudTargetInitials(type) {
+    const words = hudShortId(type).replace(/[^a-z0-9]+/gi, ' ').trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return '?';
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+
+  function hudRenderTargetIcon(ent, type) {
+    const box = hudById('hudTargetIcon');
+    if (!box) return;
+    const short = hudShortId(type).toLowerCase();
+    const key = short || 'entity';
+    if (box.dataset.key === key) return;
+    box.dataset.key = key;
+    box.innerHTML = '';
+    if (short === 'player') {
+      const face = document.createElement('div');
+      face.className = 'hud-target-face';
+      const skinUrl = hudTextureUrl('entity/player/wide/steve.png');
+      face.style.backgroundImage = 'url("' + skinUrl.replace(/"/g, '%22') + '")';
+      box.appendChild(face);
+      return;
+    }
+    const img = document.createElement('img');
+    img.alt = '';
+    const fb = document.createElement('span');
+    fb.className = 'hud-target-fallback';
+    fb.textContent = hudTargetInitials(type);
+    fb.style.display = 'none';
+    let failed = false;
+    img.addEventListener('error', () => {
+      if (failed) return;
+      failed = true;
+      img.style.display = 'none';
+      fb.style.display = 'flex';
+    });
+    if (short) img.src = hudTextureUrl('item/' + encodeURIComponent(short) + '_spawn_egg.png');
+    if (!img.getAttribute('src')) {
+      img.style.display = 'none';
+      fb.style.display = 'flex';
+    }
+    box.append(img, fb);
+  }
+
+  function hudRenderTarget() {
+    const box = hudById('hudTarget');
+    if (!box) return;
+    const la = hudState.state && hudState.state.looking_at;
+    if (!la || la.kind !== 'entity' || !la.entity) { box.setAttribute('hidden', ''); return; }
+    const entRef = la.entity;
+    const id = typeof entRef === 'object' ? (entRef.id ?? entRef.entity_id) : entRef;
+    let ent = null;
+    const list = hudState.entities && Array.isArray(hudState.entities.entities) ? hudState.entities.entities : [];
+    if (id !== undefined && id !== null) ent = list.find((e) => e.id === id) || null;
+    if (!ent && typeof entRef === 'object') ent = entRef;
+    if (!ent) { box.setAttribute('hidden', ''); return; }
+    box.removeAttribute('hidden');
+    const rawType = ent.type || ent.kind || 'Entity';
+    const type = hudPretty(rawType);
+    const health = Math.max(0, Number(ent.health ?? 0) || 0);
+    const maxHealth = hudMaxHealthFor(rawType, ent) || 20;
+    const dist = Number(ent.distance);
+    hudById('hudTargetName').textContent = type;
+    hudById('hudTargetDist').textContent = Number.isFinite(dist) ? dist.toFixed(1) + ' м' : '';
+    const pct = Math.max(0, Math.min(100, (health / maxHealth) * 100));
+    hudById('hudTargetFill').style.width = pct.toFixed(1) + '%';
+    hudById('hudTargetHp').textContent = health.toFixed(1) + ' / ' + maxHealth.toFixed(0) + ' HP';
+    hudRenderTargetIcon(ent, rawType);
+  }
+
+  // ------------------------------------------------------------------ HUD layout + chat dragging
+  function hudVisible(el) {
+    return !!(el && !el.hasAttribute('hidden') && el.offsetWidth > 0 && el.offsetHeight > 0);
+  }
+
+  function hudLayoutEntry(id) {
+    const p = hudLayout[id];
+    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) return p;
+    return null;
+  }
+
+  function hudSaveLayout() {
+    clearTimeout(hudLayoutSaveTimer);
+    hudLayoutSaveTimer = 0;
+    try { localStorage.setItem(HUD_LAYOUT_KEY, JSON.stringify(hudLayout)); } catch (error) {}
+  }
+
+  function hudScheduleSaveLayout() {
+    if (hudLayoutSaveTimer) return;
+    hudLayoutSaveTimer = setTimeout(hudSaveLayout, 250);
+  }
+
+  function hudLayoutNow() {
+    if (!hudState.active) return;
+    const W = window.innerWidth || document.documentElement.clientWidth || 0;
+    const H = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (!W || !H) return;
+    const place = (el, x, y) => {
+      if (!el) return;
+      const bw = el.offsetWidth || 0;
+      const bh = el.offsetHeight || 0;
+      const px = Math.max(0, Math.min(Math.max(0, W - bw), Math.round(x)));
+      const py = Math.max(0, Math.min(Math.max(0, H - bh), Math.round(y)));
+      el.style.transform = 'none';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      el.style.left = px + 'px';
+      el.style.top = py + 'px';
+    };
+    const placeOr = (id, defX, defY) => {
+      const el = hudById(id);
+      if (!hudVisible(el)) return;
+      const saved = hudLayoutEntry(id);
+      if (saved) place(el, saved.x, saved.y);
+      else place(el, defX(el), defY(el));
+    };
+
+    placeOr('hudWatermark', () => 8, () => 8);
+    placeOr('hudCoords', () => 8, () => 40);
+
+    let stackTop = 8;
+    for (const id of HUD_RIGHT_STACK) {
+      const el = hudById(id);
+      if (!hudVisible(el)) continue;
+      const saved = hudLayoutEntry(id);
+      if (saved) {
+        place(el, saved.x, saved.y);
+      } else {
+        place(el, W - (el.offsetWidth || 0) - 8, stackTop);
+        stackTop += (el.offsetHeight || 0) + 6;
+      }
+    }
+
+    placeOr('hudTotem', () => 8, (el) => H - (el.offsetHeight || 0) - 8);
+    placeOr('hudTarget', (el) => (W - (el.offsetWidth || 0)) / 2, (el) => H - (el.offsetHeight || 0) - 78);
+  }
+
+  function hudCanEdit() {
+    return !!(hudState.active && hudState.screen === 'chat' && !open && !document.body.classList.contains('via-closing'));
+  }
+
+  function hudSendHover(value) {
+    const next = !!value;
+    if (hudState.hoverRequested === next) return;
+    hudState.hoverRequested = next;
+    notifyHost({ type: 'hudHover', value: next });
+  }
+
+  function hudEditableFromPoint(x, y) {
+    if (!hudCanEdit() || hudDrag) return null;
+    const hit = document.elementFromPoint(x, y);
+    const host = hit && hit.closest ? hit.closest('.hud-editable') : null;
+    if (!host || !hudVisible(host)) return null;
+    return host;
+  }
+
+  function hudStartDrag(event) {
+    if (!hudCanEdit() || hudDrag) return;
+    if (event.button !== 0) return;
+    const target = event.target && event.target.closest ? event.target.closest('.hud-editable') : null;
+    if (!target || !hudVisible(target)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const rect = target.getBoundingClientRect();
+    hudDrag = {
+      el: target,
+      id: target.id,
+      pointerId: event.pointerId,
+      offX: event.clientX - rect.left,
+      offY: event.clientY - rect.top,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false
+    };
+    try { target.setPointerCapture(event.pointerId); } catch (error) {}
+    document.body.classList.add('hud-dragging');
+    target.classList.add('hud-dragging-el');
+    hudSendHover(true);
+  }
+
+  function hudMoveDrag(event) {
+    if (!hudDrag || event.pointerId !== hudDrag.pointerId) return;
+    event.preventDefault();
+    if (!hudCanEdit()) { hudEndDrag(event); return; }
+    const el = hudDrag.el;
+    const W = window.innerWidth || document.documentElement.clientWidth || 0;
+    const H = window.innerHeight || document.documentElement.clientHeight || 0;
+    const bw = el.offsetWidth || 0;
+    const bh = el.offsetHeight || 0;
+    const x = Math.max(0, Math.min(Math.max(0, W - bw), Math.round(event.clientX - hudDrag.offX)));
+    const y = Math.max(0, Math.min(Math.max(0, H - bh), Math.round(event.clientY - hudDrag.offY)));
+    if (!hudDrag.moved && (Math.abs(event.clientX - hudDrag.startX) > 2 || Math.abs(event.clientY - hudDrag.startY) > 2)) {
+      hudDrag.moved = true;
+    }
+    hudLayout[hudDrag.id] = { x: x, y: y };
+    el.style.transform = 'none';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+    el.style.left = x + 'px';
+    el.style.top = y + 'px';
+    if (hudDrag.moved) hudScheduleSaveLayout();
+  }
+
+  function hudEndDrag(event) {
+    if (!hudDrag) return;
+    if (event && event.pointerId !== undefined && event.pointerId !== hudDrag.pointerId) return;
+    const info = hudDrag;
+    hudDrag = null;
+    try { info.el.releasePointerCapture(info.pointerId); } catch (error) {}
+    info.el.classList.remove('hud-dragging-el');
+    document.body.classList.remove('hud-dragging');
+    if (info.moved) hudSaveLayout();
+    if (hudCanEdit() && event && Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+      hudSendHover(!!hudEditableFromPoint(event.clientX, event.clientY));
+    } else if (!hudCanEdit()) {
+      hudSendHover(false);
+    }
+  }
+
+  window.addEventListener('mousemove', (event) => {
+    if (hudDrag) return;
+    if (!hudCanEdit()) { hudSendHover(false); return; }
+    hudSendHover(!!hudEditableFromPoint(event.clientX, event.clientY));
+  }, { passive: true, capture: true });
+  window.addEventListener('pointerdown', hudStartDrag, true);
+  window.addEventListener('pointermove', hudMoveDrag, true);
+  window.addEventListener('pointerup', hudEndDrag, true);
+  window.addEventListener('pointercancel', hudEndDrag, true);
+  window.addEventListener('blur', () => { if (hudDrag) hudEndDrag(null); });
+  document.addEventListener('mouseleave', (event) => {
+    if (hudDrag) return;
+    const x = event.clientX;
+    const y = event.clientY;
+    if (Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x < window.innerWidth && y < window.innerHeight) {
+      hudSendHover(!!hudEditableFromPoint(x, y));
+      return;
+    }
+    hudSendHover(false);
+  });
+  window.addEventListener('resize', () => hudSchedule());
+
+  function hudRender() {
+    hudState.raf = 0;
+    const state = hudState.state;
+    const status = hudState.status;
+    const screen = state && typeof state.screen === 'string' ? state.screen : '';
+    const inWorld = HUD_WORLD_SCREENS.has(screen);
+    const active = !!(hudState.gameActive && hudState.connected && inWorld);
+    const chat = !!(active && screen === 'chat' && !open && !document.body.classList.contains('via-closing'));
+    const dim = !!(active && HUD_DIM_SCREENS.has(screen));
+    hudState.active = active;
+    hudState.screen = screen;
+    document.body.classList.toggle('hud-active', active);
+    document.body.classList.toggle('hud-dim', dim);
+    document.body.classList.toggle('hud-chat', chat);
+    if (!chat) {
+      if (hudDrag) hudEndDrag(null);
+      hudSendHover(false);
+    }
+    if (!active) return;
+
+    const fps = status ? hudNum(status.fps) : null;
+    const fpsEl = hudById('hudFps');
+    if (fpsEl) fpsEl.textContent = (fps !== null ? Math.round(fps) : '--') + ' FPS';
+    const worldEl = hudById('hudWorld');
+    if (worldEl) worldEl.textContent = (state && state.world) ? state.world : '—';
+    const serverEl = hudById('hudServer');
+    if (serverEl) {
+      const srv = status && status.server ? status.server : null;
+      const addr = srv && srv.address ? String(srv.address) : '';
+      serverEl.textContent = (!addr || addr === 'local') ? 'Одиночный мир' : addr;
+    }
+
+    const coords = hudById('hudCoords');
+    const p = state && state.player;
+    const pos = p && Array.isArray(p.position) ? p.position : null;
+    if (coords && pos) {
+      coords.removeAttribute('hidden');
+      hudById('hudXYZ').textContent = 'XYZ ' + Math.floor(pos[0]) + ' ' + Math.floor(pos[1]) + ' ' + Math.floor(pos[2]);
+    } else if (coords) {
+      coords.setAttribute('hidden', '');
+    }
+
+    hudRenderKeybinds();
+    hudRenderPotions();
+    hudRenderArmor();
+    hudRenderTotem();
+    hudRenderTarget();
+    hudLayoutNow();
+  }
+
+  function hudSchedule() {
+    if (hudState.raf) return;
+    const now = performance.now();
+    if (now - hudState.lastRender < 45) {
+      hudState.raf = requestAnimationFrame(() => { hudState.lastRender = performance.now(); hudRender(); });
+      return;
+    }
+    hudState.lastRender = now;
+    hudState.raf = requestAnimationFrame(hudRender);
+  }
+
+  window.__viaHudApply = function (payload) {
+    if (!payload || typeof payload !== 'object') return;
+    hudState.connected = !!payload.connected;
+    for (const key of ['state', 'status', 'inventory', 'effects', 'entities', 'messages']) {
+      if (Object.prototype.hasOwnProperty.call(payload, key)) hudState[key] = payload[key] || null;
+    }
+    if (hudState.lastConnected === null) hudState.lastConnected = hudState.connected;
+    else if (hudState.connected !== hudState.lastConnected) {
+      hudState.lastConnected = hudState.connected;
+      hudToast(hudState.connected ? 'Via HUD подключён' : 'Via HUD: нет связи с игрой');
+    }
+    hudSchedule();
+  };
+
+  window.__viaHudGameState = function (gs) {
+    hudState.gameActive = !!(gs && gs.active);
+    if (!hudState.gameActive) {
+      hudState.active = false;
+      document.body.classList.remove('hud-active', 'hud-dim', 'hud-chat');
+      if (hudDrag) hudEndDrag(null);
+      hudSendHover(false);
+    }
+    hudSchedule();
+  };
+
+  window.__viaHudOnOpenChange = function (isOpen) {
+    if (isOpen) {
+      if (hudDrag) hudEndDrag(null);
+      hudSendHover(false);
+      document.body.classList.remove('hud-chat');
+    } else {
+      hudSchedule();
+    }
+  };
+
+  window.__viaHudRefresh = function () { hudSchedule(); };
   const startupHost = viaHostBridge();
   if (startupHost) {
     startupHost.addEventListener('message', (event) => {
@@ -5383,29 +6376,150 @@
       if (!message || typeof message !== 'object') return;
       if (message.type === 'setOpen') setOpen(!!message.value);
       else if (message.type === 'toggle') setOpen(!open);
+      else if (message.type === 'background' && message.payload) window.__viaSetBackground(message.payload);
+      else if (message.type === 'hudData') window.__viaHudApply(message.payload);
+      else if (message.type === 'gameState') window.__viaHudGameState(message.payload);
     });
   }
 
   if (window.location.hash === '#open') {
     setOpen(true);
   }
-  window.__viaSetBackground = function(payload) {
-    let bg = document.getElementById('via-bg');
-    if (!payload || !payload.dataUrl) {
-      if (bg) bg.remove();
+  let viaBgBox = null;
+  let viaBgCanvas = null;
+  let viaBgCtx = null;
+  let viaBgShown = false;
+  let viaBgLatest = null;
+  let viaBgDecoding = false;
+  let viaBgQueue = [];
+  let viaBgRaf = 0;
+  let viaBgLastDraw = 0;
+  let viaBgNextDue = 0;
+  let viaBgGen = 0;
+
+  function viaEnsureBackground() {
+    if (viaBgCanvas) return viaBgCanvas;
+    viaBgBox = document.createElement('div');
+    viaBgBox.id = 'via-bg';
+    viaBgBox.setAttribute('aria-hidden', 'true');
+    viaBgCanvas = document.createElement('canvas');
+    viaBgCanvas.className = 'via-bg-canvas';
+    viaBgCtx = viaBgCanvas.getContext('2d');
+    viaBgBox.appendChild(viaBgCanvas);
+    document.body.insertBefore(viaBgBox, document.body.firstChild);
+    return viaBgCanvas;
+  }
+
+  function viaResetBackground() {
+    viaBgGen++;
+    viaBgLatest = null;
+    viaBgQueue = [];
+    if (viaBgRaf) {
+      cancelAnimationFrame(viaBgRaf);
+      viaBgRaf = 0;
+    }
+    if (!viaBgBox) {
+      viaBgShown = false;
+      viaBgLastDraw = 0;
       return;
     }
-    if (!bg) {
-      bg = document.createElement('div');
-      bg.id = 'via-bg';
-      bg.setAttribute('aria-hidden', 'true');
-      document.body.insertBefore(bg, document.body.firstChild);
+    viaBgBox.classList.add('nofade');
+    viaBgBox.classList.remove('visible', 'on');
+    if (viaBgCtx && viaBgCanvas) viaBgCtx.clearRect(0, 0, viaBgCanvas.width, viaBgCanvas.height);
+    viaBgShown = false;
+    viaBgLastDraw = 0;
+    viaBgNextDue = 0;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (viaBgBox && !viaBgShown) viaBgBox.classList.remove('nofade');
+    }));
+  }
+
+  function viaBgDraw(item) {
+    const canvas = viaEnsureBackground();
+    const img = item.img;
+    const width = img.naturalWidth || 360;
+    const height = img.naturalHeight || 215;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      viaBgCtx = canvas.getContext('2d');
     }
-    bg.classList.remove('ready');
-    bg.style.backgroundImage = 'url("' + payload.dataUrl + '")';
-    bg.style.backgroundSize = payload.screenW + 'px ' + payload.screenH + 'px';
-    bg.style.backgroundPosition = (-payload.offsetX) + 'px ' + (-payload.offsetY) + 'px';
-    requestAnimationFrame(() => requestAnimationFrame(() => bg.classList.add('ready')));
+    if (!viaBgCtx) return;
+    viaBgCtx.drawImage(img, 0, 0, width, height);
+    if (!viaBgShown) {
+      viaBgShown = true;
+      viaBgBox.classList.remove('nofade');
+      viaBgBox.classList.add('on');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (viaBgBox && viaBgShown) viaBgBox.classList.add('visible');
+      }));
+    }
+  }
+
+  function viaBgStep(ts) {
+    viaBgRaf = 0;
+    if (!open) return;
+    if (viaBgQueue.length) {
+      if (!viaBgShown) {
+        viaBgDraw(viaBgQueue.shift());
+        viaBgLastDraw = ts;
+        viaBgNextDue = ts + 33.33;
+      } else if (ts >= viaBgNextDue - 5) {
+        if (viaBgQueue.length >= 2 || ts - viaBgLastDraw >= 120) {
+          viaBgDraw(viaBgQueue.shift());
+          viaBgLastDraw = ts;
+          viaBgNextDue += 33.33;
+          if (viaBgNextDue < ts - 10) viaBgNextDue = ts + 33.33;
+        }
+      }
+    }
+    viaBgRaf = requestAnimationFrame(viaBgStep);
+  }
+
+  function viaBgSchedule() {
+    if (viaBgRaf) return;
+    viaBgRaf = requestAnimationFrame(viaBgStep);
+  }
+
+  async function viaBgPump() {
+    if (viaBgDecoding) return;
+    viaBgDecoding = true;
+    try {
+      while (viaBgLatest) {
+        const payload = viaBgLatest;
+        viaBgLatest = null;
+        const gen = viaBgGen;
+        try {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = payload.dataUrl;
+          if (typeof img.decode === 'function') {
+            await img.decode();
+          } else {
+            await new Promise((resolve, reject) => {
+              img.onload = resolve;
+              img.onerror = reject;
+            });
+          }
+          if (gen !== viaBgGen || !open) continue;
+          viaBgQueue.push(img);
+          while (viaBgQueue.length > 3) viaBgQueue.shift();
+          viaBgSchedule();
+        } catch (error) {}
+      }
+    } finally {
+      viaBgDecoding = false;
+    }
+  }
+
+  window.__viaSetBackground = function(payload) {
+    if (!open) return;
+    if (!payload || !payload.dataUrl) {
+      viaResetBackground();
+      return;
+    }
+    viaBgLatest = payload;
+    viaBgPump();
   };
   notifyHost({ type: 'ready' });
 })();
