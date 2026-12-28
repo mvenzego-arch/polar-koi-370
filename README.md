@@ -37,6 +37,7 @@ python -m unittest discover -s tests -v
 - В главном меню убрана кнопка `Minecraft Realms`.
 - В «Настройках» убраны `Online...`, `Skin Customization...`, `Horizon Settings...`, `Mods...`, `Credits & Attribution...`; `Music & Sounds...` открывается; слот `Accessibility Settings...` переименован в `Resourse packs` и открывает выбор наборов ресурсов (ключ `via.resource_packs` добавлен в `en_us.json` и `ru_ru.json`).
 - Главный экран заменён нативным меню ViA DLC: фон на wgpu-шейдере, появление логотипа с пером, пять кнопок (`Singleplayer`, `Multiplayer`, `Alt Manager`, `Options`, `Quit`) с магнитным наведением, переключатель фона «ФОН» на три варианта. Появление пропускается кликом, `Space` или `Esc`.
+- Фон меню и стеклянные панели рисуются в два прохода wgpu: шейдер фона компилируется FXC на DirectX 12 за доли секунды, поэтому запуск на DX12 идёт без задержки (~17 с раньше).
 - `Alt Manager` хранит список ников в `via-alts.txt`, выбранный ник записывается в `horizon-player.txt` (`name:...`). Выбранный фон (1–3) хранится в `via-menu.txt` рядом с `options.txt`. Оба файла локальные и в репозиторий не попадают.
 
 `horizon/resources/26.3/` — ресурсы, подготовленные `horizon-prepare` из собственной копии Minecraft Java Edition 26.3 (клиентский JAR, серверный JAR, библиотеки, assets). Ванильного Java-клиента, `server.jar`, `libraries/` и исходников в репозитории нет. Звуки подготовлены (`assets/minecraft/sounds`, `sounds.json`) и лежат в ресурсах.
