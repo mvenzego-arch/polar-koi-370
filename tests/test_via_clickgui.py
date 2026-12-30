@@ -20,8 +20,10 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
     def test_embedded_host_is_opaque_without_global_background_canvas(self) -> None:
         self.assertIn("html, body { background: #04060a !important; }", self.page)
         self.assertIn("html.webview-host .scene { display: none !important; }", self.page)
-        self.assertIn("html.webview-host #via-bg { display: none !important; }", self.page)
+        self.assertNotIn("html.webview-host #via-bg { display: none !important; }", self.page)
         self.assertNotIn('id="via-menu-bg"', self.page)
+        self.assertIn("window.__viaSetBackground", self.page)
+        self.assertIn("viaBgQueue.push(img)", self.page)
 
     def test_clickgui_column_backgrounds_include_main_menu_shaders(self) -> None:
         for preset in (
@@ -61,6 +63,12 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("непрозрачный фон", self.readme)
         self.assertIn("Aurora Waves", self.readme)
         self.assertIn("start_horizon.bat", self.readme)
+
+    def test_readme_documents_quick_settings_and_settings_page(self) -> None:
+        self.assertIn("Быстрые настройки", self.readme)
+        self.assertIn("Все настройки...", self.readme)
+        self.assertIn("options.txt", self.readme)
+        self.assertIn("Настройки", self.readme)
 
     def test_runtime_state_files_are_ignored(self) -> None:
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8", errors="replace")

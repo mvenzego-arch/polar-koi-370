@@ -2532,7 +2532,6 @@
      the ordinary compositing path instead of a transparent layered surface. */
   html, body { background: #04060a !important; }
   .scene, .prototype-hint { display: none !important; }
-  html.webview-host #via-bg { display: none !important; }
   html.webview-host .scene { display: none !important; }
   body {
     opacity: 1;
@@ -6803,7 +6802,7 @@ void main() {
 
   function viaBgDraw(item) {
     const canvas = viaEnsureBackground();
-    const img = item.img;
+    const img = item.img || item;
     const width = img.naturalWidth || 360;
     const height = img.naturalHeight || 215;
     if (canvas.width !== width || canvas.height !== height) {
