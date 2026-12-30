@@ -2562,7 +2562,7 @@
     transform: translateZ(0);
     will-change: transform;
   }
-  body:not(.gui-open) #via-bg { visibility: hidden !important; }
+  body:not(.gui-open):not(.via-prewarmed) #via-bg { visibility: hidden !important; }
   body:not(.gui-open) .clickgui,
   body:not(.gui-open) .clickgui * {
     visibility: hidden !important;
@@ -5615,9 +5615,20 @@ void main() {
       clearTimeout(viaCloseTimer);
       viaEscapeHeld = false;
       open = true;
-      viaResetBackground();
+      if (document.documentElement.classList.contains('webview-host') && viaBgShown) {
+        // The host prewarms the live frame while hidden; keep it on screen so
+        // the opaque WebView2 page never flashes #04060a on open or reopen.
+        if (viaBgBox) {
+          viaBgBox.classList.add('nofade');
+          viaBgBox.classList.add('on', 'visible');
+        }
+        viaBgLastDraw = 0;
+        viaBgNextDue = 0;
+      } else {
+        viaResetBackground();
+      }
       if (window.__viaHudOnOpenChange) window.__viaHudOnOpenChange(true);
-      document.body.classList.remove('via-closing');
+      document.body.classList.remove('via-closing', 'via-prewarmed');
       document.body.classList.add('gui-open');
       root.classList.add('open');
       if (!wasOpen) {
@@ -5661,6 +5672,14 @@ void main() {
     viaCloseTimer = setTimeout(() => {
       if (open) return;
       root.classList.remove('open', 'opening-smooth');
+      if (document.documentElement.classList.contains('webview-host')) {
+        // Keep the last live backdrop and gui-open until the host hides the
+        // controller; dropping them here would expose the opaque #04060a
+        // page for the ~55 ms between the CSS fade and SetIsVisible(false).
+        if (viaBgShown) viaBgShowImmediate();
+        if (window.__viaHudRefresh) window.__viaHudRefresh();
+        return;
+      }
       document.body.classList.remove('gui-open', 'via-closing');
       if (window.__viaHudRefresh) window.__viaHudRefresh();
     }, 180);
@@ -6741,6 +6760,9 @@ void main() {
       const message = event.data;
       if (!message || typeof message !== 'object') return;
       if (message.type === 'setOpen') setOpen(!!message.value);
+      else if (message.type === 'prime') {
+        requestAnimationFrame(() => requestAnimationFrame(() => notifyHost({ type: 'painted' })));
+      }
       else if (message.type === 'toggle') setOpen(!open);
       else if (message.type === 'background' && message.payload) window.__viaSetBackground(message.payload);
       else if (message.type === 'hudData') window.__viaHudApply(message.payload);
@@ -6762,6 +6784,8 @@ void main() {
   let viaBgLastDraw = 0;
   let viaBgNextDue = 0;
   let viaBgGen = 0;
+  let viaBgPrewarmLatest = null;
+  let viaBgPrewarmBusy = false;
 
   function viaEnsureBackground() {
     if (viaBgCanvas) return viaBgCanvas;
@@ -6798,6 +6822,70 @@ void main() {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if (viaBgBox && !viaBgShown) viaBgBox.classList.remove('nofade');
     }));
+  }
+
+  function viaBgShowImmediate() {
+    if (!viaBgBox) return;
+    viaBgBox.classList.add('nofade');
+    viaBgBox.classList.add('on', 'visible');
+    viaBgShown = true;
+  }
+
+  function viaBgCancelQueued() {
+    viaBgLatest = null;
+    viaBgQueue = [];
+    if (viaBgRaf) {
+      cancelAnimationFrame(viaBgRaf);
+      viaBgRaf = 0;
+    }
+    viaBgLastDraw = 0;
+    viaBgNextDue = 0;
+  }
+
+  async function viaBgPrewarm(payload) {
+    if (!payload || !payload.dataUrl || open) return;
+    viaBgPrewarmLatest = payload;
+    if (viaBgPrewarmBusy) return;
+    viaBgPrewarmBusy = true;
+    viaBgGen++;
+    viaBgCancelQueued();
+    const gen = viaBgGen;
+    try {
+      while (viaBgPrewarmLatest && !open && gen === viaBgGen) {
+        const next = viaBgPrewarmLatest;
+        viaBgPrewarmLatest = null;
+        try {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = next.dataUrl;
+          if (typeof img.decode === 'function') {
+            await img.decode();
+          } else {
+            await new Promise((resolve, reject) => {
+              img.onload = resolve;
+              img.onerror = reject;
+            });
+          }
+          if (gen !== viaBgGen || open) continue;
+          const canvas = viaEnsureBackground();
+          const width = img.naturalWidth || 360;
+          const height = img.naturalHeight || 215;
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+            viaBgCtx = canvas.getContext('2d');
+          }
+          if (!viaBgCtx) continue;
+          viaBgCtx.drawImage(img, 0, 0, width, height);
+          viaBgShowImmediate();
+          document.body.classList.add('via-prewarmed');
+          notifyHost({ type: 'backgroundReady' });
+        } catch (error) {}
+      }
+    } finally {
+      viaBgPrewarmBusy = false;
+      if (viaBgPrewarmLatest && !open) viaBgPrewarm(viaBgPrewarmLatest);
+    }
   }
 
   function viaBgDraw(item) {
@@ -6879,7 +6967,12 @@ void main() {
   }
 
   window.__viaSetBackground = function(payload) {
-    if (!open) return;
+    if (!open) {
+      if (payload && payload.dataUrl && document.documentElement.classList.contains('webview-host')) {
+        viaBgPrewarm(payload);
+      }
+      return;
+    }
     if (!payload || !payload.dataUrl) {
       viaResetBackground();
       return;

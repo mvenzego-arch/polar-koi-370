@@ -25,6 +25,24 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("window.__viaSetBackground", self.page)
         self.assertIn("viaBgQueue.push(img)", self.page)
 
+    def test_webview_host_prewarms_and_keeps_backdrop_without_black_flash(self) -> None:
+        self.assertIn("message.type === 'prime'", self.page)
+        self.assertIn("notifyHost({ type: 'painted' })", self.page)
+        self.assertIn("notifyHost({ type: 'backgroundReady' })", self.page)
+        self.assertIn("function viaBgPrewarm(payload)", self.page)
+        self.assertIn("body:not(.gui-open):not(.via-prewarmed) #via-bg", self.page)
+        self.assertIn(
+            "body:not(.gui-open):not(.via-prewarmed) #via-bg { visibility: hidden !important; }",
+            self.page,
+        )
+        self.assertIn("viaBgShowImmediate();", self.page)
+        self.assertIn("document.body.classList.add('via-prewarmed')", self.page)
+        self.assertIn("document.body.classList.remove('via-closing', 'via-prewarmed')", self.page)
+        self.assertIn("html, body { background: #04060a !important; }", self.page)
+        self.assertNotIn("html.webview-host #via-bg { display: none !important; }", self.page)
+        self.assertIn("backgroundReady", self.readme)
+        self.assertIn("painted", self.readme)
+
     def test_clickgui_column_backgrounds_include_main_menu_shaders(self) -> None:
         for preset in (
             "{ id: 'caustics', label: 'Caustics' }",
