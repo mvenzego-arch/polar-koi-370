@@ -64,8 +64,9 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("Aurora Waves", self.readme)
         self.assertIn("start_horizon.bat", self.readme)
 
-    def test_readme_documents_quick_settings_and_settings_page(self) -> None:
-        self.assertIn("Быстрые настройки", self.readme)
+    def test_readme_documents_settings_page_without_quick_card(self) -> None:
+        self.assertNotIn("Быстрые настройки", self.readme)
+        self.assertNotIn("карточка быстрых настроек", self.readme)
         self.assertIn("Все настройки...", self.readme)
         self.assertIn("options.txt", self.readme)
         self.assertIn("Настройки", self.readme)
