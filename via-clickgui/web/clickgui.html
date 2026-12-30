@@ -1644,11 +1644,20 @@
   .clickgui[data-fill="on"] .columns-bg { opacity: 1; }
   .clickgui[data-fill="on"] .bg-fill { opacity: 1; }
 
+  .clickgui[data-bg="caustics"] .bg-layer.bg-shader,
+  .clickgui[data-bg="deepspace"] .bg-layer.bg-shader,
+  .clickgui[data-bg="aurorawaves"] .bg-layer.bg-shader,
   .clickgui[data-bg="aurora"] .bg-layer.bg-aurora,
   .clickgui[data-bg="waves"] .bg-layer.bg-waves,
   .clickgui[data-bg="grid"] .bg-layer.bg-grid,
   .clickgui[data-bg="dust"] .bg-layer.bg-dust,
   .clickgui[data-bg="custom"] .bg-layer.bg-custom { opacity: 1; }
+  .bg-layer.bg-shader {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: #050810;
+  }
 
   .bg-aurora {
     inset: -32%;
@@ -2519,9 +2528,10 @@
   .clickgui[data-fg-color].search-open .rail-search::before { background: var(--gui-fg) !important; }
 
   /* ---------- Via overlay host ---------- */
-  html, body { background: transparent !important; }
+  /* The ClickGUI paints its own opaque background. WebView2 therefore stays on
+     the ordinary compositing path instead of a transparent layered surface. */
+  html, body { background: #04060a !important; }
   .scene, .prototype-hint { display: none !important; }
-  /* Embedded WebView2 (in-game): transparent page over the live game world. */
   html.webview-host #via-bg { display: none !important; }
   html.webview-host .scene { display: none !important; }
   body {
@@ -3250,11 +3260,337 @@
   let indicatorStyle = root.dataset.indicator === 'check' ? 'check' : 'switch';
   const BACKGROUND_PRESETS = [
     { id: 'off', label: 'Off' },
+    { id: 'caustics', label: 'Caustics' },
+    { id: 'deepspace', label: 'Deep Space' },
+    { id: 'aurorawaves', label: 'Aurora Waves' },
     { id: 'aurora', label: 'Aurora' },
     { id: 'waves', label: 'Waves' },
     { id: 'grid', label: 'Grid' },
     { id: 'dust', label: 'Dust' }
   ];
+  const BACKGROUND_SHADERS = { caustics: 1, deepspace: 2, aurorawaves: 3 };
+
+  /* ---------- Via main-menu backgrounds (caustics / deep space / aurora) ----------
+     Direct GLSL port of crates/horizon-client/assets/via/bg.wgsl so the
+     ClickGUI columns carry the same animated shaders, colours and look as
+     the Via DLC main menu. */
+  let columnShader = null;
+  const MENU_BG_VERT = `#version 300 es
+in vec2 a_pos;
+void main() {
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+  const MENU_BG_FRAG = `#version 300 es
+precision highp float;
+uniform vec4 u_res;       // xy logical size, z dpr, w time
+uniform float u_base;     // base background id
+uniform vec4 u_waves[3];  // xy origin, z progress, w active
+uniform vec4 u_bg_to[3];  // x target id
+out vec4 outColor;
+
+const float TAU = 6.28318530718;
+
+float hash21(vec2 p0) {
+  vec2 p = fract(p0 * vec2(123.34, 456.21));
+  p += vec2(dot(p, p + vec2(45.32, 45.32)));
+  return fract(p.x * p.y);
+}
+
+vec2 hash22(vec2 p0) {
+  vec3 p3 = fract(vec3(p0.x, p0.y, p0.x) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += vec3(dot(p3, p3.yzx + vec3(33.33, 33.33, 33.33)));
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p0) {
+  vec2 p = p0;
+  float a = 0.5;
+  float s = 0.0;
+  for (int i = 0; i < 5; i++) {
+    s += a * vnoise(p);
+    p = p * 2.03 + vec2(17.1, 9.2);
+    a *= 0.5;
+  }
+  return s;
+}
+
+vec2 glsl_mod(vec2 x, float y) {
+  return x - vec2(y) * floor(x / vec2(y));
+}
+
+// ---- Background 1: light in water (caustics) ----
+float causticLayer(vec2 uv, float t) {
+  vec2 p = glsl_mod(uv * TAU, TAU) - vec2(250.0, 250.0);
+  vec2 i = p;
+  float c = 1.0;
+  float inten = 0.005;
+  for (int n = 0; n < 4; n++) {
+    float tt = t * (1.0 - (3.5 / float(n + 1)));
+    i = p + vec2(
+      cos(tt - i.x) + sin(tt + i.y),
+      sin(tt - i.y) + cos(tt + i.x)
+    );
+    vec2 den = vec2(i.x + tt, i.y + tt);
+    vec2 div = vec2(sin(den.x) / inten, cos(den.y) / inten);
+    c += 1.0 / length(vec2(p.x / div.x, p.y / div.y));
+  }
+  c /= 4.0;
+  c = 1.17 - pow(c, 1.4);
+  return pow(abs(c), 8.0);
+}
+
+vec3 bgCaustics(vec2 p, vec2 res, float time) {
+  vec2 uv = p / vec2(res.y);
+  float t = time * 0.20;
+  float c1 = causticLayer(uv * 1.55 + vec2(0.15, 0.35), t * 0.55);
+  float c2 = causticLayer(uv * 2.25 + vec2(3.7, 1.2), t * 0.42 + 2.0);
+  float c = c1 * 0.72 + c2 * 0.40;
+  c = 1.0 - exp(-c * 1.15);
+  c = smoothstep(0.06, 0.86, c);
+  vec3 base = vec3(0.004, 0.007, 0.012);
+  vec3 tint = vec3(0.34, 0.48, 0.66);
+  vec3 col = base + tint * c * 0.62;
+  col *= 1.0 - 0.42 * smoothstep(0.32, 1.05, length(uv));
+  return col;
+}
+
+// ---- Background 2: deep space ----
+vec3 bgSpace(vec2 p, vec2 res, float time) {
+  vec2 uv = (p - 0.5 * res) / vec2(res.y);
+  vec3 col = vec3(0.0035, 0.0055, 0.011);
+  float haze = fbm(uv * 2.1 + vec2(time * 0.006, 0.0));
+  col += vec3(0.018, 0.028, 0.050) * smoothstep(0.45, 0.92, haze);
+  for (int layer = 0; layer < 3; layer++) {
+    float fl = float(layer);
+    float sc = 15.0 + fl * 11.0;
+    vec2 drift = vec2(time * (0.004 + 0.003 * fl), 0.0);
+    vec2 g = (uv + drift) * sc + vec2(fl * 19.7);
+    vec2 id = floor(g);
+    vec2 f = fract(g) - vec2(0.5, 0.5);
+    vec2 rnd = hash22(id);
+    vec2 off = (rnd - vec2(0.5, 0.5)) * 0.7;
+    float d = length(f - off);
+    float present = step(0.70, hash21(id + vec2(3.1, 3.1)));
+    float star = (1.0 - smoothstep(0.0, 0.045, d)) * present;
+    float tw = 0.75 + 0.25 * sin(time * (0.5 + rnd.x) + rnd.y * 20.0);
+    col += vec3(0.78, 0.87, 1.0) * star * tw * (0.30 + 0.26 * fl);
+    float halo = exp(-d * d / 0.004) * step(0.93, hash21(id + vec2(9.7, 9.7)));
+    col += vec3(0.30, 0.44, 0.72) * halo * 0.5;
+  }
+  col *= 1.0 - 0.30 * smoothstep(0.42, 1.08, length(uv));
+  return col;
+}
+
+// ---- Background 3: aurora ----
+vec3 bgAurora(vec2 p, vec2 res, float time) {
+  vec2 uv = (p - 0.5 * res) / vec2(res.y);
+  float t = time * 0.032;
+  vec2 q = uv * vec2(1.25, 1.9) + vec2(0.0, 0.15);
+  float w = fbm(q * 1.35 + vec2(t, -t * 0.6));
+  q += vec2(w * 0.95, w * 0.35);
+  float n = fbm(q * 1.75 + vec2(-t * 0.8, t * 0.45));
+  float band = smoothstep(0.42, 0.82, n);
+  vec3 col = vec3(0.003, 0.004, 0.008);
+  col += vec3(0.10, 0.16, 0.25) * band * band;
+  col += vec3(0.18, 0.24, 0.32) * band * band * band * band;
+  col *= 1.0 - 0.38 * smoothstep(0.38, 1.06, length(uv));
+  return col;
+}
+
+vec3 bgById(float id, vec2 p, vec2 res, float time) {
+  if (id < 1.5) return bgCaustics(p, res, time);
+  if (id < 2.5) return bgSpace(p, res, time);
+  return bgAurora(p, res, time);
+}
+
+vec3 sampleBG(vec2 p) {
+  vec2 res = u_res.xy;
+  float time = u_res.w;
+  vec3 col = bgById(u_base, p, res, time);
+  float mres = min(res.x, res.y);
+  float soft = clamp(0.11 * mres, 56.0, 104.0);
+  float bend = clamp(0.075 * mres, 24.0, 64.0);
+  float lineW = clamp(0.006 * mres, 2.4, 5.0);
+  for (int k = 0; k < 3; k++) {
+    vec4 wv = u_waves[k];
+    if (wv.w < 0.5) continue;
+    vec2 o = wv.xy;
+    vec2 v = p - o;
+    float d = length(v);
+    vec2 dir = v / vec2(max(d, 0.0001));
+    float maxDist = length(max(o, res - o));
+    float wob = (vnoise(dir * 2.3 + vec2(7.1 + float(k) * 3.7, 3.3)) - 0.5)
+      * soft * 0.7 * smoothstep(0.0, 80.0, d);
+    float R = wv.z * (maxDist + soft + bend * 0.5);
+    float dd = d - wob;
+    if (dd >= R) continue;
+    float m = 1.0 - smoothstep(R - soft, R, dd);
+    float u = clamp((dd - (R - soft)) / soft, 0.0, 1.0);
+    vec2 pNew = p + dir * (bend * sin(u * 3.14159265));
+    col = mix(col, bgById(u_bg_to[k].x, pNew, res, time), m);
+    float g = (dd - (R - soft * 0.30)) / lineW;
+    float rim = exp(-g * g);
+    float glow = exp(-g * g * 0.012);
+    col += vec3(0.74, 0.84, 0.98) * (rim * 0.30 + glow * 0.035)
+      * smoothstep(0.0, 0.06, wv.z);
+  }
+  return col;
+}
+
+void main() {
+  float dpr = u_res.z;
+  vec2 p = vec2(gl_FragCoord.x / dpr, u_res.y - gl_FragCoord.y / dpr);
+  vec3 col = sampleBG(p);
+  outColor = vec4(max(col, vec3(0.0)), 1.0);
+}`;
+
+  function menuBgCompileProgram(gl) {
+    const make = (type, src) => {
+      const sh = gl.createShader(type);
+      if (!sh) return null;
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    };
+    const vs = make(gl.VERTEX_SHADER, MENU_BG_VERT);
+    const fs = make(gl.FRAGMENT_SHADER, MENU_BG_FRAG);
+    if (!vs || !fs) return null;
+    const prog = gl.createProgram();
+    if (!prog) return null;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      return null;
+    }
+    return {
+      program: prog,
+      loc: {
+        res: gl.getUniformLocation(prog, 'u_res'),
+        base: gl.getUniformLocation(prog, 'u_base'),
+        waves: gl.getUniformLocation(prog, 'u_waves[0]'),
+        bgTo: gl.getUniformLocation(prog, 'u_bg_to[0]'),
+        pos: gl.getAttribLocation(prog, 'a_pos')
+      }
+    };
+  }
+
+  function menuBgTriangle(gl) {
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    return buf;
+  }
+
+  function menuBgDrawFrame(gl, compiled, buffer, res, base, waves) {
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    gl.useProgram(compiled.program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.enableVertexAttribArray(compiled.loc.pos);
+    gl.vertexAttribPointer(compiled.loc.pos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform4f(compiled.loc.res, res[0], res[1], res[2], res[3]);
+    gl.uniform1f(compiled.loc.base, base);
+    const wv = new Float32Array(12);
+    const to = new Float32Array(12);
+    for (let k = 0; k < 3; k++) {
+      const w = waves[k];
+      if (!w) continue;
+      wv[k * 4] = w.ox;
+      wv[k * 4 + 1] = w.oy;
+      wv[k * 4 + 2] = Math.max(0, Math.min(1, w.t / 0.9));
+      wv[k * 4 + 3] = 1;
+      to[k * 4] = w.to;
+    }
+    gl.uniform4fv(compiled.loc.waves, wv);
+    gl.uniform4fv(compiled.loc.bgTo, to);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function ensureColumnShader() {
+    if (columnShader) return columnShader;
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl2', {
+        alpha: false, antialias: false, depth: false, stencil: false,
+        preserveDrawingBuffer: true
+      });
+      if (!gl) return null;
+      const compiled = menuBgCompileProgram(gl);
+      if (!compiled) return null;
+      const buffer = menuBgTriangle(gl);
+      columnShader = { canvas, gl, compiled, buffer };
+    } catch (error) {
+      columnShader = null;
+    }
+    return columnShader;
+  }
+
+  // Paints the selected main-menu shader into every column's .bg-shader
+  // canvas so the Background picker gives the columns the same look as the
+  // Via DLC main menu (caustics, deep space, aurora waves).
+  function drawColumnShader(t) {
+    const shaderId = BACKGROUND_SHADERS[backgroundPreset];
+    if (!shaderId) return;
+    const targets = document.querySelectorAll('.bg-layers .bg-shader');
+    if (!targets.length) return;
+    const groups = new Map();
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+    for (const cv of targets) {
+      const host = cv.parentElement;
+      if (!host || host.offsetParent === null) continue;
+      const cssW = cv.clientWidth;
+      const cssH = cv.clientHeight;
+      if (!cssW || !cssH) continue;
+      const pw = Math.max(1, Math.round(cssW * dpr));
+      const ph = Math.max(1, Math.round(cssH * dpr));
+      if (cv.width !== pw || cv.height !== ph) {
+        cv.width = pw;
+        cv.height = ph;
+      }
+      const key = pw + 'x' + ph;
+      if (!groups.has(key)) {
+        groups.set(key, { w: cssW, h: cssH, dpr, pw, ph, targets: [] });
+      }
+      groups.get(key).targets.push(cv);
+    }
+    if (!groups.size) return;
+    const cs = ensureColumnShader();
+    if (!cs) return;
+    for (const g of groups.values()) {
+      if (cs.canvas.width !== g.pw || cs.canvas.height !== g.ph) {
+        cs.canvas.width = g.pw;
+        cs.canvas.height = g.ph;
+      }
+      menuBgDrawFrame(cs.gl, cs.compiled, cs.buffer, [g.w, g.h, g.dpr, t], shaderId, []);
+      for (const cv of g.targets) {
+        const ctx = cv.getContext('2d', { alpha: false });
+        if (ctx) ctx.drawImage(cs.canvas, 0, 0);
+      }
+    }
+  }
+
+  function columnBgFrame(now) {
+    requestAnimationFrame(columnBgFrame);
+    if (open) drawColumnShader(now / 1000);
+  }
 
   function showFunctionHint(row, moduleName, descText) {
     if (!descText || !open || root.dataset.style === 'vertical') return;
@@ -3404,7 +3740,8 @@
     const host = document.createElement('div');
     host.className = 'bg-layers ' + hostClass;
     host.setAttribute('aria-hidden', 'true');
-    host.innerHTML = '<div class="bg-layer bg-aurora"></div>'
+    host.innerHTML = '<canvas class="bg-layer bg-shader"></canvas>'
+      + '<div class="bg-layer bg-aurora"></div>'
       + '<div class="bg-layer bg-waves"></div>'
       + '<div class="bg-layer bg-grid"></div>'
       + '<div class="bg-layer bg-dust"></div>'
@@ -5622,6 +5959,7 @@
   }
 
   build();
+  requestAnimationFrame(columnBgFrame);
   viaRestoreState();
   viaStartStateWatcher();
   requestAnimationFrame(animate);

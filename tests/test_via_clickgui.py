@@ -17,10 +17,23 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("webview-host", self.page)
         self.assertIn("html.webview-host .scene", self.page)
 
-    def test_embedded_host_is_transparent_over_the_game(self) -> None:
-        self.assertNotIn("html.webview-host, html.webview-host body { background: #08090a", self.page)
+    def test_embedded_host_is_opaque_without_global_background_canvas(self) -> None:
+        self.assertIn("html, body { background: #04060a !important; }", self.page)
         self.assertIn("html.webview-host .scene { display: none !important; }", self.page)
         self.assertIn("html.webview-host #via-bg { display: none !important; }", self.page)
+        self.assertNotIn('id="via-menu-bg"', self.page)
+
+    def test_clickgui_column_backgrounds_include_main_menu_shaders(self) -> None:
+        for preset in (
+            "{ id: 'caustics', label: 'Caustics' }",
+            "{ id: 'deepspace', label: 'Deep Space' }",
+            "{ id: 'aurorawaves', label: 'Aurora Waves' }",
+        ):
+            self.assertIn(preset, self.page)
+        self.assertIn("const BACKGROUND_SHADERS = { caustics: 1, deepspace: 2, aurorawaves: 3 };", self.page)
+        self.assertIn("function drawColumnShader(t)", self.page)
+        self.assertIn(".bg-layers .bg-shader", self.page)
+        self.assertIn("menuBgCompileProgram", self.page)
 
     def test_html_forwards_module_state_to_native_host(self) -> None:
         self.assertIn("notifyHost({ type: 'state', payload: viaCollectState() })", self.page)
@@ -36,6 +49,8 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertNotIn("call \"%HERE%start_clickgui.bat\"", horizon)
         self.assertIn("horizon-client.exe", horizon)
         self.assertIn("start_horizon.bat", clickgui)
+        self.assertIn("--width 1920", clickgui)
+        self.assertIn("--height 1080", clickgui)
         self.assertNotIn("electron.exe", clickgui.lower())
 
     def test_readme_documents_embedded_clickgui_and_menu(self) -> None:
@@ -43,7 +58,8 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("via-clickgui/web/clickgui.html", self.readme)
         self.assertIn("Alt Manager", self.readme)
         self.assertIn("вордмарк скрывается", self.readme)
-        self.assertIn("остаётся прозрачной", self.readme)
+        self.assertIn("непрозрачный фон", self.readme)
+        self.assertIn("Aurora Waves", self.readme)
         self.assertIn("start_horizon.bat", self.readme)
 
     def test_runtime_state_files_are_ignored(self) -> None:

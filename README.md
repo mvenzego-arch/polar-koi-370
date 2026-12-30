@@ -30,12 +30,12 @@ python -m unittest discover -s tests -v
 
 Что изменено в `horizon-client.exe` и `horizon-ctl.exe`:
 
-- Встроенная иконка Horizon заменена на стандартную иконку Minecraft (травяной блок) — в ресурсах PE и в окне/панели задач; в свойствах файла `ProductName`/`FileDescription` — `Via dlc`.
-- Окно со стандартной рамкой и заголовком Windows `ViA DLC 26.3`, версия в футере титульного экрана — `Via dlc 26.3`, шапка `--help` — `Via dlc — Minecraft Java Edition 26.3`.
+- Иконка Horizon удалена из ресурсов и окна: Проводник и панель задач показывают стандартную нейтральную иконку; в свойствах файла `ProductName`/`FileDescription`/`InternalName` — `Via Dlc`.
+- Заголовок окна — `Via Dlc`, шапка `--help` — `Via Dlc — Minecraft Java Edition 26.3`; отчёты о сбоях, лог, Discord Rich Presence и User-Agent подписаны `Via Dlc`.
 - На Windows рендерер по умолчанию запускается на DirectX 12 (Vulkan и OpenGL — запасные): Vulkan-драйвер AMD при полноэкранном окне переключал монитор со 144 на 59 Гц.
 - На титульном экране баннер `RUST EDITION` заменён на `VIA EDITION` (`horizon/resources/26.3/assets/minecraft/textures/gui/title/edition.png`).
 - В главном меню убрана кнопка `Minecraft Realms`.
-- В «Настройках» убраны `Online...`, `Skin Customization...`, `Horizon Settings...`, `Mods...`, `Credits & Attribution...`; `Music & Sounds...` открывается; слот `Accessibility Settings...` переименован в `Resourse packs` и открывает выбор наборов ресурсов (ключ `via.resource_packs` добавлен в `en_us.json` и `ru_ru.json`).
+- В «Настройках» доступны `Online...` и `Skin Customization...`; `Mods...` и `Credits & Attribution...` убраны из главного списка, кнопка `Mods...` убрана со страницы Via Settings; `Music & Sounds...` открывается; слот `Accessibility Settings...` переименован в `Resource Packs` и открывает выбор наборов ресурсов (ключ `via.resource_packs` добавлен в `en_us.json` и `ru_ru.json`).
 - Главный экран заменён нативным меню ViA DLC и рисуется самим `horizon-client.exe` (без Electron): фон на восстановленном wgpu-шейдере, вордмарк `ViA DLC` шрифтом Playfair Display Italic, шрифты Inter и Montserrat, пять кнопок (`Singleplayer`, `Multiplayer`, `Alt Manager`, `Options`, `Quit`) со стеклянным эффектом, капсула «ФОН» с тремя пресетами. В `Alt Manager` вордмарк скрывается. Кнопки и переключатель фона работают в собственных логических координатах окна с учётом DPI.
 - Фон меню и стеклянные панели рисуются в два прохода wgpu: шейдер фона компилируется FXC на DirectX 12 за доли секунды, поэтому запуск на DX12 идёт без задержки (~17 с раньше).
 - `Alt Manager` хранит список ников в `via-alts.txt`, выбранный ник записывается в `horizon-player.txt` (`name:...`). Выбранный фон (1–3) хранится в `via-menu.txt` рядом с `options.txt`. Оба файла локальные и в репозиторий не попадают.
@@ -56,13 +56,14 @@ start_horizon.bat --width 1600 --height 900 --name Player
 ClickGUI встроен в `horizon-client.exe` через WebView2 и открывается внутри окна игры. Отдельный Electron-оверлей и `npm install` больше не нужны; `start_horizon.bat` запускает только игру.
 
 - `Right Shift` — открыть/закрыть ClickGUI; `Esc` или `Right Shift` на самой странице — закрыть и вернуться в игру без паузы. При потере фокуса игры страница скрывается, управление возвращается игре.
-- Загружается настоящая страница `via-clickgui/web/clickgui.html` (CSS, JS, анимации, звук и все 100 модулей) через виртуальный хост WebView2 `https://via.clickgui/`. В режиме встроенного хоста страница получает класс `webview-host` и остаётся прозрачной: позади ClickGUI виден живой мир игры, как в прежнем Electron-оверлее; открытие и закрытие идут с теми же CSS-анимациями (каскад колонок, затухание, звук).
+- Загружается настоящая страница `via-clickgui/web/clickgui.html` (CSS, JS, анимации, звук и все 100 модулей) через виртуальный хост WebView2 `https://via.clickgui/`. В режиме встроенного хоста страница получает класс `webview-host` и держит непрозрачный фон `#04060a` вместе с WebView2: так ClickGUI не зависит от прозрачной композиции поверх Vulkan/DX12-свапчейна, из-за которой поле становилось серым или чёрным. Открытие и закрытие идут с теми же CSS-анимациями (каскад колонок, затухание, звук).
+- В настройках модуля ClickGUI (ПКМ по строке `ClickGUI`, раздел `Background`) доступны фоны колонок `Off`, `Caustics`, `Deep Space`, `Aurora Waves` — те же шейдеры, что в главном меню Via Dlc, — а также `Aurora`, `Waves`, `Grid`, `Dust` и `Custom`. Шейдерные фоны рисуются через WebGL2 внутри каждой колонки и сохраняются в состоянии страницы.
 - Состояние модулей страница отправляет в нативный клиент (`state`) при запуске и каждом сохранении; нативный клиент зеркалирует его в `Via` и сохраняет в `via-clickgui.json`, настройки самой страницы остаются в `localStorage` (`via.clickgui.state.v1`). Нативный HUD и список биндов обновляются вместе со страницей.
 - Если WebView2 Runtime или страница недоступны, автоматически включается прежний нативный рендерер Via (`via.rs`).
 - Игровые хуки читают включённые модули с каждого тика: `FullBright`, `Sprint`, `NoSlow`, `ViewModel`, `Notifications`, `KillAura` (Range, CPS, режим, только игроки), `AutoTotem`, `AutoArmor`, `AutoEat`, `FastPlace`, `AutoRespawn`. Хуки инвентаря (`AutoTotem`, `AutoArmor`, `AutoEat`) работают только там, где клиент владеет инвентарём (одиночная игра и LAN-хост); в удалённой игре остаются боевые хуки и `AutoRespawn`.
 - Нативный HUD поверх игры сохранён: ватермарка (FPS, мир, сервер), координаты, эффекты с таймерами, броня с прочностью, тотемы, включённые модули с биндами и цель под прицелом. Данные для автоматизации идут от `horizon-client.exe --control`: клиент пишет TCP-порт и токен в `%TEMP%\horizon-control.json`; `start_horizon.bat` уже передаёт `--control`.
 - Переменные окружения: `VIA_CLICKGUI_ROOT` — корень репозитория с `via-clickgui/web/clickgui.html`, `VIA_WEBVIEW_DATA` — каталог профиля WebView2 (по умолчанию `%LOCALAPPDATA%\Via\ClickGUI\WebView2`), `VIA_WEB_LOG` — файл лога моста, `VIA_WEB_DEBUG` — подробный лог.
-- `start_clickgui.bat` оставлен для совместимости: теперь он просто запускает `start_horizon.bat`, потому что ClickGUI уже находится внутри игры.
+- `start_clickgui.bat` оставлен для совместимости: запускает `start_horizon.bat`, а без явных `--width`/`--height` подставляет окно `1920x1080`, чтобы раскладка ClickGUI совпадала с эталонным размером; переданные аргументы имеют приоритет.
 
 ## Ежедневный цикл
 
