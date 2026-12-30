@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClickGUI — Prototype</title>
+<script>
+  // WebView2 host: the embedded page paints its own opaque scene instead of
+  // running as a transparent Electron overlay over the game.
+  if (window.chrome && window.chrome.webview) document.documentElement.classList.add('webview-host');
+</script>
 <style>
   @font-face {
     font-family: "Montserrat";
@@ -2516,6 +2521,9 @@
   /* ---------- Via overlay host ---------- */
   html, body { background: transparent !important; }
   .scene, .prototype-hint { display: none !important; }
+  /* Embedded WebView2 (in-game, not the Electron overlay): opaque scene. */
+  html.webview-host, html.webview-host body { background: #08090a !important; }
+  html.webview-host .scene { display: block !important; }
   body {
     opacity: 1;
   }
@@ -5497,6 +5505,7 @@
     try {
       localStorage.setItem(VIA_STATE_KEY, JSON.stringify(viaCollectState()));
     } catch (error) {}
+    notifyHost({ type: 'state', payload: viaCollectState() });
   }
 
   function viaScheduleSave() {
@@ -5598,12 +5607,14 @@
   viaRestoreState();
   viaStartStateWatcher();
   requestAnimationFrame(animate);
+  // Hand the restored module configuration to the native host before `ready`.
+  notifyHost({ type: 'state', payload: viaCollectState() });
 
   // ------------------------------------------------------------------ HUD
   const HUD_LAYOUT_KEY = 'via.hud.layout.v1';
   const HUD_ASSET_ROOT = new URL('../../horizon/resources/26.3/assets/minecraft/textures/', window.location.href).href;
   const HUD_TOTEM_FALLBACK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAHlBMVEUAAAD9++747qXq24TRp11B5n/Fh0IAu0agWyOFQA8RGs9sAAAAAXRSTlMAQObYZgAAAF1JREFUeNptzkkOwDAMAsDYEGr+/+FK6RJXKjfPATz+UyvtxsoWIyIT3kAmyAYxyZgN5hE5jwZigvKetAD5ni7QoERZV69dGQmw7PcxklQrrRWPLZTk8QV6dPFTeAJoLQLslSF6LQAAAABJRU5ErkJggg==';
-  const HUD_WORLD_SCREENS = new Set(['playing', 'chat', 'inventory', 'container', 'station', 'creative', 'command-block', 'book', 'sign', 'dead', 'gamemode-switcher']);
+  const HUD_WORLD_SCREENS = new Set(['playing', 'chat', 'paused', 'inventory', 'container', 'station', 'creative', 'command-block', 'book', 'sign', 'dead', 'gamemode-switcher']);
   const HUD_DIM_SCREENS = new Set(['inventory', 'container', 'station', 'creative', 'command-block', 'book', 'sign', 'dead', 'gamemode-switcher']);
   const HUD_RIGHT_STACK = ['hudKeybinds', 'hudPotions', 'hudArmor'];
   const HUD_ARMOR_MAX = {
@@ -6277,7 +6288,7 @@
     const state = hudState.state;
     const status = hudState.status;
     const screen = state && typeof state.screen === 'string' ? state.screen : '';
-    const inWorld = HUD_WORLD_SCREENS.has(screen);
+    const inWorld = !!(state && state.player) || HUD_WORLD_SCREENS.has(screen);
     const active = !!(hudState.gameActive && hudState.connected && inWorld);
     const chat = !!(active && screen === 'chat' && !open && !document.body.classList.contains('via-closing'));
     const dim = !!(active && HUD_DIM_SCREENS.has(screen));

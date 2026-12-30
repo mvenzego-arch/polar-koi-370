@@ -43,7 +43,6 @@ if not exist "%RES%\horizon-resources.json" (
 )
 
 :launch
-if exist "%HERE%start_clickgui.bat" call "%HERE%start_clickgui.bat"
 pushd "%HZ%"
 "%EXE%" --resources "%RES%" --control %*
 set "EXITCODE=%ERRORLEVEL%"

@@ -36,7 +36,7 @@ python -m unittest discover -s tests -v
 - На титульном экране баннер `RUST EDITION` заменён на `VIA EDITION` (`horizon/resources/26.3/assets/minecraft/textures/gui/title/edition.png`).
 - В главном меню убрана кнопка `Minecraft Realms`.
 - В «Настройках» убраны `Online...`, `Skin Customization...`, `Horizon Settings...`, `Mods...`, `Credits & Attribution...`; `Music & Sounds...` открывается; слот `Accessibility Settings...` переименован в `Resourse packs` и открывает выбор наборов ресурсов (ключ `via.resource_packs` добавлен в `en_us.json` и `ru_ru.json`).
-- Главный экран заменён нативным меню ViA DLC: фон на wgpu-шейдере, появление логотипа с пером, пять кнопок (`Singleplayer`, `Multiplayer`, `Alt Manager`, `Options`, `Quit`) с магнитным наведением, переключатель фона «ФОН» на три варианта. Появление пропускается кликом, `Space` или `Esc`.
+- Главный экран заменён нативным меню ViA DLC и рисуется самим `horizon-client.exe` (без Electron): фон на восстановленном wgpu-шейдере, вордмарк `ViA DLC` шрифтом Playfair Display Italic, шрифты Inter и Montserrat, пять кнопок (`Singleplayer`, `Multiplayer`, `Alt Manager`, `Options`, `Quit`) со стеклянным эффектом, капсула «ФОН» с тремя пресетами. В `Alt Manager` вордмарк скрывается. Кнопки и переключатель фона работают в собственных логических координатах окна с учётом DPI.
 - Фон меню и стеклянные панели рисуются в два прохода wgpu: шейдер фона компилируется FXC на DirectX 12 за доли секунды, поэтому запуск на DX12 идёт без задержки (~17 с раньше).
 - `Alt Manager` хранит список ников в `via-alts.txt`, выбранный ник записывается в `horizon-player.txt` (`name:...`). Выбранный фон (1–3) хранится в `via-menu.txt` рядом с `options.txt`. Оба файла локальные и в репозиторий не попадают.
 
@@ -53,14 +53,16 @@ start_horizon.bat --width 1600 --height 900 --name Player
 
 ## ClickGUI (Via ClickGUI)
 
-`start_horizon.bat` сам вызывает `start_clickgui.bat` и поднимает оверлей поверх окна игры. Если Electron ещё не установлен, `start_clickgui.bat` выполнит `npm install` в `via-clickgui\app` (нужен Node.js). Ручной запуск: `start_clickgui.bat`.
+ClickGUI встроен в `horizon-client.exe` через WebView2 и открывается внутри окна игры. Отдельный Electron-оверлей и `npm install` больше не нужны; `start_horizon.bat` запускает только игру.
 
-- `Right Shift` — открыть/закрыть ClickGUI; `Esc` — закрыть и вернуться в игру без паузы. При потере фокуса игры оверлей закрывается сам.
-- Фон ClickGUI — живой кадр клиентской области окна Minecraft (`via-clickgui/app/bgcap.ps1`), размытый и затемнённый; клики, перетаскивание и прокрутка работают внутри оверлея.
-- HUD поверх игры: ватермарка (FPS, мир, сервер), координаты, эффекты с таймерами, броня с прочностью, тотемы, включённые модули с биндами и цель под прицелом. Данные идут от `horizon-client.exe --control`: клиент пишет TCP-порт и токен в `%TEMP%\horizon-control.json`, оверлей опрашивает `state`, `status`, `inventory`, `effects`, `entities`, `messages`; `start_horizon.bat` уже передаёт `--control`.
-- В экране чата (`t`) блоки HUD перетаскиваются мышью, позиции сохраняются в `localStorage` (`via.hud.layout.v1`). Вне ClickGUI и вне режима редактирования оверлей пропускает клики в игру.
-- Настройки модулей и слайдеров сохраняются в `localStorage` страницы (`via.clickgui.state.v1`).
-- Звуки интерфейса синтезируются через WebAudio; звуки игры лежат в `horizon/resources/26.3/assets/minecraft/sounds`.
+- `Right Shift` — открыть/закрыть ClickGUI; `Esc` или `Right Shift` на самой странице — закрыть и вернуться в игру без паузы. При потере фокуса игры страница скрывается, управление возвращается игре.
+- Загружается настоящая страница `via-clickgui/web/clickgui.html` (CSS, JS, анимации, звук и все 100 модулей) через виртуальный хост WebView2 `https://via.clickgui/`. В режиме встроенного хоста страница получает класс `webview-host` и рисует непрозрачную сцену.
+- Состояние модулей страница отправляет в нативный клиент (`state`) при запуске и каждом сохранении; нативный клиент зеркалирует его в `Via` и сохраняет в `via-clickgui.json`, настройки самой страницы остаются в `localStorage` (`via.clickgui.state.v1`). Нативный HUD и список биндов обновляются вместе со страницей.
+- Если WebView2 Runtime или страница недоступны, автоматически включается прежний нативный рендерер Via (`via.rs`).
+- Игровые хуки читают включённые модули с каждого тика: `FullBright`, `Sprint`, `NoSlow`, `ViewModel`, `Notifications`, `KillAura` (Range, CPS, режим, только игроки), `AutoTotem`, `AutoArmor`, `AutoEat`, `FastPlace`, `AutoRespawn`. Хуки инвентаря (`AutoTotem`, `AutoArmor`, `AutoEat`) работают только там, где клиент владеет инвентарём (одиночная игра и LAN-хост); в удалённой игре остаются боевые хуки и `AutoRespawn`.
+- Нативный HUD поверх игры сохранён: ватермарка (FPS, мир, сервер), координаты, эффекты с таймерами, броня с прочностью, тотемы, включённые модули с биндами и цель под прицелом. Данные для автоматизации идут от `horizon-client.exe --control`: клиент пишет TCP-порт и токен в `%TEMP%\horizon-control.json`; `start_horizon.bat` уже передаёт `--control`.
+- Переменные окружения: `VIA_CLICKGUI_ROOT` — корень репозитория с `via-clickgui/web/clickgui.html`, `VIA_WEBVIEW_DATA` — каталог профиля WebView2 (по умолчанию `%LOCALAPPDATA%\Via\ClickGUI\WebView2`), `VIA_WEB_LOG` — файл лога моста, `VIA_WEB_DEBUG` — подробный лог.
+- `start_clickgui.bat` оставлен для совместимости: теперь он просто запускает `start_horizon.bat`, потому что ClickGUI уже находится внутри игры.
 
 ## Ежедневный цикл
 
