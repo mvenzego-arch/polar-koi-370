@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClickGUI — Prototype</title>
 <script>
-  // WebView2 host: the embedded page paints its own opaque scene instead of
-  // running as a transparent Electron overlay over the game.
+  // WebView2 host: the embedded page stays transparent so the live game world
+  // shows behind it, like the old Electron overlay.
   if (window.chrome && window.chrome.webview) document.documentElement.classList.add('webview-host');
 </script>
 <style>
@@ -2521,9 +2521,9 @@
   /* ---------- Via overlay host ---------- */
   html, body { background: transparent !important; }
   .scene, .prototype-hint { display: none !important; }
-  /* Embedded WebView2 (in-game, not the Electron overlay): opaque scene. */
-  html.webview-host, html.webview-host body { background: #08090a !important; }
-  html.webview-host .scene { display: block !important; }
+  /* Embedded WebView2 (in-game): transparent page over the live game world. */
+  html.webview-host #via-bg { display: none !important; }
+  html.webview-host .scene { display: none !important; }
   body {
     opacity: 1;
   }
@@ -3138,6 +3138,7 @@
   const liquidStates = new Map();
   let open = false;
   let viaOpenAnimationTimer = 0;
+  let viaOpenPending = 0;
   let viaCloseTimer = 0;
   let viaEscapeHeld = false;
   let guiStyle = 'cs';
@@ -5256,6 +5257,23 @@
   }
 
   function setOpen(value, holdFocus = false) {
+    if (value && !open && document.documentElement.classList.contains('webview-host')) {
+      // The WebView2 controller is hidden while the GUI is closed, so its
+      // renderer only resumes when shown. Wait for two painted frames before
+      // flipping the classes: the first one records the closed style, the
+      // second starts the same opening transition as the Electron overlay.
+      const pending = ++viaOpenPending;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (pending !== viaOpenPending || open) return;
+        setOpenNow(true, holdFocus);
+      }));
+      return;
+    }
+    if (!value) viaOpenPending++;
+    setOpenNow(value, holdFocus);
+  }
+
+  function setOpenNow(value, holdFocus = false) {
     const wasOpen = open;
     if (value) {
       clearTimeout(viaCloseTimer);

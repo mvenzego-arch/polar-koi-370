@@ -17,6 +17,11 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("webview-host", self.page)
         self.assertIn("html.webview-host .scene", self.page)
 
+    def test_embedded_host_is_transparent_over_the_game(self) -> None:
+        self.assertNotIn("html.webview-host, html.webview-host body { background: #08090a", self.page)
+        self.assertIn("html.webview-host .scene { display: none !important; }", self.page)
+        self.assertIn("html.webview-host #via-bg { display: none !important; }", self.page)
+
     def test_html_forwards_module_state_to_native_host(self) -> None:
         self.assertIn("notifyHost({ type: 'state', payload: viaCollectState() })", self.page)
         save_at = self.page.index("function viaSaveState()")
@@ -38,6 +43,7 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("via-clickgui/web/clickgui.html", self.readme)
         self.assertIn("Alt Manager", self.readme)
         self.assertIn("вордмарк скрывается", self.readme)
+        self.assertIn("остаётся прозрачной", self.readme)
         self.assertIn("start_horizon.bat", self.readme)
 
     def test_runtime_state_files_are_ignored(self) -> None:
