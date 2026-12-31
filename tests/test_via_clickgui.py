@@ -74,7 +74,8 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("viaEnsureBackground();\n    viaBgRawDirty = true;", self.page)
         self.assertIn("общую память WebView2", self.readme)
         self.assertIn("RGBA", self.readme)
-        self.assertIn("~30 раз в секунду", self.readme)
+        self.assertIn("~60 раз в секунду", self.readme)
+        self.assertIn("~60 Гц", self.readme)
         self.assertIn("~8 Гц", self.readme)
 
     def test_clickgui_column_backgrounds_include_main_menu_shaders(self) -> None:
