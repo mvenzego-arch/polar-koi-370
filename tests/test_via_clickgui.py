@@ -78,6 +78,16 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("WebGL2-текстура", self.readme)
         self.assertIn("в полном разрешении окна", self.readme)
 
+    def test_webview_host_keeps_controller_warm_and_waits_for_fresh_frame(self) -> None:
+        self.assertIn("if (fresh && viaBgShown)", self.page)
+        self.assertIn(
+            "requestAnimationFrame(() => notifyHost({ type: 'freshPainted' }))",
+            self.page,
+        )
+        self.assertIn("document.body.classList.add('via-idle')", self.page)
+        self.assertNotIn("const pending = ++viaOpenPending", self.page)
+        self.assertNotIn("renderer only resumes when shown", self.page)
+
     def test_shared_buffer_live_backdrop_beats_png_transport(self) -> None:
         self.assertIn("sharedbufferreceived", self.page)
         self.assertIn("viaInstallSharedBackdrop", self.page)

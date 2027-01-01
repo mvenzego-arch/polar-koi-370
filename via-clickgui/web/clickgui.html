@@ -2564,6 +2564,10 @@
     pointer-events: none !important;
     transition: none !important;
   }
+  body:not(.gui-open) .clickgui *,
+  body.via-idle .clickgui * {
+    animation-play-state: paused !important;
+  }
   .gui-stage { transition: transform 0.16s ease-out; }
   body.via-closing .gui-stage { transform: scale(1.015); }
   .clickgui.opening-smooth .backdrop { transition-duration: 0s !important; }
@@ -2995,7 +2999,6 @@
   const liquidStates = new Map();
   let open = false;
   let viaOpenAnimationTimer = 0;
-  let viaOpenPending = 0;
   let viaCloseTimer = 0;
   let viaEscapeHeld = false;
   let guiStyle = 'cs';
@@ -3449,9 +3452,13 @@ void main() {
     }
   }
 
+  let viaColumnLoop = false;
   function columnBgFrame(now) {
+    viaColumnLoop = false;
+    if (!open) return;
+    viaColumnLoop = true;
     requestAnimationFrame(columnBgFrame);
-    if (open) drawColumnShader(now / 1000);
+    drawColumnShader(now / 1000);
   }
 
   function showFunctionHint(row, moduleName, descText) {
@@ -4937,7 +4944,12 @@ void main() {
   }
 
   let lastFrame = performance.now();
+  let viaAnimateLoop = false;
   function animate(now) {
+    viaAnimateLoop = false;
+    if (!open) return;
+    viaAnimateLoop = true;
+    requestAnimationFrame(animate);
     const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
     lastFrame = now;
     if (open) {
@@ -5009,7 +5021,6 @@ void main() {
       updateGlassPhysics(dt);
       updateJelly(dt, now);
     }
-    requestAnimationFrame(animate);
   }
 
   /* ---------- Liquid glass button hover physics ---------- */
@@ -5486,19 +5497,6 @@ void main() {
   }
 
   function setOpen(value, holdFocus = false) {
-    if (value && !open && document.documentElement.classList.contains('webview-host')) {
-      // The WebView2 controller is hidden while the GUI is closed, so its
-      // renderer only resumes when shown. Wait for two painted frames before
-      // flipping the classes: the first one records the closed style, the
-      // second starts the same opening transition as the Electron overlay.
-      const pending = ++viaOpenPending;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (pending !== viaOpenPending || open) return;
-        setOpenNow(true, holdFocus);
-      }));
-      return;
-    }
-    if (!value) viaOpenPending++;
     setOpenNow(value, holdFocus);
   }
 
@@ -5509,6 +5507,9 @@ void main() {
       viaBgClosing = false;
       viaEscapeHeld = false;
       open = true;
+      document.body.classList.remove('via-idle');
+      if (!viaColumnLoop) { viaColumnLoop = true; requestAnimationFrame(columnBgFrame); }
+      if (!viaAnimateLoop) { lastFrame = performance.now(); viaAnimateLoop = true; requestAnimationFrame(animate); }
       if (document.documentElement.classList.contains('webview-host') && viaBgShown) {
         // The host prewarms the live frame while hidden; keep it on screen so
         // the opaque WebView2 page never flashes #04060a on open or reopen.
@@ -5565,6 +5566,7 @@ void main() {
         // Keep the last live backdrop and gui-open until the host hides the
         // controller; dropping them here would expose the opaque #04060a
         // page for the ~55 ms between the CSS fade and SetIsVisible(false).
+        document.body.classList.add('via-idle');
         if (viaBgShown) viaBgShowImmediate();
         return;
       }
@@ -5864,14 +5866,12 @@ void main() {
   }
 
   build();
-  requestAnimationFrame(columnBgFrame);
   viaRestoreState();
   // Compile the column shader and warm the blur filter while the page is
   // hidden: otherwise their first use stalls the opening frames, which shows
   // up as a frozen, half-blurred backdrop during the open transition.
   warmColumnShader();
   viaStartStateWatcher();
-  requestAnimationFrame(animate);
   // Hand the restored module configuration to the native host before `ready`.
   notifyHost({ type: 'state', payload: viaCollectState() });
 
@@ -6228,6 +6228,7 @@ void main() {
       const width = data.width | 0;
       const height = data.height | 0;
       const slot = data.slot | 0;
+      const fresh = !!data.fresh;
       let buffer = null;
       try {
         buffer = typeof event.getBuffer === 'function' ? event.getBuffer() : null;
@@ -6235,6 +6236,9 @@ void main() {
           const needed = width * height * 4;
           if (buffer.byteLength >= needed) {
             viaBgCommitRaw(new Uint8Array(buffer, 0, needed), width, height);
+            if (fresh && viaBgShown) {
+              requestAnimationFrame(() => notifyHost({ type: 'freshPainted' }));
+            }
           }
         }
       } catch (error) {
