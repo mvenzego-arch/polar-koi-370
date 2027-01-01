@@ -3,7 +3,6 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const readline = require('readline');
-const net = require('net');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
@@ -35,8 +34,6 @@ let focusTimer = 0;
 let openedAt = 0;
 let pendingEscapeFocus = false;
 let pendingEscapeClick = false;
-let hudHover = false;
-let overlayClosedAt = 0;
 let focusReleaseTimer = 0;
 let overlayFocusable = true;
 
@@ -114,7 +111,7 @@ function onBackgroundFrame(jpeg) {
 
 function applyOverlayMouseMode() {
   if (!win || win.isDestroyed()) return;
-  const interactive = !!open || !!hudHover;
+  const interactive = !!open;
   if (interactive) {
     try { win.setIgnoreMouseEvents(false); } catch {}
   } else {
@@ -162,7 +159,6 @@ function openOverlay() {
   focusReleaseTimer = 0;
   pendingEscapeFocus = false;
   open = true;
-  hudHover = false;
   openedAt = Date.now();
   wasCapturedBeforeOpen = !game.cursorShowing;
   const bounds = physicalToDipRect(game);
@@ -170,7 +166,6 @@ function openOverlay() {
   try { win.setBounds(bounds, false); } catch {}
   writeState(true);
   sendToPage({ type: 'setOpen', value: true });
-  sendGameState(game);
   clearInterval(focusTimer);
   focusTimer = setInterval(checkFocusLoss, 120);
   try {
@@ -199,8 +194,6 @@ function checkFocusLoss() {
 function closeOverlay(focusGame, holdFocus = false) {
   if (!open) return;
   open = false;
-  hudHover = false;
-  overlayClosedAt = Date.now();
   clearTimeout(closeTimer);
   clearInterval(focusTimer);
   focusTimer = 0;
@@ -288,7 +281,6 @@ function onWatcherLine(line) {
     log(`game window found ${JSON.stringify(rect)}`);
   }
   game = rect;
-  sendGameState(rect);
   if (rect.min || !rect.visible) {
     if (open) closeOverlay(true);
     return;
@@ -335,176 +327,6 @@ function startBackgroundCapture() {
   bgcap.on('exit', () => { if (!shuttingDown) log('bgcap exited'); });
 }
 
-// ------------------------------------------------------------------ HUD control link
-const CONTROL_PATH = path.join(app.getPath('temp'), 'horizon-control.json');
-const controlSeq = ['state', 'status', 'state', 'effects', 'state', 'inventory', 'state', 'entities', 'state', 'messages'];
-const controlLatest = { state: null, status: null, inventory: null, effects: null, entities: null, messages: null };
-let controlSocket = null;
-let controlBuffer = '';
-let controlAuthPending = false;
-let controlAuthed = false;
-let controlInflight = null;
-let controlTickIndex = 0;
-let controlReconnectTimer = 0;
-let controlPollTimer = 0;
-let hudSendTimer = 0;
-let lastHudSent = 0;
-
-function sendGameState(rect) {
-  if (!rect) return;
-  sendToPage({
-    type: 'gameState',
-    payload: {
-      active: !!((rect.foreground || open || Date.now() - overlayClosedAt < 350) && !rect.min && rect.visible),
-      foreground: !!rect.foreground,
-      minimized: !!rect.min,
-      visible: !!rect.visible
-    }
-  });
-}
-
-function sendHud() {
-  hudSendTimer = 0;
-  lastHudSent = Date.now();
-  if (!webReady) return;
-  sendToPage({
-    type: 'hudData',
-    payload: {
-      connected: controlAuthed,
-      state: controlLatest.state,
-      status: controlLatest.status,
-      inventory: controlLatest.inventory,
-      effects: controlLatest.effects,
-      entities: controlLatest.entities,
-      messages: controlLatest.messages
-    }
-  });
-}
-
-function scheduleHudSend(force) {
-  if (force) {
-    if (hudSendTimer) { clearTimeout(hudSendTimer); hudSendTimer = 0; }
-    sendHud();
-    return;
-  }
-  if (hudSendTimer) return;
-  const delay = Math.max(20, 85 - (Date.now() - lastHudSent));
-  hudSendTimer = setTimeout(sendHud, delay);
-}
-
-function scheduleControlReconnect(ms) {
-  if (shuttingDown || controlReconnectTimer) return;
-  controlReconnectTimer = setTimeout(() => {
-    controlReconnectTimer = 0;
-    connectControl();
-  }, ms);
-}
-
-function connectControl() {
-  if (controlSocket || shuttingDown) return;
-  let endpoint = null;
-  try {
-    endpoint = JSON.parse(fs.readFileSync(CONTROL_PATH, 'utf8'));
-  } catch {
-    endpoint = null;
-  }
-  if (!endpoint || typeof endpoint !== 'object' || typeof endpoint.port !== 'number' || typeof endpoint.token !== 'string') {
-    scheduleControlReconnect(900);
-    return;
-  }
-  const sock = net.createConnection({ host: '127.0.0.1', port: endpoint.port });
-  controlSocket = sock;
-  controlBuffer = '';
-  controlAuthPending = true;
-  controlAuthed = false;
-  controlInflight = null;
-  sock.setNoDelay(true);
-  sock.on('connect', () => {
-    try { sock.write('auth ' + endpoint.token + '\n'); } catch {}
-  });
-  sock.on('data', (chunk) => {
-    controlBuffer += chunk.toString('utf8');
-    let idx = controlBuffer.indexOf('\n');
-    while (idx >= 0) {
-      const line = controlBuffer.slice(0, idx).trim();
-      controlBuffer = controlBuffer.slice(idx + 1);
-      if (line) handleControlLine(sock, line);
-      if (sock !== controlSocket) break;
-      idx = controlBuffer.indexOf('\n');
-    }
-  });
-  sock.on('error', () => {});
-  sock.on('close', () => {
-    if (controlSocket === sock) {
-      const wasConnected = controlAuthed;
-      controlSocket = null;
-      controlAuthed = false;
-      controlAuthPending = false;
-      controlInflight = null;
-      if (wasConnected) scheduleHudSend(true);
-    }
-    scheduleControlReconnect(700);
-  });
-}
-
-function handleControlLine(sock, line) {
-  if (sock !== controlSocket) return;
-  if (controlAuthPending) {
-    controlAuthPending = false;
-    if (line.indexOf('"ok"') >= 0) {
-      controlAuthed = true;
-      scheduleHudSend(true);
-    } else {
-      try { sock.destroy(); } catch {}
-    }
-    return;
-  }
-  const cmd = controlInflight;
-  controlInflight = null;
-  if (cmd) {
-    let parsed = null;
-    try { parsed = JSON.parse(line); } catch { parsed = null; }
-    if (parsed && !parsed.error && !parsed.kind) controlLatest[cmd] = parsed;
-    scheduleHudSend();
-  }
-  pumpControl(sock);
-}
-
-function pumpControl(sock) {
-  if (!sock || sock !== controlSocket || !controlAuthed || controlInflight || sock.destroyed || !sock.writable) return;
-  const cmd = controlSeq[controlTickIndex % controlSeq.length];
-  controlTickIndex++;
-  controlInflight = cmd;
-  try {
-    sock.write(cmd + '\n');
-  } catch {
-    controlInflight = null;
-  }
-}
-
-function startControl() {
-  connectControl();
-  if (!controlPollTimer) {
-    controlPollTimer = setInterval(() => {
-      if (controlSocket && controlAuthed) pumpControl(controlSocket);
-      else if (!controlSocket) connectControl();
-    }, 95);
-  }
-}
-
-function stopControl() {
-  clearTimeout(controlReconnectTimer);
-  clearInterval(controlPollTimer);
-  clearTimeout(hudSendTimer);
-  controlReconnectTimer = 0;
-  controlPollTimer = 0;
-  hudSendTimer = 0;
-  if (controlSocket) {
-    try { controlSocket.destroy(); } catch {}
-    controlSocket = null;
-  }
-}
-
 function createWindow() {
   win = new BrowserWindow({
     width: 1280,
@@ -544,17 +366,10 @@ ipcMain.on('via-msg', (_event, message) => {
     webReady = true;
     log('page ready');
     if (game) attachOverlay();
-    if (game) sendGameState(game);
-    sendHud();
     if (AUTO_OPEN && game && game.foreground && !autoOpened) {
       autoOpened = true;
       openOverlay();
     }
-    return;
-  }
-  if (message.type === 'hudHover') {
-    hudHover = !!message.value;
-    applyOverlayMouseMode();
     return;
   }
   if (message.type === 'opened') {
@@ -594,7 +409,6 @@ app.whenReady().then(() => {
   createWindow();
   startWatcher();
   startBackgroundCapture();
-  startControl();
 });
 
 app.on('window-all-closed', (event) => {
@@ -602,7 +416,6 @@ app.on('window-all-closed', (event) => {
 });
 
 app.on('before-quit', () => {
-  stopControl();
   writeState(false);
   try { if (watcher) watcher.kill(); } catch {}
   try { if (bgcap) bgcap.kill(); } catch {}

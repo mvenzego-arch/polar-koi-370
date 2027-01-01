@@ -23,7 +23,8 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertNotIn("html.webview-host #via-bg { display: none !important; }", self.page)
         self.assertNotIn('id="via-menu-bg"', self.page)
         self.assertIn("window.__viaSetBackground", self.page)
-        self.assertIn("viaBgQueue.push(img)", self.page)
+        self.assertIn("function viaBgCommitRaw(pixels, width, height)", self.page)
+        self.assertIn("ctx.putImageData(pixels, 0, 0)", self.page)
 
     def test_webview_host_prewarms_and_keeps_backdrop_without_black_flash(self) -> None:
         self.assertIn("message.type === 'prime'", self.page)
@@ -40,28 +41,32 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("document.body.classList.remove('via-closing', 'via-prewarmed')", self.page)
         self.assertIn("message.type === 'prewarm'", self.page)
         self.assertIn("viaPrewarmRequested", self.page)
-        self.assertIn("if (!viaPrewarmRequested) return;", self.page)
+        self.assertIn("const allowed = open || viaBgClosing || viaPrewarmRequested;", self.page)
         self.assertIn("html, body { background: #04060a !important; }", self.page)
         self.assertNotIn("html.webview-host #via-bg { display: none !important; }", self.page)
         self.assertIn("backgroundReady", self.readme)
         self.assertIn("painted", self.readme)
 
-    def test_clickgui_blurs_backdrop_smoothly_and_keeps_hud_crisp_below_windows(self) -> None:
-        self.assertIn("const VIA_BG_BLUR_PX = 8;", self.page)
-        self.assertIn("function viaBgAnimateBlur(target, duration)", self.page)
-        self.assertIn("viaBgAnimateBlur(VIA_BG_BLUR_PX, 320);", self.page)
-        self.assertIn("viaBgAnimateBlur(0, 160);", self.page)
-        self.assertIn("viaBgCtx.filter = 'blur('", self.page)
+    def test_clickgui_blurs_backdrop_smoothly_without_hud_overlay(self) -> None:
+        self.assertIn("ctx.putImageData(pixels, 0, 0)", self.page)
+        self.assertIn("getContext('2d', { alpha: false })", self.page)
+        self.assertIn("viaBgClosing", self.page)
+        self.assertNotIn("viaBgCtx.filter", self.page)
+        self.assertNotIn("viaBgAnimateBlur", self.page)
+        self.assertNotIn("VIA_BG_BLUR_PX", self.page)
         self.assertNotIn("body.gui-open:not(.via-closing) #via-bg canvas", self.page)
-        self.assertIn("viaHudLayerBox.id = 'via-hud-layer'", self.page)
-        self.assertIn("z-index: 6;", self.page)
-        self.assertIn("window.__viaSetHudLayer", self.page)
-        self.assertIn("message.type === 'hudLayer'", self.page)
-        self.assertIn("body.gui-open #via-hud-layer", self.page)
-        self.assertIn("body.via-prewarmed #via-hud-layer", self.page)
-        self.assertIn("#via-hud-layer", self.readme)
-        self.assertIn("без HUD", self.readme)
-        self.assertIn("плавно уходит в размытие", self.readme)
+        self.assertNotIn("hud", self.page.lower())
+        self.assertNotIn("#via-hud-layer", self.readme)
+        self.assertNotIn("отдельным прозрачным слоем", self.readme)
+        self.assertNotIn("~8 Гц", self.readme)
+        self.assertNotIn("Нативный HUD поверх игры сохранён", self.readme)
+        self.assertIn("Пользовательский HUD вырезан", self.readme)
+        self.assertIn("штатный HUD игры", self.readme)
+        self.assertIn("GPU через wgpu", self.readme)
+        self.assertIn("без CSS-фильтра", self.readme)
+        self.assertIn("0 → 8px за 320 мс", self.readme)
+        self.assertIn("8 → 0px за 160 мс", self.readme)
+        self.assertIn("не ограничена 60 Гц", self.readme)
 
     def test_shared_buffer_live_backdrop_beats_png_transport(self) -> None:
         self.assertIn("sharedbufferreceived", self.page)
@@ -70,13 +75,10 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("new ImageData(bytes.subarray(0, needed), width, height)", self.page)
         self.assertIn("host.releaseBuffer(buffer)", self.page)
         self.assertIn("type: 'bgRelease'", self.page)
-        self.assertIn("viaBgRawDirty", self.page)
-        self.assertIn("viaEnsureBackground();\n    viaBgRawDirty = true;", self.page)
+        self.assertIn("viaBgCommitRaw(pixels, width, height)", self.page)
         self.assertIn("общую память WebView2", self.readme)
         self.assertIn("RGBA", self.readme)
-        self.assertIn("~60 раз в секунду", self.readme)
-        self.assertIn("~60 Гц", self.readme)
-        self.assertIn("~8 Гц", self.readme)
+        self.assertNotIn("~8 Гц", self.readme)
 
     def test_clickgui_column_backgrounds_include_main_menu_shaders(self) -> None:
         for preset in (
@@ -123,6 +125,14 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("Все настройки...", self.readme)
         self.assertIn("options.txt", self.readme)
         self.assertIn("Настройки", self.readme)
+
+    def test_legacy_electron_host_drops_hud_control_link(self) -> None:
+        main = (ROOT / "via-clickgui" / "app" / "main.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("hud", main.lower())
+        self.assertNotIn("gameState", main)
+        self.assertNotIn("horizon-control.json", main)
 
     def test_runtime_state_files_are_ignored(self) -> None:
         ignore = (ROOT / ".gitignore").read_text(encoding="utf-8", errors="replace")
