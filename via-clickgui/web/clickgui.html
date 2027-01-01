@@ -3696,13 +3696,26 @@ void main() {
     osc.stop(t0 + duration + 0.03);
   }
 
+  function ensureNoiseBuffer(ctx) {
+    if (noiseBuffer) return noiseBuffer;
+    const length = Math.max(1, Math.floor(ctx.sampleRate * 0.4));
+    noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+    return noiseBuffer;
+  }
+
+  // Creating the AudioContext on the first open blocked the page's main
+  // thread for tens of milliseconds. Build it during startup instead.
+  function warmUiAudio() {
+    try {
+      const ctx = getAudioContext();
+      if (ctx) ensureNoiseBuffer(ctx);
+    } catch (error) {}
+  }
+
   function uiNoise(ctx, out, start, duration, peak, options = {}) {
-    if (!noiseBuffer) {
-      const length = Math.max(1, Math.floor(ctx.sampleRate * 0.4));
-      noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
-    }
+    if (!noiseBuffer) ensureNoiseBuffer(ctx);
     const t0 = ctx.currentTime + start;
     const src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
@@ -5455,6 +5468,23 @@ void main() {
     suppressNextJellyClick();
   }
 
+  function viaPreprimeUi(done) {
+    if (open) { done(); return; }
+    root.classList.add('opening-smooth');
+    document.body.classList.add('gui-open');
+    root.classList.add('open');
+    try { drawColumnShader(performance.now() / 1000); } catch (error) {}
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (open) { done(); return; }
+      try { drawColumnShader(performance.now() / 1000); } catch (error) {}
+      root.classList.remove('open');
+      document.body.classList.remove('gui-open');
+      void root.offsetWidth;
+      root.classList.remove('opening-smooth');
+      requestAnimationFrame(() => requestAnimationFrame(() => done()));
+    }));
+  }
+
   function setOpen(value, holdFocus = false) {
     if (value && !open && document.documentElement.classList.contains('webview-host')) {
       // The WebView2 controller is hidden while the GUI is closed, so its
@@ -5490,12 +5520,10 @@ void main() {
         viaResetBackground();
       }
       document.body.classList.remove('via-closing', 'via-prewarmed');
+      if (!wasOpen) root.classList.add('opening-smooth');
       document.body.classList.add('gui-open');
       root.classList.add('open');
       if (!wasOpen) {
-        root.classList.remove('opening-smooth');
-        void root.offsetWidth;
-        root.classList.add('opening-smooth');
         clearTimeout(viaOpenAnimationTimer);
         viaOpenAnimationTimer = setTimeout(() => root.classList.remove('opening-smooth'), 340);
         playUiSound('open');
@@ -5855,7 +5883,7 @@ void main() {
       if (message.type === 'setOpen') setOpen(!!message.value);
       else if (message.type === 'prewarm') viaPrewarmRequested = true;
       else if (message.type === 'prime') {
-        requestAnimationFrame(() => requestAnimationFrame(() => notifyHost({ type: 'painted' })));
+        viaPreprimeUi(() => notifyHost({ type: 'painted' }));
       }
       else if (message.type === 'toggle') setOpen(!open);
       else if (message.type === 'background' && message.payload) window.__viaSetBackground(message.payload);
@@ -6095,10 +6123,10 @@ void main() {
   // Raw shared-memory frame: already blurred at full resolution on the GPU.
   // Upload it straight into the visible canvas; no per-frame filter, no queue.
   function viaBgCommitRaw(bytes, width, height) {
-    const allowed = open || viaBgClosing || viaPrewarmRequested;
+    const allowed = open || viaBgClosing || viaPrewarmRequested || viaBgShown;
     if (!allowed) return;
     if (!viaBgPutBytes(bytes, width, height)) return;
-    if (open || viaBgClosing) return;
+    if (open || viaBgClosing || !viaPrewarmRequested) return;
     // Prewarm while hidden: show this frame immediately so the open starts
     // with a live backdrop and never exposes the opaque #04060a page.
     viaPrewarmRequested = false;
@@ -6219,6 +6247,7 @@ void main() {
     });
   })();
 
+  setTimeout(warmUiAudio, 50);
   notifyHost({ type: 'ready' });
 })();
 </script>
