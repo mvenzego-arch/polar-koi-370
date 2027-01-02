@@ -275,38 +275,95 @@
 
           <section class="settings-panel" id="panel-files" role="tabpanel" aria-labelledby="tab-files" hidden>
             <div class="set-block">
-              <label class="set-title" for="gameDirInput">Папка игры</label>
-              <div class="set-hint">Здесь хранятся ресурсы, миры, скриншоты и настройки клиента. Путь можно изменить в любой момент.</div>
+              <div class="dir-head">
+                <span class="dir-icon"><span class="icon-box" data-icon="folder-open"></span></span>
+                <div>
+                  <div class="set-title">Директория игры</div>
+                  <div class="set-hint">Папка для хранения общих файлов игры и библиотек.</div>
+                </div>
+              </div>
+              <div class="dir-path-label">Директория</div>
               <div class="path-row">
                 <div class="path-field" id="gameDirField">
                   <span class="icon-box" data-icon="folder-open"></span>
-                  <input class="path-input" id="gameDirInput" type="text" value="D:\Games\Via DLC" spellcheck="false" autocomplete="off" aria-label="Папка игры">
+                  <input class="path-input" id="gameDirInput" type="text" value="D:\Games\Via DLC" spellcheck="false" autocomplete="off" aria-label="Директория игры">
                 </div>
-                <button class="btn" id="browseDirBtn" type="button">Выбрать…</button>
-                <button class="btn icon-btn" id="openDirBtn" type="button" aria-label="Открыть папку игры" title="Открыть папку игры"><span class="icon-box" data-icon="external-link"></span></button>
+                <button class="btn" id="browseDirBtn" type="button">Выбрать</button>
               </div>
               <div class="field-error" id="gameDirError" hidden>Укажи папку игры</div>
+              <div class="dir-note"><span class="icon-box" data-icon="info"></span>При выборе другой папки существующие файлы перенесены не будут</div>
 
               <div class="tree">
                 <div class="tree-root"><span class="icon-box" data-icon="folder-open"></span><span id="treeRoot">D:\Games\Via DLC</span></div>
                 <div class="tree-row"><span class="tree-name">resources\26.3</span><span class="tree-size">1.9 ГБ · 128 файлов</span></div>
                 <div class="tree-row"><span class="tree-name">saves</span><span class="tree-size">412 МБ</span></div>
                 <div class="tree-row"><span class="tree-name">screenshots</span><span class="tree-size">38 МБ</span></div>
+                <div class="tree-row"><span class="tree-name">logs</span><span class="tree-size">12 МБ</span></div>
                 <div class="tree-row"><span class="tree-name">options.txt</span><span class="tree-size">5 КБ</span></div>
               </div>
-
-              <div class="disk-head"><span class="set-title">Занято на диске</span><span class="disk-summary" id="diskSummary">2.4 ГБ · свободно 89 ГБ</span></div>
-              <div class="disk-bar" role="img" aria-label="Занято 2.4 ГБ из 91 ГБ"><div class="disk-fill"></div></div>
-              <div class="disk-legend"><span><i class="legend-dot accent"></i>Ресурсы 1.9 ГБ</span><span><i class="legend-dot"></i>Миры 412 МБ</span><span><i class="legend-dot"></i>Скриншоты 38 МБ</span></div>
             </div>
 
             <div class="set-block">
-              <div class="set-row">
+              <div class="dir-head">
+                <span class="dir-icon"><span class="icon-box" data-icon="hard-drive"></span></span>
                 <div>
-                  <div class="set-title">Целостность файлов</div>
-                  <div class="set-hint">Проверить ресурсы 26.3 перед запуском. Ничего не скачивается, файлы сверяются с манифестом.</div>
+                  <div class="set-title">Директория профилей</div>
+                  <div class="set-hint">Папка для профилей, логов и кэша лаунчера.</div>
                 </div>
-                <button class="btn" id="checkFilesBtn" type="button"><span class="icon-box" data-icon="shield-check"></span><span id="checkFilesLabel">Проверить файлы</span></button>
+              </div>
+              <div class="dir-path-label">Директория</div>
+              <div class="path-row">
+                <div class="path-field" id="dataDirField">
+                  <span class="icon-box" data-icon="folder-open"></span>
+                  <input class="path-input" id="dataDirInput" type="text" value="%APPDATA%\Via\Launcher" spellcheck="false" autocomplete="off" aria-label="Директория профилей">
+                </div>
+                <button class="btn" id="browseDataDirBtn" type="button">Выбрать</button>
+              </div>
+              <div class="dir-note"><span class="icon-box" data-icon="info"></span>При выборе другой папки существующие файлы перенесены не будут</div>
+            </div>
+
+            <div class="set-block">
+              <div class="set-title">Место на диске</div>
+              <div class="set-hint">Сколько места занимают файлы клиента и сколько осталось на диске.</div>
+              <div class="storage-cards">
+                <div class="storage-card">
+                  <span class="storage-label">Всего на диске</span>
+                  <span class="storage-value" id="diskUsedTotal">2.4 ГБ</span>
+                </div>
+                <div class="storage-card">
+                  <span class="storage-label">Ресурсы 26.3</span>
+                  <span class="storage-value">1.9 ГБ</span>
+                </div>
+                <div class="storage-card">
+                  <span class="storage-label">Свободно на диске</span>
+                  <span class="storage-value" id="diskFreeTotal">89 ГБ</span>
+                  <span class="storage-sub">из 91 ГБ</span>
+                </div>
+              </div>
+              <div class="disk-bar segmented-bar" role="img" aria-label="Занято 2.4 ГБ: ресурсы 1.9 ГБ, миры 412 МБ, скриншоты 38 МБ, логи 12 МБ, кэш 6 МБ">
+                <span class="seg seg-resources" style="width: 78.5%"></span>
+                <span class="seg seg-saves" style="width: 17%"></span>
+                <span class="seg seg-shots" style="width: 1.6%"></span>
+                <span class="seg seg-logs" style="width: 0.6%"></span>
+                <span class="seg seg-cache" style="width: 0.3%"></span>
+              </div>
+              <div class="disk-legend storage-legend">
+                <span><i class="legend-dot accent"></i>Ресурсы <b>1.9 ГБ</b></span>
+                <span><i class="legend-dot saves"></i>Миры <b>412 МБ</b></span>
+                <span><i class="legend-dot shots"></i>Скриншоты <b>38 МБ</b></span>
+                <span><i class="legend-dot logs"></i>Логи <b>12 МБ</b></span>
+                <span><i class="legend-dot cache"></i>Кэш <b>6 МБ</b></span>
+                <span><i class="legend-dot updates"></i>Обновления <b>0 Б</b></span>
+              </div>
+            </div>
+
+            <div class="set-block">
+              <div class="set-title">Обслуживание</div>
+              <div class="set-hint">Проверить ресурсы игры или открыть нужную папку. Файлы сверяются с манифестом, ничего не скачивается.</div>
+              <div class="quick-actions">
+                <button class="btn primary" id="checkFilesBtn" type="button"><span class="icon-box" data-icon="shield-check"></span><span id="checkFilesLabel">Проверить файлы</span></button>
+                <button class="btn" id="openDirBtn" type="button"><span class="icon-box" data-icon="folder-open"></span>Папка игры</button>
+                <button class="btn" id="openLogsDirBtn" type="button"><span class="icon-box" data-icon="scroll-text"></span>Папка логов</button>
               </div>
               <div class="check-status" id="filesCheckStatus">128 файлов · 1.9 ГБ</div>
             </div>
@@ -323,6 +380,15 @@
           </section>
 
           <section class="settings-panel" id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance" hidden>
+            <div class="set-block">
+              <div class="set-row">
+                <div>
+                  <div class="set-title">Язык интерфейса</div>
+                  <div class="set-hint">Английская локализация появится вместе с настольной сборкой.</div>
+                </div>
+                <span class="static-pill">Русский</span>
+              </div>
+            </div>
             <div class="set-block">
               <div class="set-title">Фон окна</div>
               <div class="set-hint">Те же шейдеры, что в главном меню Via DLC. Анимация останавливается при уменьшении движения.</div>
