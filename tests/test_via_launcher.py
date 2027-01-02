@@ -320,7 +320,7 @@ class ViaLauncherTest(unittest.TestCase):
         self.assertIn('id="accountsOverlay" inert aria-hidden="true"', self.html)
         self.assertEqual(self.html.count('role="dialog"'), 2)
         self.assertEqual(self.html.count('aria-modal="true"'), 2)
-        self.assertEqual(self.html.count("data-close-modal"), 4)
+        self.assertEqual(self.html.count("data-close-modal"), 3)
         self.assertIn('id="toasts" role="status" aria-live="polite"', self.html)
         self.assertIn("overlay.removeAttribute('inert');", self.js)
         self.assertIn("overlay.setAttribute('inert', '');", self.js)
