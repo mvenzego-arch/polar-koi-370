@@ -135,7 +135,7 @@
     height: 0;
     opacity: 0;
     visibility: hidden;
-    border-radius: 8px;
+    border-radius: 14px;
     will-change: width, height, opacity;
   }
 
@@ -151,9 +151,7 @@
     background: var(--hud-panel);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
-    box-shadow:
-      inset 0 0 0 1px var(--hud-line),
-      0 4px 14px rgba(0, 0, 0, 0.28);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
   }
 
   .edit-ring {
@@ -162,14 +160,10 @@
     top: -3px;
     width: 0;
     height: 0;
-    border-radius: 11px;
+    border-radius: 17px;
     border: 1px solid var(--hud-accent);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 14px var(--hud-accent-soft);
     opacity: 0;
     pointer-events: none;
-  }
-  .hud-el.dragging .edit-ring {
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 0 3px var(--hud-accent-soft), 0 0 18px var(--hud-accent-soft);
   }
 
   /* shared bits */
@@ -370,7 +364,7 @@
     flex: none;
     width: 42px;
     height: 42px;
-    border-radius: 6px;
+    border-radius: 10px;
     overflow: hidden;
     box-shadow: inset 0 0 0 1px var(--hud-line);
   }
@@ -648,7 +642,7 @@
   .sh {
     display: flex;
     align-items: stretch;
-    min-width: 176px;
+    min-width: 204px;
     padding: 10px;
   }
   .sh-rows {
@@ -661,24 +655,24 @@
   .sh-rows > .ghost-note { align-self: center; }
   .sh-item {
     flex: none;
-    width: 74px;
-    height: 74px;
-    padding: 8px 5px 7px;
-    border-radius: 7px;
+    width: 88px;
+    height: 88px;
+    padding: 9px 7px 8px;
+    border-radius: 12px;
     box-shadow: inset 0 0 0 1px var(--hud-line);
     display: flex;
     flex-direction: column;
     align-items: center;
   }
-  .sh-item .ico { width: 26px; height: 26px; }
+  .sh-item .ico { width: 32px; height: 32px; }
   .sh-name {
     margin-top: 5px;
     max-width: 100%;
-    font-size: 9px;
-    font-weight: 480;
-    letter-spacing: 0.01em;
+    font-size: 10px;
+    font-weight: 520;
+    letter-spacing: 0.005em;
     line-height: 1;
-    color: var(--hud-text-sub);
+    color: var(--hud-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -692,16 +686,28 @@
     gap: 4px;
   }
   .sh-count {
-    font-size: 12px;
-    font-weight: 560;
+    display: inline-flex;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 620;
     line-height: 1;
     color: var(--hud-text);
     font-variant-numeric: tabular-nums;
   }
-  .sh-item .key-badge {
-    height: 16px;
-    min-width: 16px;
+  .sh-count i {
+    font-style: normal;
+    margin-right: 1px;
     font-size: 10px;
+    font-weight: 480;
+    color: var(--hud-text-sub);
+  }
+  .sh-item .key-badge {
+    height: 18px;
+    min-width: 18px;
+    padding: 0;
+    color: var(--hud-text-dim);
+    font-size: 10px;
+    font-weight: 520;
   }
 
   /* ============================================================
@@ -727,8 +733,8 @@
     display: flex;
     align-items: baseline;
     gap: 5px;
-    padding: 4px 8px;
-    border-radius: 5px;
+    padding: 4px 9px;
+    border-radius: 8px;
     background: var(--hud-panel-soft);
     white-space: nowrap;
     transform: translate(-50%, -100%) scale(var(--nt-scale, 1));
@@ -2881,7 +2887,7 @@
       `<div class="sh-item" title="${esc(h.name)}">` +
       `<span class="ico">${itemIcon({ icon: h.icon })}</span>` +
       `<span class="sh-name">${esc(h.name)}</span>` +
-      `<div class="sh-foot"><span class="sh-count">${esc(h.count)}</span><span class="key-badge">${esc(h.key)}</span></div>` +
+      `<div class="sh-foot"><span class="sh-count"><i>×</i>${esc(h.count)}</span><span class="key-badge">${esc(h.key)}</span></div>` +
       `</div>`).join('');
   }
 
@@ -2932,7 +2938,7 @@
       armor: { x: Math.max(4, W - 16 - 188), y: 283 },
       potions: { x: Math.max(4, W - 16 - 188), y: 356 },
       totem: { x: 16, y: Math.max(4, H - 70) },
-      serverhelper: { x: Math.max(4, W - 16 - 176), y: Math.max(4, H - 110) },
+      serverhelper: { x: Math.max(4, W - 16 - 204), y: Math.max(4, H - 124) },
       targethud: { x: Math.max(4, Math.round((W - 279) / 2)), y: Math.max(4, H - 129) }
     };
   }
@@ -2964,7 +2970,7 @@
         break;
       case 'potions': {
         const stackY = 16 + (kb ? kb.h : 112) + DOCK_GAP + (cd ? cd.h : 131) + DOCK_GAP + (ar ? ar.h : 61) + DOCK_GAP;
-        if (H < 700) { m.x = 16; m.y = 60; }
+        if (H < 730) { m.x = 16; m.y = 60; }
         else { m.x = Math.max(4, W - 16 - m.w); m.y = stackY; }
         break;
       }
