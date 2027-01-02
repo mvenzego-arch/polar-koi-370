@@ -237,25 +237,23 @@
 
             <div class="set-block reveal" style="--i:1">
               <div class="set-title">Вид окна игры</div>
-              <div class="set-hint">Полноэкранный режим записывается в options.txt перед запуском. Размер окна передаётся флагами --width и --height.</div>
+              <div class="set-hint">Полноэкранный режим записывается в options.txt перед запуском. В оконном режиме размер передаётся флагами --width и --height.</div>
               <div class="choice-grid window-grid" role="group" aria-label="Вид окна игры">
                 <button class="choice-card window-card" type="button" data-window-mode="fullscreen" aria-pressed="false">
                   <span class="choice-art"><span class="art-monitor"><span class="art-screen"><span class="art-cube"><span class="icon-box" data-icon="box"></span></span></span></span></span>
                   <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Полноэкранный</span>
-                </button>
-                <button class="choice-card window-card" type="button" data-window-mode="maximized" aria-pressed="false">
-                  <span class="choice-art"><span class="art-monitor"><span class="art-window art-window-full"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-cube"><span class="icon-box" data-icon="box"></span></span></span></span></span>
-                  <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Развёрнутый</span>
+                  <span class="choice-hint">options.txt: fullscreen:true</span>
                 </button>
                 <button class="choice-card window-card" type="button" data-window-mode="windowed" aria-pressed="true">
                   <span class="choice-art"><span class="art-monitor"><span class="art-window art-window-small"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-cube"><span class="icon-box" data-icon="box"></span></span></span></span></span>
                   <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Оконный</span>
+                  <span class="choice-hint">Размер окна через --width и --height</span>
                 </button>
               </div>
-              <div class="res-row">
+              <div class="res-row" id="resRow">
                 <div>
                   <div class="set-title small-title">Разрешение</div>
-                  <div class="set-hint">Для оконного и развёрнутого режима.</div>
+                  <div class="set-hint">Для оконного режима.</div>
                 </div>
                 <div class="select-wrap">
                   <select class="select" id="resolutionPreset" aria-label="Разрешение окна">
@@ -329,6 +327,7 @@
                 <label class="field-label" id="quickTargetLabel" for="quickTargetInput">Адрес сервера</label>
                 <input class="input quick-input" id="quickTargetInput" type="text" list="worldOptions" placeholder="host:port" spellcheck="false" autocomplete="off">
                 <datalist id="worldOptions"></datalist>
+                <div class="field-error" id="quickTargetError" hidden></div>
               </div>
             </div>
 

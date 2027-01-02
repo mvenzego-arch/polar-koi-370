@@ -134,6 +134,7 @@ code {
   height: 100%;
   display: block;
   z-index: 0;
+  pointer-events: none;
 }
 
 .bg-grain {
@@ -1428,9 +1429,7 @@ code {
   padding: 4px 6px 4px 4px;
   border-radius: 13px;
   border: 1px solid transparent;
-  transition: background 0.25s, border-color 0.25s;
-  animation: revealUp 0.4s var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 35ms);
+  transition: background 0.25s, border-color 0.25s, opacity 0.25s;
 }
 
 .account-row:hover {
@@ -2013,7 +2012,7 @@ code {
 }
 
 .window-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .behavior-grid {
@@ -2266,6 +2265,16 @@ code {
   margin-top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
+  transition: opacity 0.3s;
+}
+
+.res-row.is-disabled {
+  opacity: 0.45;
+}
+
+.res-row.is-disabled .select-wrap,
+.res-row.is-disabled .custom-res {
+  pointer-events: none;
 }
 
 .select-wrap {
@@ -2376,6 +2385,11 @@ code {
   font-size: 10px;
   color: var(--text-3);
   line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.preview-meta[data-tone="error"] {
+  color: #e3a3a3;
 }
 
 /* Files tab */
@@ -2699,6 +2713,23 @@ code {
   background: #f4f7fa;
 }
 
+.switch:disabled,
+.input:disabled,
+.select:disabled,
+.path-input:disabled,
+.range:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.world-card:disabled,
+.account-pick:disabled,
+.ghost-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
 .dev-grid {
   display: flex;
   flex-direction: column;
@@ -2748,6 +2779,7 @@ code {
 }
 
 .toast {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 9px;
