@@ -534,13 +534,21 @@
         </div>
         <button class="icon-btn" type="button" data-close-modal aria-label="Закрыть аккаунты"><span class="icon-box" data-icon="x"></span></button>
       </header>
-      <div class="accounts-body">
-        <div class="accounts-list" id="accountsList"></div>
-        <div class="add-account">
-          <input class="input" id="accountNameInput" type="text" maxlength="16" placeholder="Новый ник" spellcheck="false" autocomplete="off" aria-label="Новый ник">
-          <button class="btn primary" id="addAccountBtn" type="button"><span class="icon-box" data-icon="plus"></span>Добавить</button>
+      <div class="accounts-layout">
+        <aside class="account-preview" aria-label="Выбранный аккаунт">
+          <div class="account-preview-avatar" id="accountPreviewAvatar">KO</div>
+          <div class="account-preview-name" id="accountPreviewName">Koi</div>
+          <div class="account-preview-meta">Офлайн-аккаунт</div>
+          <p class="account-preview-note">Скин и вход через Microsoft появятся в настольной версии.</p>
+        </aside>
+        <div class="accounts-body">
+          <div class="accounts-list" id="accountsList"></div>
+          <div class="add-account">
+            <input class="input" id="accountNameInput" type="text" maxlength="16" placeholder="Новый ник" spellcheck="false" autocomplete="off" aria-label="Новый ник">
+            <button class="btn primary" id="addAccountBtn" type="button"><span class="icon-box" data-icon="plus"></span>Добавить</button>
+          </div>
+          <div class="field-error" id="accountError" hidden></div>
         </div>
-        <div class="field-error" id="accountError" hidden></div>
       </div>
       <footer class="accounts-foot" id="accountsSummary">3 аккаунта · via-alts.txt</footer>
     </section>
