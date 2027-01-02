@@ -29,8 +29,8 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("function viaBgGlBytes(bytes, width, height)", self.page)
 
     def test_webview_host_prewarms_and_keeps_backdrop_without_black_flash(self) -> None:
-        self.assertIn("message.type === 'prime'", self.page)
-        self.assertIn("notifyHost({ type: 'painted' })", self.page)
+        self.assertIn("message.type === 'stage'", self.page)
+        self.assertIn("notifyHost({ type: 'staged' })", self.page)
         self.assertIn("notifyHost({ type: 'backgroundReady' })", self.page)
         self.assertIn("function viaBgPrewarm(payload)", self.page)
         self.assertIn("body:not(.gui-open):not(.via-prewarmed) #via-bg", self.page)
@@ -44,13 +44,17 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("message.type === 'prewarm'", self.page)
         self.assertIn("viaPrewarmRequested", self.page)
         self.assertIn("const allowed = open || viaBgClosing || viaPrewarmRequested || viaBgShown;", self.page)
-        self.assertIn("function viaPreprimeUi(done)", self.page)
+        self.assertIn("function viaStageWarmStart(ms)", self.page)
+        self.assertIn("function viaBuildRevealAnims()", self.page)
+        self.assertIn("function viaPlayRevealAnims()", self.page)
+        self.assertIn("function viaPauseCssAnims()", self.page)
         self.assertIn("setTimeout(warmUiAudio, 50)", self.page)
         self.assertIn("function warmUiAudio()", self.page)
         self.assertIn("html, body { background: #04060a !important; }", self.page)
         self.assertNotIn("html.webview-host #via-bg { display: none !important; }", self.page)
         self.assertIn("backgroundReady", self.readme)
-        self.assertIn("painted", self.readme)
+        self.assertIn("staged", self.readme)
+        self.assertIn("WAAPI", self.readme)
 
     def test_clickgui_blurs_backdrop_smoothly_without_hud_overlay(self) -> None:
         self.assertIn("ctx.putImageData(new ImageData(clamped, width, height), 0, 0)", self.page)
@@ -84,6 +88,9 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
             "requestAnimationFrame(() => notifyHost({ type: 'freshPainted' }))",
             self.page,
         )
+        self.assertNotIn("function viaPreprimeUi", self.page)
+        self.assertNotIn("type: 'prime'", self.page)
+        self.assertIn("fill: 'backwards'", self.page)
         self.assertIn("document.body.classList.add('via-idle')", self.page)
         self.assertNotIn("const pending = ++viaOpenPending", self.page)
         self.assertNotIn("renderer only resumes when shown", self.page)

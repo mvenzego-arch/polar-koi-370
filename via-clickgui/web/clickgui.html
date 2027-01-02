@@ -2576,6 +2576,13 @@
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.16, 1, 0.3, 1), cubic-bezier(0.2, 0, 0, 1), cubic-bezier(0.2, 0, 0, 1), ease, ease !important;
     transition-delay: calc(var(--i) * 12ms), calc(var(--i) * 12ms), 0s, 0s, 0s, 0s !important;
   }
+  /* Parked warm pass: the open layout paints once while the controller is
+     hidden behind layered alpha 1, with page transitions suppressed. */
+  body.via-warming .clickgui,
+  body.via-warming .clickgui * {
+    transition: none !important;
+    animation: none !important;
+  }
   /* ---------- ClickGUI opacity ---------- */
   body { opacity: 1; }
   .clickgui { opacity: 1; }
@@ -2998,8 +3005,11 @@
   const sliderStates = new Map();
   const liquidStates = new Map();
   let open = false;
-  let viaOpenAnimationTimer = 0;
   let viaCloseTimer = 0;
+  let viaStageWarm = false;
+  let viaStageTimer = 0;
+  let viaStageToken = 0;
+  const VIA_STAGE_MS = 300;
   let viaEscapeHeld = false;
   let guiStyle = 'cs';
   let verticalCategory = 0;
@@ -3455,7 +3465,7 @@ void main() {
   let viaColumnLoop = false;
   function columnBgFrame(now) {
     viaColumnLoop = false;
-    if (!open) return;
+    if (!open && !viaStageWarm) return;
     viaColumnLoop = true;
     requestAnimationFrame(columnBgFrame);
     drawColumnShader(now / 1000);
@@ -4947,7 +4957,7 @@ void main() {
   let viaAnimateLoop = false;
   function animate(now) {
     viaAnimateLoop = false;
-    if (!open) return;
+    if (!open && !viaStageWarm) return;
     viaAnimateLoop = true;
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
@@ -5479,21 +5489,119 @@ void main() {
     suppressNextJellyClick();
   }
 
-  function viaPreprimeUi(done) {
-    if (open) { done(); return; }
-    root.classList.add('opening-smooth');
+  let viaRevealAnims = [];
+  let viaCloseAnim = null;
+
+  // Paused compositor animations carry the open cascade. Keeping them armed
+  // at their pre-open values means setOpen only plays them; it never asks the
+  // renderer to recalculate style or rasterise the open tree in view.
+  function viaBuildRevealAnims() {
+    viaRevealAnims = [];
+    const cols = root.querySelectorAll('.column');
+    cols.forEach((el, index) => {
+      try {
+        const anim = el.animate([
+          { opacity: 0, transform: 'translateY(12px) scale(0.99)' },
+          { opacity: 1, transform: 'translateY(0) scale(1)' }
+        ], {
+          duration: 220,
+          delay: index * 12,
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          fill: 'backwards'
+        });
+        anim.pause();
+        anim.currentTime = 0;
+        viaRevealAnims.push(anim);
+      } catch (error) {}
+    });
+    const backdrop = root.querySelector('.backdrop');
+    if (backdrop) {
+      try {
+        const fade = backdrop.animate([
+          { opacity: 0 },
+          { opacity: 1 }
+        ], { duration: 180, easing: 'ease-out', fill: 'backwards' });
+        fade.pause();
+        fade.currentTime = 0;
+        viaRevealAnims.push(fade);
+      } catch (error) {}
+    }
+  }
+
+  function viaPlayRevealAnims() {
+    if (!viaRevealAnims.length) viaBuildRevealAnims();
+    for (const anim of viaRevealAnims) {
+      try {
+        anim.currentTime = 0;
+        anim.play();
+      } catch (error) {}
+    }
+  }
+
+  // ClickGUI background layers keep their drift only while the page is open.
+  function viaPauseCssAnims() {
+    const CssAnim = window.CSSAnimation;
+    if (!CssAnim || typeof document.getAnimations !== 'function') return;
+    for (const anim of document.getAnimations()) {
+      if (!(anim instanceof CssAnim)) continue;
+      try { anim.pause(); } catch (error) {}
+    }
+  }
+
+  function viaPlayCssAnims() {
+    const CssAnim = window.CSSAnimation;
+    if (!CssAnim || typeof document.getAnimations !== 'function') return;
+    for (const anim of document.getAnimations()) {
+      if (!(anim instanceof CssAnim)) continue;
+      try { anim.play(); } catch (error) {}
+    }
+  }
+
+  function viaArmParked() {
+    if (viaCloseAnim) {
+      try { viaCloseAnim.cancel(); } catch (error) {}
+      viaCloseAnim = null;
+    }
+    for (const anim of viaRevealAnims) {
+      try { anim.pause(); anim.currentTime = 0; } catch (error) {}
+    }
+    viaPauseCssAnims();
+  }
+
+  // Paint the open layout once while the controller is parked (layered alpha
+  // 1), then leave the tiles rasterised and the reveal cascade armed.
+  function viaStageWarmStart(ms) {
+    if (open) return;
+    const token = ++viaStageToken;
+    clearTimeout(viaStageTimer);
+    viaStageWarm = true;
+    document.body.classList.add('via-warming');
+    document.body.classList.remove('via-idle', 'via-closing', 'via-prewarmed');
+    root.classList.remove('opening-smooth');
     document.body.classList.add('gui-open');
     root.classList.add('open');
+    if (viaBgShown && viaBgBox) {
+      viaBgBox.classList.add('nofade');
+      viaBgBox.classList.add('on', 'visible');
+    } else {
+      viaResetBackground();
+    }
+    if (!viaColumnLoop) { viaColumnLoop = true; requestAnimationFrame(columnBgFrame); }
+    if (!viaAnimateLoop) { lastFrame = performance.now(); viaAnimateLoop = true; requestAnimationFrame(animate); }
     try { drawColumnShader(performance.now() / 1000); } catch (error) {}
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (open) { done(); return; }
-      try { drawColumnShader(performance.now() / 1000); } catch (error) {}
-      root.classList.remove('open');
-      document.body.classList.remove('gui-open');
-      void root.offsetWidth;
-      root.classList.remove('opening-smooth');
-      requestAnimationFrame(() => requestAnimationFrame(() => done()));
-    }));
+    viaStageTimer = setTimeout(() => {
+      if (token !== viaStageToken || open) return;
+      viaStageWarm = false;
+      viaColumnLoop = false;
+      viaAnimateLoop = false;
+      viaBuildRevealAnims();
+      document.body.classList.remove('via-warming');
+      viaPauseCssAnims();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (token !== viaStageToken || open) return;
+        notifyHost({ type: 'staged' });
+      }));
+    }, Math.max(0, ms));
   }
 
   function setOpen(value, holdFocus = false) {
@@ -5504,12 +5612,17 @@ void main() {
     const wasOpen = open;
     if (value) {
       clearTimeout(viaCloseTimer);
+      clearTimeout(viaStageTimer);
+      viaStageToken++;
+      viaStageWarm = false;
       viaBgClosing = false;
       viaEscapeHeld = false;
       open = true;
       document.body.classList.remove('via-idle');
-      if (!viaColumnLoop) { viaColumnLoop = true; requestAnimationFrame(columnBgFrame); }
-      if (!viaAnimateLoop) { lastFrame = performance.now(); viaAnimateLoop = true; requestAnimationFrame(animate); }
+      if (viaCloseAnim) {
+        try { viaCloseAnim.cancel(); } catch (error) {}
+        viaCloseAnim = null;
+      }
       if (document.documentElement.classList.contains('webview-host') && viaBgShown) {
         // The host prewarms the live frame while hidden; keep it on screen so
         // the opaque WebView2 page never flashes #04060a on open or reopen.
@@ -5521,12 +5634,11 @@ void main() {
         viaResetBackground();
       }
       document.body.classList.remove('via-closing', 'via-prewarmed');
-      if (!wasOpen) root.classList.add('opening-smooth');
-      document.body.classList.add('gui-open');
-      root.classList.add('open');
+      if (!viaColumnLoop) { viaColumnLoop = true; requestAnimationFrame(columnBgFrame); }
+      if (!viaAnimateLoop) { lastFrame = performance.now(); viaAnimateLoop = true; requestAnimationFrame(animate); }
       if (!wasOpen) {
-        clearTimeout(viaOpenAnimationTimer);
-        viaOpenAnimationTimer = setTimeout(() => root.classList.remove('opening-smooth'), 340);
+        viaPlayCssAnims();
+        viaPlayRevealAnims();
         playUiSound('open');
         notifyHost({ type: 'open', value: true });
         requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -5555,21 +5667,31 @@ void main() {
     closeSubwindow(true);
     root.setAttribute('aria-hidden', 'true');
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    document.body.classList.add('via-closing');
     viaBgClosing = true;
     clearTimeout(viaCloseTimer);
+    try {
+      viaCloseAnim = root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'both' });
+    } catch (error) {
+      viaCloseAnim = null;
+    }
     viaCloseTimer = setTimeout(() => {
       if (open) return;
       viaBgClosing = false;
-      root.classList.remove('open', 'opening-smooth');
       if (document.documentElement.classList.contains('webview-host')) {
-        // Keep the last live backdrop and gui-open until the host hides the
-        // controller; dropping them here would expose the opaque #04060a
-        // page for the ~55 ms between the CSS fade and SetIsVisible(false).
+        // Keep the live backdrop visible until the host parks the controller;
+        // re-arm the painted open DOM at its pre-open values for the next open.
         document.body.classList.add('via-idle');
         if (viaBgShown) viaBgShowImmediate();
+        viaColumnLoop = false;
+        viaAnimateLoop = false;
+        viaArmParked();
         return;
       }
+      if (viaCloseAnim) {
+        try { viaCloseAnim.cancel(); } catch (error) {}
+        viaCloseAnim = null;
+      }
+      root.classList.remove('open', 'opening-smooth');
       document.body.classList.remove('gui-open', 'via-closing');
     }, 180);
     playUiSound('close');
@@ -5882,8 +6004,8 @@ void main() {
       if (!message || typeof message !== 'object') return;
       if (message.type === 'setOpen') setOpen(!!message.value);
       else if (message.type === 'prewarm') viaPrewarmRequested = true;
-      else if (message.type === 'prime') {
-        viaPreprimeUi(() => notifyHost({ type: 'painted' }));
+      else if (message.type === 'stage') {
+        viaStageWarmStart(Number.isFinite(message.ms) ? message.ms : VIA_STAGE_MS);
       }
       else if (message.type === 'toggle') setOpen(!open);
       else if (message.type === 'background' && message.payload) window.__viaSetBackground(message.payload);
