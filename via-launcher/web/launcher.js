@@ -1,0 +1,403 @@
+(() => {
+  'use strict';
+
+  const ICONS = /*__VIA_ICONS__*/{};
+  const STATE_KEY = 'via.launcher.state.v1';
+  const NICK_RE = /^[A-Za-z0-9_]{3,16}$/;
+  const LOGICAL_W = 1280;
+  const LOGICAL_H = 800;
+
+  const DEMO = {
+    server: {
+      name: 'Основной сервер',
+      host: 'play.viadlc.ru',
+      players: [24, 26, 23, 25],
+      ping: [12, 11, 14, 13],
+      maxPlayers: 60
+    },
+    system: { installedRamGb: 32, recommendedRamGb: 8, freeDiskGb: 89, usedDiskGb: 2.4, totalDiskGb: 91.4, resourceFiles: 128 },
+    update: { version: '0.3.0', sizeMb: 46, changes: 4 },
+    news: [
+      { date: '28 дек', title: 'HUD: ровные плитки эффектов и брони' },
+      { date: '21 дек', title: 'ClickGUI: чёрный экран после быстрого открытия исправлен' },
+      { date: '14 дек', title: 'Сборка 0.2.97: Via DLC на Minecraft 26.3' }
+    ],
+    backgrounds: { caustics: 1, space: 2, aurora: 3 }
+  };
+
+  const RESOLUTION_PRESETS = {
+    '1280x720': [1280, 720],
+    '1600x900': [1600, 900],
+    '1920x1080': [1920, 1080],
+    '2560x1440': [2560, 1440]
+  };
+
+  const DEFAULT_SETTINGS = {
+    gameDir: 'D:\\Games\\Via DLC',
+    ramGb: 8,
+    resolutionPreset: '1920x1080',
+    width: 1920,
+    height: 1080,
+    fullscreen: false,
+    renderDistance: 12,
+    quickPlay: 'menu',
+    server: 'play.viadlc.ru',
+    world: 'New World',
+    extraArgs: '',
+    background: 'caustics',
+    uiSound: true,
+    reduceMotion: false,
+    portableMode: false,
+    discordRpc: true,
+    trayOnClose: true,
+    minimizeOnLaunch: true,
+    launchAtStartup: false,
+    autoUpdate: true,
+    updateChannel: 'stable'
+  };
+
+  const TAB_TITLES = { launch: 'Запуск', files: 'Файлы игры', appearance: 'Оформление', integrations: 'Интеграции' };
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  function icon(name, cls = '') {
+    return `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
+  }
+
+  function hydrateIcons(root = document) {
+    $$('[data-icon]', root).forEach((el) => {
+      if (el.dataset.iconReady === '1') return;
+      el.innerHTML = icon(el.dataset.icon);
+      el.dataset.iconReady = '1';
+    });
+  }
+
+  function clampInt(value, min, max, fallback) {
+    const n = Math.round(Number(value));
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function initials(name) {
+    return String(name || '?').trim().slice(0, 2).toUpperCase();
+  }
+
+  function plural(n, forms) {
+    const abs = Math.abs(n) % 100;
+    const last = abs % 10;
+    if (abs > 10 && abs < 20) return forms[2];
+    if (last > 1 && last < 5) return forms[1];
+    if (last === 1) return forms[0];
+    return forms[2];
+  }
+
+  function defaultSettings() {
+    return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  }
+
+  function defaultState() {
+    return { version: 1, accounts: ['Koi', 'Mira', 'Tundra'], activeAccount: 'Koi', settings: defaultSettings() };
+  }
+
+  function sanitizeSettings(raw) {
+    const s = defaultSettings();
+    if (!raw || typeof raw !== 'object') return s;
+    if (typeof raw.gameDir === 'string') s.gameDir = raw.gameDir;
+    s.ramGb = clampInt(raw.ramGb, 2, 16, s.ramGb);
+    if (raw.resolutionPreset === 'custom' || Object.prototype.hasOwnProperty.call(RESOLUTION_PRESETS, raw.resolutionPreset)) s.resolutionPreset = raw.resolutionPreset;
+    s.width = clampInt(raw.width, 640, 7680, s.width);
+    s.height = clampInt(raw.height, 480, 4320, s.height);
+    ['fullscreen', 'uiSound', 'reduceMotion', 'portableMode', 'discordRpc', 'trayOnClose', 'minimizeOnLaunch', 'launchAtStartup', 'autoUpdate'].forEach((key) => {
+      if (typeof raw[key] === 'boolean') s[key] = raw[key];
+    });
+    s.renderDistance = clampInt(raw.renderDistance, 2, 32, s.renderDistance);
+    if (['menu', 'server', 'world'].includes(raw.quickPlay)) s.quickPlay = raw.quickPlay;
+    if (typeof raw.server === 'string') s.server = raw.server;
+    if (typeof raw.world === 'string') s.world = raw.world;
+    if (typeof raw.extraArgs === 'string') s.extraArgs = raw.extraArgs;
+    if (Object.prototype.hasOwnProperty.call(DEMO.backgrounds, raw.background)) s.background = raw.background;
+    if (raw.updateChannel === 'stable' || raw.updateChannel === 'beta') s.updateChannel = raw.updateChannel;
+    if (s.resolutionPreset !== 'custom' && RESOLUTION_PRESETS[s.resolutionPreset]) {
+      s.width = RESOLUTION_PRESETS[s.resolutionPreset][0];
+      s.height = RESOLUTION_PRESETS[s.resolutionPreset][1];
+    }
+    return s;
+  }
+
+  function loadState() {
+    const base = defaultState();
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      if (!raw) return base;
+      const saved = JSON.parse(raw);
+      const accounts = Array.isArray(saved.accounts) ? saved.accounts.filter((n) => typeof n === 'string' && NICK_RE.test(n)) : [];
+      const st = {
+        version: 1,
+        accounts: accounts.length ? accounts : base.accounts,
+        activeAccount: accounts.includes(saved.activeAccount) ? saved.activeAccount : (accounts[0] || base.activeAccount),
+        settings: sanitizeSettings(saved.settings)
+      };
+      return st;
+    } catch (err) {
+      return base;
+    }
+  }
+
+  let state = loadState();
+
+  function saveState() {
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (err) { /* localStorage can be unavailable on file:// */ }
+  }
+
+  const runtime = {
+    phase: 'idle',
+    step: '',
+    startedAt: 0,
+    launchTimers: [],
+    elapsedTimer: 0,
+    update: { state: 'idle', progress: 0 },
+    updateTimer: 0,
+    serverIdx: 0,
+    serverRefreshing: false,
+    checkingFiles: false,
+    lastSettingsTab: 'launch'
+  };
+
+  let currentModal = null;
+  let lastFocus = null;
+
+  /* ---------- Background shader (port of ClickGUI / Via DLC main menu) ---------- */
+  const BG_VERT = `#version 300 es
+in vec2 a_pos;
+void main() {
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+  const BG_FRAG = `#version 300 es
+precision highp float;
+uniform vec4 u_res;
+uniform float u_base;
+out vec4 outColor;
+
+const float TAU = 6.28318530718;
+
+float hash21(vec2 p0) {
+  vec2 p = fract(p0 * vec2(123.34, 456.21));
+  p += vec2(dot(p, p + vec2(45.32, 45.32)));
+  return fract(p.x * p.y);
+}
+
+vec2 hash22(vec2 p0) {
+  vec3 p3 = fract(vec3(p0.x, p0.y, p0.x) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += vec3(dot(p3, p3.yzx + vec3(33.33, 33.33, 33.33)));
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p0) {
+  vec2 p = p0;
+  float a = 0.5;
+  float s = 0.0;
+  for (int i = 0; i < 5; i++) {
+    s += a * vnoise(p);
+    p = p * 2.03 + vec2(17.1, 9.2);
+    a *= 0.5;
+  }
+  return s;
+}
+
+vec2 glsl_mod(vec2 x, float y) {
+  return x - vec2(y) * floor(x / vec2(y));
+}
+
+float causticLayer(vec2 uv, float t) {
+  vec2 p = glsl_mod(uv * TAU, TAU) - vec2(250.0, 250.0);
+  vec2 i = p;
+  float c = 1.0;
+  float inten = 0.005;
+  for (int n = 0; n < 4; n++) {
+    float tt = t * (1.0 - (3.5 / float(n + 1)));
+    i = p + vec2(
+      cos(tt - i.x) + sin(tt + i.y),
+      sin(tt - i.y) + cos(tt + i.x)
+    );
+    vec2 den = vec2(i.x + tt, i.y + tt);
+    vec2 div = vec2(sin(den.x) / inten, cos(den.y) / inten);
+    c += 1.0 / length(vec2(p.x / div.x, p.y / div.y));
+  }
+  c /= 4.0;
+  c = 1.17 - pow(c, 1.4);
+  return pow(abs(c), 8.0);
+}
+
+vec3 bgCaustics(vec2 p, vec2 res, float time) {
+  vec2 uv = p / vec2(res.y);
+  float t = time * 0.20;
+  float c1 = causticLayer(uv * 1.55 + vec2(0.15, 0.35), t * 0.55);
+  float c2 = causticLayer(uv * 2.25 + vec2(3.7, 1.2), t * 0.42 + 2.0);
+  float c = c1 * 0.72 + c2 * 0.40;
+  c = 1.0 - exp(-c * 1.15);
+  c = smoothstep(0.06, 0.86, c);
+  vec3 base = vec3(0.004, 0.007, 0.012);
+  vec3 tint = vec3(0.34, 0.48, 0.66);
+  vec3 col = base + tint * c * 0.62;
+  col *= 1.0 - 0.42 * smoothstep(0.32, 1.05, length(uv));
+  return col;
+}
+
+vec3 bgSpace(vec2 p, vec2 res, float time) {
+  vec2 uv = (p - 0.5 * res) / vec2(res.y);
+  vec3 col = vec3(0.0035, 0.0055, 0.011);
+  float haze = fbm(uv * 2.1 + vec2(time * 0.006, 0.0));
+  col += vec3(0.018, 0.028, 0.050) * smoothstep(0.45, 0.92, haze);
+  for (int layer = 0; layer < 3; layer++) {
+    float fl = float(layer);
+    float sc = 15.0 + fl * 11.0;
+    vec2 drift = vec2(time * (0.004 + 0.003 * fl), 0.0);
+    vec2 g = (uv + drift) * sc + vec2(fl * 19.7);
+    vec2 id = floor(g);
+    vec2 f = fract(g) - vec2(0.5, 0.5);
+    vec2 rnd = hash22(id);
+    vec2 off = (rnd - vec2(0.5, 0.5)) * 0.7;
+    float d = length(f - off);
+    float present = step(0.70, hash21(id + vec2(3.1, 3.1)));
+    float star = (1.0 - smoothstep(0.0, 0.045, d)) * present;
+    float tw = 0.75 + 0.25 * sin(time * (0.5 + rnd.x) + rnd.y * 20.0);
+    col += vec3(0.78, 0.87, 1.0) * star * tw * (0.30 + 0.26 * fl);
+    float halo = exp(-d * d / 0.004) * step(0.93, hash21(id + vec2(9.7, 9.7)));
+    col += vec3(0.30, 0.44, 0.72) * halo * 0.5;
+  }
+  col *= 1.0 - 0.30 * smoothstep(0.42, 1.08, length(uv));
+  return col;
+}
+
+vec3 bgAurora(vec2 p, vec2 res, float time) {
+  vec2 uv = (p - 0.5 * res) / vec2(res.y);
+  float t = time * 0.032;
+  vec2 q = uv * vec2(1.25, 1.9) + vec2(0.0, 0.15);
+  float w = fbm(q * 1.35 + vec2(t, -t * 0.6));
+  q += vec2(w * 0.95, w * 0.35);
+  float n = fbm(q * 1.75 + vec2(-t * 0.8, t * 0.45));
+  float band = smoothstep(0.42, 0.82, n);
+  vec3 col = vec3(0.003, 0.004, 0.008);
+  col += vec3(0.10, 0.16, 0.25) * band * band;
+  col += vec3(0.18, 0.24, 0.32) * band * band * band * band;
+  col *= 1.0 - 0.38 * smoothstep(0.38, 1.06, length(uv));
+  return col;
+}
+
+void main() {
+  vec2 res = u_res.xy;
+  vec2 p = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y);
+  vec3 col;
+  if (u_base < 1.5) col = bgCaustics(p, res, u_res.w);
+  else if (u_base < 2.5) col = bgSpace(p, res, u_res.w);
+  else col = bgAurora(p, res, u_res.w);
+  outColor = vec4(col, 1.0);
+}`;
+
+  const bg = { gl: null, program: null, uRes: null, uBase: null, raf: 0, elapsed: 0, startTime: 0, activeBg: '', activeReduced: null };
+
+  function compileShader(gl, type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  function initBackground() {
+    const canvas = $('#bg-canvas');
+    const app = $('#app');
+    let gl = null;
+    try {
+      gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    } catch (err) { gl = null; }
+    if (!gl) { app.classList.add('no-webgl'); return; }
+    const vs = compileShader(gl, gl.VERTEX_SHADER, BG_VERT);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, BG_FRAG);
+    if (!vs || !fs) { app.classList.add('no-webgl'); return; }
+    const program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { app.classList.add('no-webgl'); return; }
+
+    const buffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const posLoc = gl.getAttribLocation(program, 'a_pos');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(LOGICAL_W * dpr);
+    canvas.height = Math.round(LOGICAL_H * dpr);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(program);
+
+    bg.gl = gl;
+    bg.program = program;
+    bg.uRes = gl.getUniformLocation(program, 'u_res');
+    bg.uBase = gl.getUniformLocation(program, 'u_base');
+    bg.canvas = canvas;
+    document.addEventListener('visibilitychange', () => { updateBackground(); });
+  }
+
+  function stopBackgroundLoop() {
+    if (bg.raf) {
+      cancelAnimationFrame(bg.raf);
+      bg.raf = 0;
+    }
+  }
+
+  function drawBackground(t) {
+    if (!bg.gl) return;
+    const gl = bg.gl;
+    gl.uniform4f(bg.uRes, bg.canvas.width, bg.canvas.height, 1, t);
+    gl.uniform1f(bg.uBase, DEMO.backgrounds[state.settings.background] || 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function updateBackground() {
+    const app = $('#app');
+    app.dataset.background = state.settings.background;
+    if (!bg.gl) return;
+    stopBackgroundLoop();
+    if (effectiveReducedMotion() || document.hidden) {
+      drawBackground(bg.elapsed);
+      return;
+    }
+    bg.startTime = performance.now() - bg.elapsed * 1000;
+    const tick = (now) => {
+      if (effectiveReducedMotion() || document.hidden) { bg.raf = 0; return; }
+      bg.elapsed = (now - bg.startTime) / 1000;
+      drawBackground(bg.elapsed);
+      bg.raf = requestAnimationFrame(tick);
+    };
+    bg.raf = requestAnimationFrame(tick);
+  }
+
+  function effectiveReducedMotion() {
+    if (state.settings.reduceMotion) return true;
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /* @@JS_MORE@@ */
+})();
