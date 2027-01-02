@@ -5635,6 +5635,8 @@ void main() {
       viaBgClosing = false;
       viaEscapeHeld = false;
       open = true;
+      root.classList.add('open');
+      document.body.classList.add('gui-open');
       document.body.classList.remove('via-idle');
       if (viaCloseAnim) {
         try { viaCloseAnim.cancel(); } catch (error) {}
@@ -5666,7 +5668,10 @@ void main() {
       return;
     }
     if (!wasOpen) {
-      if (!document.body.classList.contains('via-closing')) {
+      // A parked webview-host keeps the open DOM painted behind the host's
+      // opaque cover; duplicate close messages must not strip those classes.
+      if (!document.documentElement.classList.contains('webview-host')
+          && !document.body.classList.contains('via-closing')) {
         root.classList.remove('open', 'opening-smooth');
         document.body.classList.remove('gui-open');
       }

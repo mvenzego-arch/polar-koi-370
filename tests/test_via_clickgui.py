@@ -116,6 +116,19 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
             self.assertNotIn(selector, self.page)
         self.assertIn("blur`/`saturate`/`brightness`/`contrast`", self.readme)
 
+    def test_rapid_close_keeps_parked_webview_open_classes(self) -> None:
+        self.assertIn(
+            "root.classList.add('open');\n      document.body.classList.add('gui-open');",
+            self.page,
+        )
+        self.assertIn(
+            "if (!document.documentElement.classList.contains('webview-host')\n"
+            "          && !document.body.classList.contains('via-closing')) {",
+            self.page,
+        )
+        self.assertIn("duplicate close messages must not strip those classes.", self.page)
+        self.assertIn("быстрые нажатия Right Shift не оставляют чёрный экран", self.readme)
+
     def test_shared_buffer_live_backdrop_beats_png_transport(self) -> None:
         self.assertIn("sharedbufferreceived", self.page)
         self.assertIn("viaInstallSharedBackdrop", self.page)
