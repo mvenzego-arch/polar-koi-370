@@ -399,5 +399,210 @@ void main() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
+  /* ---------- Small helpers ---------- */
+  function updateFit() {
+    const pad = 40;
+    const scale = Math.min((window.innerWidth - pad) / LOGICAL_W, (window.innerHeight - pad) / LOGICAL_H);
+    const clamped = Math.max(0.45, Math.min(1.45, scale));
+    document.documentElement.style.setProperty('--scale', clamped.toFixed(4));
+  }
+
+  function setValue(el, value) {
+    if (el && el.value !== String(value)) el.value = String(value);
+  }
+
+  function formatElapsed(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const m = String(Math.floor(total / 60)).padStart(2, '0');
+    const sec = String(total % 60).padStart(2, '0');
+    return `${m}:${sec}`;
+  }
+
+  function showToast(text, tone = 'success') {
+    const host = $('#toasts');
+    if (!host) return;
+    while (host.children.length >= 4) host.removeChild(host.firstElementChild);
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.dataset.tone = tone;
+    const iconName = tone === 'success' ? 'check' : 'circle-help';
+    toast.innerHTML = icon(iconName);
+    const span = document.createElement('span');
+    span.textContent = text;
+    toast.appendChild(span);
+    host.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add('in'));
+    setTimeout(() => {
+      toast.classList.remove('in');
+      toast.classList.add('out');
+      setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 220);
+    }, 2800);
+  }
+
+  function buildLaunchArgs() {
+    const s = state.settings;
+    const dir = s.gameDir.trim().replace(/[\\/]+$/, '');
+    const resources = dir ? `${dir}\\resources\\26.3` : 'resources\\26.3';
+    const args = ['horizon-client.exe', '--resources', `"${resources}"`];
+    args.push('--width', String(s.width), '--height', String(s.height));
+    if (state.activeAccount) args.push('--name', state.activeAccount);
+    args.push('--render-distance', String(s.renderDistance));
+    if (s.quickPlay === 'server' && s.server.trim()) args.push('--server', s.server.trim());
+    if (s.quickPlay === 'world' && s.world.trim()) args.push('--quickPlaySingleplayer', `"${s.world.trim()}"`);
+    if (s.extraArgs.trim()) args.push(s.extraArgs.trim());
+    args.push('--control');
+    return args.join(' ');
+  }
+
+  /* ---------- Hero and launch ---------- */
+  function renderAccountChip() {
+    const name = state.activeAccount || 'Нет аккаунта';
+    const avatar = $('#accountAvatar');
+    const label = $('#accountName');
+    if (avatar) avatar.textContent = initials(state.activeAccount);
+    if (label) label.textContent = name;
+    const btn = $('#accountBtn');
+    if (btn) btn.setAttribute('aria-label', `Аккаунт ${name}. Открыть список аккаунтов`);
+  }
+
+  function renderMeta() {
+    const s = state.settings;
+    const ram = $('#metaRamText');
+    const display = $('#metaDisplayText');
+    const dir = $('#metaDirText');
+    if (ram) ram.textContent = `${s.ramGb} ГБ ОЗУ`;
+    if (display) display.textContent = `${s.width} × ${s.height} · ${s.fullscreen ? 'Полный экран' : 'Оконный'}`;
+    if (dir) dir.textContent = s.gameDir.trim() || 'Папка не выбрана';
+    const dirBtn = $('#metaDir');
+    if (dirBtn) dirBtn.title = `Папка игры: ${s.gameDir.trim() || 'не выбрана'}`;
+    const metaDir = $('#metaRam');
+    if (metaDir) metaDir.title = 'Изменить память';
+  }
+
+  function renderLaunchButton() {
+    const btn = $('#playBtn');
+    const iconHost = $('#playIcon');
+    const label = $('#playLabel');
+    if (!btn || !iconHost || !label) return;
+    let iconName = 'play';
+    let text = 'Играть';
+    let busy = false;
+    if (runtime.phase === 'preparing' || runtime.phase === 'starting') {
+      iconName = 'loader-circle';
+      text = runtime.step || 'Подготовка';
+      busy = true;
+    } else if (runtime.phase === 'running') {
+      iconName = 'square';
+      text = 'Остановить игру';
+    } else if (runtime.phase === 'stopping') {
+      iconName = 'loader-circle';
+      text = 'Завершение';
+      busy = true;
+    }
+    btn.dataset.phase = runtime.phase;
+    iconHost.innerHTML = icon(iconName, iconName === 'loader-circle' ? 'spin' : '');
+    label.textContent = text;
+    btn.setAttribute('aria-label', text);
+    if (busy) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
+    if (busy) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy');
+    const app = $('#app');
+    if (app) app.dataset.phase = runtime.phase;
+  }
+
+  function renderStatus() {
+    const title = $('#statusTitle');
+    const sub = $('#statusSub');
+    const dot = $('#statusDot');
+    if (!title || !sub || !dot) return;
+    const s = state.settings;
+    if (runtime.phase === 'running') {
+      title.textContent = 'Клиент запущен';
+      sub.textContent = `Идёт ${formatElapsed(Date.now() - runtime.startedAt)} · ${s.ramGb} ГБ ОЗУ · ${state.activeAccount || 'без ника'}`;
+      dot.dataset.tone = 'good';
+    } else if (runtime.phase === 'preparing' || runtime.phase === 'starting' || runtime.phase === 'stopping') {
+      title.textContent = runtime.step || 'Запуск';
+      sub.textContent = runtime.phase === 'stopping' ? 'Закрываем клиент' : 'Проверяем файлы и готовим ресурсы';
+      dot.dataset.tone = 'busy';
+    } else if (!s.gameDir.trim()) {
+      title.textContent = 'Папка игры не выбрана';
+      sub.textContent = 'Открой настройки и укажи путь к файлам игры';
+      dot.dataset.tone = 'error';
+    } else {
+      title.textContent = 'Готов к запуску';
+      sub.textContent = `Minecraft 26.3 · ${s.ramGb} ГБ ОЗУ · ${s.width}×${s.height}`;
+      dot.dataset.tone = 'good';
+    }
+  }
+
+  /* ---------- Server, update, news ---------- */
+  function renderServer() {
+    const data = DEMO.server;
+    const idx = runtime.serverIdx % data.players.length;
+    const host = $('#serverHost');
+    const name = $('#serverName');
+    const players = $('#serverPlayers');
+    const ping = $('#serverPing');
+    const stateText = $('#serverStateText');
+    const refreshIcon = $('#refreshIcon');
+    if (host) host.textContent = data.host;
+    if (name) name.textContent = data.name;
+    if (players) players.textContent = `${data.players[idx]} / ${data.maxPlayers}`;
+    if (ping) ping.textContent = `${data.ping[idx]} мс`;
+    if (stateText) stateText.textContent = runtime.serverRefreshing ? 'Обновление' : 'Онлайн';
+    if (refreshIcon) refreshIcon.innerHTML = icon('refresh-cw', runtime.serverRefreshing ? 'spin' : '');
+  }
+
+  function renderNews() {
+    const list = $('#newsList');
+    if (!list) return;
+    list.textContent = '';
+    DEMO.news.forEach((item) => {
+      const row = document.createElement('div');
+      row.className = 'news-item';
+      const date = document.createElement('span');
+      date.className = 'news-date';
+      date.textContent = item.date;
+      const title = document.createElement('span');
+      title.className = 'news-title';
+      title.textContent = item.title;
+      row.appendChild(date);
+      row.appendChild(title);
+      list.appendChild(row);
+    });
+  }
+
+  function renderUpdate() {
+    const btn = $('#updateBtn');
+    const status = $('#updateStatus');
+    const progress = $('#updateProgress');
+    const fill = $('#updateFill');
+    const version = $('#updateVersion');
+    if (!btn || !status || !progress || !fill) return;
+    if (version) version.textContent = DEMO.update.version;
+    const ui = runtime.update;
+    if (ui.state === 'idle') {
+      btn.hidden = false;
+      btn.disabled = false;
+      btn.textContent = 'Скачать';
+      status.textContent = `${DEMO.update.sizeMb} МБ · ${DEMO.update.changes} ${plural(DEMO.update.changes, ['изменение', 'изменения', 'изменений'])}`;
+      progress.hidden = true;
+      fill.style.width = '0%';
+    } else if (ui.state === 'downloading') {
+      btn.hidden = false;
+      btn.disabled = true;
+      btn.textContent = 'Загрузка';
+      status.textContent = `Загрузка… ${Math.round(ui.progress)}%`;
+      progress.hidden = false;
+      fill.style.width = `${ui.progress}%`;
+    } else {
+      btn.hidden = true;
+      btn.disabled = true;
+      btn.textContent = 'Готово';
+      status.textContent = `Установлено · ${DEMO.update.version}`;
+      progress.hidden = false;
+      fill.style.width = '100%';
+    }
+  }
+
   /* @@JS_MORE@@ */
 })();
