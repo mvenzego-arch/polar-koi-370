@@ -1583,5 +1583,1129 @@ void main() {
     }
   }
 
-  // __PART3__
+  /* ---------- Validation helpers ---------- */
+
+  function validateServer(value) {
+    const text = String(value || '').trim();
+    if (!text) return 'Укажите адрес сервера (host или host:port).';
+    if (/\s/.test(text)) return 'Адрес сервера не должен содержать пробелы.';
+    if (/[/\\]/.test(text)) return 'Адрес сервера не должен содержать путь.';
+    if (text.startsWith('[')) {
+      const match = /^\[([0-9a-fA-F:]+)\](?::(\d{1,5}))?$/.exec(text);
+      if (!match) return 'Адрес IPv6: [адрес] или [адрес]:порт.';
+      if (match[2] !== undefined) {
+        const port = Number(match[2]);
+        if (port < 1 || port > 65535) return 'Порт должен быть от 1 до 65535.';
+      }
+      return '';
+    }
+    const colon = text.indexOf(':');
+    let host = text;
+    if (colon >= 0) {
+      if (text.indexOf(':', colon + 1) >= 0) return 'Адрес IPv6 заключите в квадратные скобки.';
+      host = text.slice(0, colon);
+      const portText = text.slice(colon + 1);
+      if (!/^\d{1,5}$/.test(portText)) return 'Порт должен быть числом от 1 до 65535.';
+      const port = Number(portText);
+      if (port < 1 || port > 65535) return 'Порт должен быть от 1 до 65535.';
+    }
+    if (!host.trim()) return 'Укажите хост сервера.';
+    return '';
+  }
+
+  function updateRangeFill(el) {
+    if (!el) return;
+    const min = Number(el.min) || 0;
+    const max = Number(el.max) || 100;
+    const val = Number(el.value) || 0;
+    const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+    el.style.setProperty('--fill', `${clamp(pct, 0, 100).toFixed(1)}%`);
+  }
+
+  /* ---------- Rendering: settings / launch ---------- */
+
+  function renderRamUi() {
+    const b = state.boot;
+    const limit = maxRamGb();
+    const ram = clamp(settings.ramGb, 2, limit);
+    const range = $('#ramRange');
+    if (range) {
+      range.min = '2';
+      range.max = String(limit);
+      range.value = String(ram);
+      updateRangeFill(range);
+      range.setAttribute('aria-valuetext', `${ram} ГБ`);
+    }
+    const value = $('#ramValue');
+    if (value) value.textContent = `${ram} ГБ`;
+    const mb = $('#ramMb');
+    if (mb) mb.textContent = `${ram * 1024} МБ`;
+    const maxLabel = $('#ramMaxLabel');
+    if (maxLabel) maxLabel.textContent = `${limit} ГБ`;
+    $$('.seg-btn[data-ram]').forEach((btn) => {
+      const preset = Number(btn.dataset.ram);
+      btn.setAttribute('aria-pressed', preset === ram ? 'true' : 'false');
+      btn.disabled = preset > limit;
+    });
+    const hint = $('#ramHint');
+    if (hint) {
+      if (b && b.system && b.system.totalRamBytes) {
+        hint.textContent = `В системе ${formatBytes(b.system.totalRamBytes)} ОЗУ, свободно ${formatBytes(b.system.availableRamBytes)}. Лимит задаётся хостом для процесса клиента.`;
+      } else if (!HAS_HOST) {
+        hint.textContent = 'В веб-режиме лимит памяти не применяется: он задаётся хостом при запуске.';
+      } else {
+        hint.textContent = 'Лимит задаётся хостом для процесса клиента.';
+      }
+    }
+    const advice = $('#ramAdvice');
+    if (advice) {
+      advice.textContent = `Флага памяти у horizon-client.exe нет: ${ram} ГБ применяются к процессу через Job Object Windows.`;
+    }
+  }
+
+  function updateQuickTargetUi() {
+    const row = $('#quickTargetRow');
+    const label = $('#quickTargetLabel');
+    const input = $('#quickTargetInput');
+    const error = $('#quickTargetError');
+    const list = $('#worldOptions');
+    if (!row || !label || !input || !error || !list) return;
+    const mode = settings.quickPlay;
+    row.hidden = mode === 'menu';
+    list.innerHTML = '';
+    if (mode === 'menu') {
+      error.hidden = true;
+      error.textContent = '';
+      return;
+    }
+    const b = state.boot;
+    let message = '';
+    if (mode === 'server') {
+      label.textContent = 'Адрес сервера';
+      input.placeholder = 'host:port или host';
+      input.setAttribute('inputmode', 'url');
+      if (document.activeElement !== input) input.value = settings.server;
+      if (settings.server.trim()) message = validateServer(settings.server);
+    } else {
+      label.textContent = 'Мир из saves/';
+      input.placeholder = b && b.saves && b.saves.length ? 'Выберите мир' : 'В saves/ нет миров';
+      input.setAttribute('inputmode', 'text');
+      if (b && b.saves) {
+        b.saves.forEach((save) => {
+          const option = document.createElement('option');
+          option.value = save.name;
+          list.appendChild(option);
+        });
+      }
+      if (document.activeElement !== input) input.value = settings.world;
+      if (b && b.gameDirExists) {
+        const saves = b.saves || [];
+        if (!saves.length) message = 'В папке saves/ нет миров с level.dat.';
+        else if (!settings.world) message = 'Выберите мир.';
+        else if (!saves.some((save) => save.name === settings.world)) message = `Мир «${settings.world}» не найден в saves/.`;
+      }
+    }
+    error.textContent = message;
+    error.hidden = !message;
+    input.setAttribute('aria-invalid', message ? 'true' : 'false');
+  }
+
+  function renderLaunchPreview() {
+    const code = $('#launchPreview');
+    const meta = $('#previewMeta');
+    const copy = $('#copyPreview');
+    if (!code || !meta) return;
+    const b = state.boot;
+    if (!HAS_HOST) {
+      code.textContent = 'Настольный хост не подключён';
+      meta.textContent = 'Запуск и чтение файлов доступны только в настольном приложении Tauri.';
+      meta.dataset.tone = 'error';
+      if (copy) copy.disabled = true;
+      return;
+    }
+    if (!b) {
+      code.textContent = state.host === 'offline' ? 'Хост недоступен' : 'Загрузка данных хоста…';
+      meta.textContent = state.bootError ? `Хост недоступен: ${state.bootError}` : 'Команда появится после чтения папки игры.';
+      meta.dataset.tone = state.host === 'offline' ? 'error' : '';
+      if (copy) copy.disabled = true;
+      return;
+    }
+    const plan = buildLaunchPlan();
+    code.textContent = plan.commandLine;
+    code.title = plan.commandLine;
+    if (plan.errors.length) {
+      meta.textContent = plan.errors.join(' ');
+      meta.dataset.tone = 'error';
+      if (copy) copy.disabled = true;
+      return;
+    }
+    const parts = [`Лимит ${settings.ramGb} ГБ через Job Object`];
+    parts.push(settings.windowMode === 'fullscreen'
+      ? 'полный экран через options.txt'
+      : `окно ${settings.width} × ${settings.height}`);
+    if (plan.quick === 'server') parts.push(`сервер ${plan.target}`);
+    if (plan.quick === 'world') parts.push(`мир «${plan.target}»`);
+    const extra = parseCliArgs(settings.extraArgs);
+    if (extra.args.length) parts.push(`доп. аргументов: ${extra.args.length}`);
+    meta.textContent = parts.join(' · ');
+    meta.dataset.tone = '';
+    if (copy) copy.disabled = false;
+  }
+
+  function renderSettings() {
+    renderRamUi();
+
+    const fullscreen = settings.windowMode === 'fullscreen';
+    $$('[data-window-mode]').forEach((card) => {
+      card.setAttribute('aria-pressed', card.dataset.windowMode === settings.windowMode ? 'true' : 'false');
+    });
+    const resRow = $('#resRow');
+    if (resRow) resRow.classList.toggle('is-disabled', fullscreen);
+    const preset = $('#resolutionPreset');
+    if (preset) {
+      preset.value = settings.resolutionPreset;
+      preset.disabled = fullscreen;
+    }
+    const custom = $('#customResFields');
+    if (custom) custom.hidden = settings.resolutionPreset !== 'custom';
+    const width = $('#widthInput');
+    const height = $('#heightInput');
+    if (width && document.activeElement !== width) width.value = String(settings.width);
+    if (height && document.activeElement !== height) height.value = String(settings.height);
+    if (width) width.disabled = fullscreen;
+    if (height) height.disabled = fullscreen;
+
+    $$('[data-after-launch]').forEach((card) => {
+      card.setAttribute('aria-pressed', card.dataset.afterLaunch === settings.afterLaunch ? 'true' : 'false');
+    });
+
+    const render = $('#renderRange');
+    if (render) {
+      render.value = String(settings.renderDistance);
+      updateRangeFill(render);
+      render.setAttribute('aria-valuetext', `${settings.renderDistance} ${pluralRu(settings.renderDistance, ['чанк', 'чанка', 'чанков'])}`);
+    }
+    const renderValue = $('#renderValue');
+    if (renderValue) renderValue.textContent = `${settings.renderDistance} ${pluralRu(settings.renderDistance, ['чанк', 'чанка', 'чанков'])}`;
+
+    $$('[data-quick]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.quick === settings.quickPlay ? 'true' : 'false');
+    });
+    updateQuickTargetUi();
+
+    const extra = $('#extraArgs');
+    if (extra && document.activeElement !== extra) extra.value = settings.extraArgs;
+
+    renderLaunchPreview();
+  }
+
+  /* ---------- Rendering: files / system ---------- */
+
+  function renderCheckUi() {
+    const status = $('#filesCheckStatus');
+    const btn = $('#checkFilesBtn');
+    const label = $('#checkFilesLabel');
+    const b = state.boot;
+    if (status) {
+      status.textContent = state.filesCheck.text;
+      if (state.filesCheck.tone) status.dataset.tone = state.filesCheck.tone;
+      else delete status.dataset.tone;
+    }
+    if (btn) {
+      const box = btn.querySelector('.icon-box');
+      if (box) box.innerHTML = icon(state.checkBusy ? 'loader-circle' : 'shield-check', state.checkBusy ? 'spin' : '');
+      const canCheck = !!(HAS_HOST && state.host === 'ok' && b && b.gameDirExists && b.resources && !state.checkBusy);
+      btn.disabled = !canCheck;
+      if (!HAS_HOST) btn.title = 'Хост не подключён';
+      else if (state.checkBusy) btn.title = 'Идёт проверка файлов';
+      else if (!b) btn.title = 'Данные хоста ещё не загружены';
+      else if (!b.gameDirExists) btn.title = 'Папка игры не найдена';
+      else if (!b.resources) btn.title = 'Папка resources не найдена';
+      else btn.title = `Сверить ${formatCount(b.resources.manifestResourceFiles || 0)} файлов из horizon-resources.json по SHA-256`;
+    }
+    if (label) label.textContent = state.checkBusy ? 'Проверка…' : 'Проверить файлы';
+  }
+
+  function renderFiles() {
+    const b = state.boot;
+    const hostOk = HAS_HOST && state.host === 'ok';
+    const gameInput = $('#gameDirInput');
+    const dataInput = $('#dataDirInput');
+    const gameField = $('#gameDirField');
+    const gameError = $('#gameDirError');
+    if (gameInput && document.activeElement !== gameInput) {
+      gameInput.value = b ? b.gameDir : settings.gameDir;
+    }
+    if (dataInput && document.activeElement !== dataInput) {
+      dataInput.value = b ? b.dataDir : settings.dataDir;
+    }
+
+    let errorText = '';
+    if (!HAS_HOST) {
+      errorText = '';
+    } else if (state.host === 'offline') {
+      errorText = state.bootError ? `Хост недоступен: ${state.bootError}` : 'Хост недоступен.';
+    } else if (b && !b.gameDirExists) {
+      errorText = `Папка игры не найдена: ${b.gameDir || 'путь не указан'}`;
+    }
+    if (gameError) {
+      gameError.textContent = errorText;
+      gameError.hidden = !errorText;
+    }
+    if (gameField) gameField.classList.toggle('invalid', !!errorText);
+
+    const browse = $('#browseDirBtn');
+    const browseData = $('#browseDataDirBtn');
+    if (browse) browse.disabled = !HAS_HOST || state.refreshing;
+    if (browseData) browseData.disabled = !HAS_HOST || state.refreshing;
+
+    const treeRoot = $('#treeRoot');
+    const treeEmpty = $('#treeEmpty');
+    const treeRows = $('#treeRows');
+    if (treeRoot) treeRoot.textContent = b ? (b.gameDir || '—') : (!HAS_HOST ? 'Хост не подключён' : (hostOk ? 'Загрузка…' : 'Хост недоступен'));
+    if (treeRows) {
+      treeRows.innerHTML = '';
+      const slices = b && b.gameDirExists && Array.isArray(b.storage) ? b.storage : [];
+      slices.forEach((slice, index) => {
+        const row = document.createElement('div');
+        row.className = 'tree-row';
+        row.style.setProperty('--i', String(index));
+        const name = document.createElement('span');
+        name.className = 'tree-name';
+        let label = STORAGE_LABELS[slice.key] || slice.key;
+        if (slice.key === 'resources') {
+          label = `${label}${b.resources && b.resources.version ? `/${b.resources.version}` : ''}`;
+        }
+        name.textContent = `${label}/`;
+        name.title = `${label}/`;
+        const size = document.createElement('span');
+        size.className = 'tree-size';
+        size.textContent = formatBytes(slice.bytes);
+        row.append(name, size);
+        treeRows.appendChild(row);
+      });
+      if (treeEmpty) {
+        let emptyText = '';
+        if (!HAS_HOST) emptyText = 'Хост не подключён — файловая структура недоступна.';
+        else if (state.host === 'offline') emptyText = 'Хост недоступен.';
+        else if (!b) emptyText = 'Загрузка структуры папок…';
+        else if (!b.gameDirExists) emptyText = 'Папка игры не найдена.';
+        else if (!slices.length) emptyText = 'В папке игры нет папок resources, saves, screenshots, mods или .horizon-cache.';
+        treeEmpty.textContent = emptyText;
+        treeEmpty.hidden = !emptyText;
+      }
+    }
+
+    const totalBytes = b && b.gameDirExists && Array.isArray(b.storage)
+      ? b.storage.reduce((sum, slice) => sum + (Number(slice.bytes) || 0), 0)
+      : 0;
+    const storageTotal = $('#storageTotal');
+    if (storageTotal) {
+      storageTotal.textContent = b && b.gameDirExists
+        ? formatBytes(totalBytes)
+        : '—';
+      storageTotal.title = b && b.gameDirExists
+        ? 'Сумма размеров папок resources, saves, screenshots, mods и .horizon-cache'
+        : '';
+    }
+    const diskFree = $('#diskFreeTotal');
+    const diskSub = $('#diskTotalSub');
+    if (diskFree) diskFree.textContent = b && b.disk ? formatBytes(b.disk.freeBytes) : '—';
+    if (diskSub) diskSub.textContent = b && b.disk ? `из ${formatBytes(b.disk.totalBytes)}` : '';
+
+    const storageResources = $('#storageResources');
+    const storageResourcesSub = $('#storageResourcesSub');
+    if (storageResources) storageResources.textContent = b && b.resources ? formatBytes(b.resources.bytes) : '—';
+    if (storageResourcesSub) {
+      if (b && b.resources) {
+        const manifest = b.resources.manifestResourceFiles;
+        const parts = [`${formatCount(b.resources.files)} ${pluralRu(b.resources.files, ['файл', 'файла', 'файлов'])}`];
+        if (manifest !== null && manifest !== undefined) parts.push(`в манифесте ${formatCount(manifest)}`);
+        if (b.resources.version) parts.push(`v${b.resources.version}`);
+        storageResourcesSub.textContent = parts.join(' · ');
+      } else {
+        storageResourcesSub.textContent = '';
+      }
+    }
+
+    const diskBar = $('#diskBar');
+    const legend = $('#storageLegend');
+    if (diskBar) diskBar.innerHTML = '';
+    if (legend) legend.innerHTML = '';
+    if (b && b.gameDirExists && totalBytes > 0) {
+      b.storage.forEach((slice) => {
+        if (!slice.bytes) return;
+        const pct = (slice.bytes / totalBytes) * 100;
+        if (diskBar) {
+          const seg = document.createElement('span');
+          seg.className = `seg seg-${slice.key}`;
+          seg.style.width = `${Math.max(pct, 0.6)}%`;
+          const label = STORAGE_LABELS[slice.key] || slice.key;
+          seg.title = `${label}: ${formatBytes(slice.bytes)} (${pct.toFixed(1)}%)`;
+          diskBar.appendChild(seg);
+        }
+        if (legend) {
+          const item = document.createElement('span');
+          const dot = document.createElement('i');
+          dot.className = `legend-dot ${slice.key}`;
+          const text = document.createElement('span');
+          text.textContent = `${STORAGE_LABELS[slice.key] || slice.key} `;
+          const value = document.createElement('b');
+          value.textContent = formatBytes(slice.bytes);
+          text.appendChild(value);
+          item.append(dot, text);
+          legend.appendChild(item);
+        }
+      });
+      if (diskBar) {
+        diskBar.setAttribute('aria-label', `Распределение данных игры: ${formatBytes(totalBytes)}`);
+      }
+    } else if (diskBar) {
+      diskBar.setAttribute('aria-label', 'Нет данных о размерах папок');
+    }
+
+    renderCheckUi();
+    const checkBtn = $('#checkFilesBtn');
+    const openDir = $('#openDirBtn');
+    const openLogs = $('#openLogsDirBtn');
+    const openResources = $('#openResourcesBtn');
+    if (checkBtn) checkBtn.disabled = !(hostOk && b && b.gameDirExists && b.resources && !state.checkBusy);
+    if (openDir) openDir.disabled = !(HAS_HOST && b && b.gameDirExists);
+    if (openLogs) openLogs.disabled = !(HAS_HOST && b && b.logsDir);
+    if (openResources) openResources.disabled = !(HAS_HOST && b && b.resources);
+  }
+
+  function renderSystem() {
+    const b = state.boot;
+    const devBlock = $('#devInfoBlock');
+    if (devBlock) devBlock.hidden = !settings.developerMode;
+    const grid = $('#devInfoGrid');
+    if (grid && settings.developerMode) {
+      grid.innerHTML = '';
+      const rows = [];
+      const hostState = !HAS_HOST
+        ? 'веб-режим, хост не подключён'
+        : state.host === 'ok' ? 'подключён' : state.host === 'offline' ? 'недоступен' : 'подключение';
+      rows.push(['Хост', `${hostState}${b ? ` · v${b.hostVersion}` : ''}`]);
+      rows.push(['Фаза клиента', state.phase === 'running' ? `запущен · PID ${state.pid ?? '—'}` : state.phase]);
+      if (b) {
+        rows.push(['Папка игры', b.gameDirExists ? 'найдена' : 'не найдена']);
+        rows.push(['horizon-client.exe', b.clientExists ? (b.clientVersion || 'найден') : 'не найден']);
+        rows.push(['Ресурсы', b.resources
+          ? `${b.resources.version} · ${formatCount(b.resources.files)} файлов · ${formatBytes(b.resources.bytes)}${b.resources.minecraft ? ` · MC ${b.resources.minecraft}` : ''}`
+          : 'не найдены']);
+        rows.push(['Проверка ресурсов', b.resources && b.resources.manifestResourceFiles !== null && b.resources.manifestResourceFiles !== undefined
+          ? `в манифесте ${formatCount(b.resources.manifestResourceFiles)} файлов`
+          : 'манифест не прочитан']);
+        rows.push(['Аккаунты', `${(b.accounts || []).length} · активный: ${b.activeAccount || 'нет'}`]);
+        rows.push(['Скины', `${Object.keys(b.skins || {}).length} своих · стандартный ${b.defaultSkin ? 'найден' : 'не найден'}`]);
+        rows.push(['Миры', `${(b.saves || []).length} в saves/`]);
+        const opts = b.options || {};
+        const optParts = [];
+        if (opts.renderDistance !== null && opts.renderDistance !== undefined) optParts.push(`renderDistance ${opts.renderDistance}`);
+        if (opts.fullscreen !== null && opts.fullscreen !== undefined) optParts.push(`fullscreen ${opts.fullscreen}`);
+        if (opts.maxFps !== null && opts.maxFps !== undefined) optParts.push(`maxFps ${opts.maxFps}`);
+        if (opts.dataVersion !== null && opts.dataVersion !== undefined) optParts.push(`dataVersion ${opts.dataVersion}`);
+        rows.push(['options.txt', optParts.length ? optParts.join(' · ') : 'нет данных']);
+        rows.push(['Логи Horizon', b.logsDir || 'папка не найдена']);
+      }
+      rows.forEach(([key, value]) => {
+        const row = document.createElement('div');
+        row.className = 'dev-row';
+        const k = document.createElement('span');
+        k.textContent = key;
+        const v = document.createElement('b');
+        v.textContent = value;
+        row.append(k, v);
+        grid.appendChild(row);
+      });
+    }
+
+    const sysClientVersion = $('#sysClientVersion');
+    if (sysClientVersion) {
+      if (b && b.clientVersion) sysClientVersion.textContent = b.clientVersion;
+      else if (!HAS_HOST) sysClientVersion.textContent = 'хост не подключён';
+      else if (!b) sysClientVersion.textContent = state.host === 'offline' ? 'хост недоступен' : 'загрузка…';
+      else sysClientVersion.textContent = 'не найден';
+    }
+    const sysHostVersion = $('#sysHostVersion');
+    if (sysHostVersion) sysHostVersion.textContent = b ? `v${b.hostVersion}` : '—';
+    const sysGameDir = $('#sysGameDir');
+    if (sysGameDir) sysGameDir.textContent = b ? b.gameDir : '—';
+    const sysDataDir = $('#sysDataDir');
+    if (sysDataDir) sysDataDir.textContent = b ? b.dataDir : '—';
+    const sysRam = $('#sysRamTotal');
+    if (sysRam) {
+      if (b && b.system && b.system.totalRamBytes) {
+        sysRam.textContent = `${formatBytes(b.system.totalRamBytes)} · свободно ${formatBytes(b.system.availableRamBytes)}`;
+      } else sysRam.textContent = '—';
+    }
+  }
+
+  /* ---------- Actions: files ---------- */
+
+  async function openFolderKind(kind) {
+    if (!HAS_HOST) {
+      toast('Папки открываются в настольном приложении.', 'info');
+      return;
+    }
+    const b = state.boot;
+    if (!b) {
+      toast('Данные хоста ещё не загружены.', 'error');
+      return;
+    }
+    try {
+      await invokeHost('open_folder', { kind, gameDir: b.gameDir, dataDir: b.dataDir });
+      playUiSound();
+    } catch (err) {
+      toast(`Не удалось открыть папку: ${fmtError(err)}`, 'error');
+    }
+  }
+
+  async function reloadData(announce = true) {
+    if (!HAS_HOST) {
+      if (announce) toast('Настольный хост не подключён.', 'error');
+      return;
+    }
+    if (state.refreshing) return;
+    playUiSound();
+    const ok = await refreshBootstrap(true);
+    if (!announce) return;
+    if (ok) toast('Данные обновлены', 'success');
+    else toast(`Не удалось обновить данные: ${state.bootError || 'хост недоступен'}`, 'error');
+  }
+
+  async function applyGameDir(value) {
+    const next = String(value || '').trim();
+    settings.gameDir = next;
+    state.filesCheck = { text: 'Проверка ещё не запускалась', tone: '' };
+    saveSettings();
+    if (!HAS_HOST) {
+      renderFiles();
+      return;
+    }
+    const ok = await refreshBootstrap(true);
+    if (!ok) {
+      toast(`Не удалось прочитать папку: ${state.bootError || 'хост недоступен'}`, 'error');
+      return;
+    }
+    if (state.boot && !state.boot.gameDirExists) {
+      toast(`Папка игры не найдена: ${state.boot.gameDir || next || 'путь не указан'}`, 'error');
+    } else if (state.boot && !state.boot.clientExists) {
+      toast('Папка найдена, но horizon-client.exe в ней нет.', 'info');
+    } else {
+      toast('Папка игры обновлена', 'success');
+    }
+  }
+
+  async function applyDataDir(value) {
+    settings.dataDir = String(value || '').trim();
+    saveSettings();
+    if (!HAS_HOST) {
+      renderFiles();
+      return;
+    }
+    const ok = await refreshBootstrap(true);
+    if (!ok) {
+      toast(`Не удалось прочитать папку профилей: ${state.bootError || 'хост недоступен'}`, 'error');
+      return;
+    }
+    if (state.boot) toast(`Папка профилей: ${state.boot.dataDir}`, 'success');
+  }
+
+  async function browseDirectory(kind) {
+    if (!HAS_HOST) {
+      toast('Выбор папки доступен в настольном приложении.', 'info');
+      return;
+    }
+    const b = state.boot;
+    const initial = kind === 'game'
+      ? (b ? b.gameDir : settings.gameDir)
+      : (b ? b.dataDir : settings.dataDir);
+    try {
+      const picked = await invokeHost('pick_directory', { initial: initial || null });
+      if (!picked) return;
+      playUiSound();
+      if (kind === 'game') await applyGameDir(picked);
+      else await applyDataDir(picked);
+    } catch (err) {
+      toast(`Не удалось выбрать папку: ${fmtError(err)}`, 'error');
+    }
+  }
+
+  async function runCheckFiles() {
+    if (state.checkBusy) return;
+    const b = state.boot;
+    if (!HAS_HOST || !b || !b.gameDirExists) {
+      toast('Сначала укажите существующую папку игры.', 'error');
+      return;
+    }
+    if (!b.resources) {
+      toast('Папка resources не найдена — проверять нечего.', 'error');
+      return;
+    }
+    state.checkBusy = true;
+    state.filesCheck = { text: 'Проверка файлов по SHA-256…', tone: '' };
+    playUiSound();
+    renderCheckUi();
+    try {
+      const res = await invokeHost('check_files', { gameDir: b.gameDir });
+      const checked = Number(res.checked) || 0;
+      const missing = Array.isArray(res.missing) ? res.missing : [];
+      const mismatched = Array.isArray(res.mismatched) ? res.mismatched : [];
+      const where = res.resourcesVersion ? ` в resources/${res.resourcesVersion}` : '';
+      if (res.ok) {
+        state.filesCheck = {
+          text: `Проверено ${formatCount(checked)} ${pluralRu(checked, ['файл', 'файла', 'файлов'])} по SHA-256${where}. Расхождений нет.`,
+          tone: 'ok'
+        };
+        toast('Файлы ресурсов в порядке', 'success');
+      } else {
+        const parts = [`Проверено ${formatCount(checked)} ${pluralRu(checked, ['файл', 'файла', 'файлов'])}${where}.`];
+        if (missing.length) {
+          parts.push(`Нет файлов (${formatCount(missing.length)}): ${missing.slice(0, 3).join(', ')}${missing.length > 3 ? '…' : ''}.`);
+        }
+        if (mismatched.length) {
+          parts.push(`Не совпал SHA-256 (${formatCount(mismatched.length)}): ${mismatched.slice(0, 3).join(', ')}${mismatched.length > 3 ? '…' : ''}.`);
+        }
+        if (!missing.length && !mismatched.length) parts.push('Есть расхождения.');
+        state.filesCheck = { text: parts.join(' '), tone: 'error' };
+        toast('Проверка нашла расхождения', 'error');
+      }
+    } catch (err) {
+      state.filesCheck = { text: `Проверка не выполнена: ${fmtError(err)}`, tone: 'error' };
+      toast(`Не удалось проверить файлы: ${fmtError(err)}`, 'error');
+    } finally {
+      state.checkBusy = false;
+      renderCheckUi();
+      renderFiles();
+      renderSystem();
+    }
+  }
+
+  /* ---------- Actions: settings ---------- */
+
+  async function toggleSetting(key) {
+    if (!Object.prototype.hasOwnProperty.call(settings, key) || typeof settings[key] !== 'boolean') return;
+    const old = settings[key];
+    const next = !old;
+    playUiSound();
+    settings[key] = next;
+    if ((key === 'trayOnClose' || key === 'launchAtStartup') && HAS_HOST && state.host === 'ok') {
+      const ok = await configureHost(false);
+      if (!ok) {
+        settings[key] = old;
+        saveSettings();
+        renderSettings();
+        renderHeader();
+        return;
+      }
+    }
+    saveSettings();
+    applyMotionPreferences();
+    renderHeader();
+    renderSettings();
+    renderSystem();
+    if (key === 'uiSound' && next) playUiSound();
+  }
+
+  function resetSettings() {
+    const keepGame = settings.gameDir;
+    const keepData = settings.dataDir;
+    settings = { ...DEFAULT_SETTINGS, gameDir: keepGame, dataDir: keepData };
+    savedExisted = true;
+    normalizeSettingsToBoot();
+    saveSettings();
+    applyMotionPreferences();
+    configureHost(true);
+    renderAll();
+    playUiSound();
+    toast('Настройки сброшены, пути к папкам сохранены', 'info');
+  }
+
+  async function copyLaunchCommand() {
+    const plan = buildLaunchPlan();
+    if (!state.boot || plan.errors.length) {
+      toast(plan.errors[0] || 'Команда запуска недоступна.', 'error');
+      return;
+    }
+    const text = plan.commandLine;
+    let copied = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch (err) {
+      copied = false;
+    }
+    if (!copied) {
+      try {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        area.style.pointerEvents = 'none';
+        document.body.appendChild(area);
+        area.select();
+        copied = document.execCommand('copy');
+        area.remove();
+      } catch (err) {
+        copied = false;
+      }
+    }
+    if (copied) {
+      playUiSound();
+      toast('Команда запуска скопирована', 'success');
+    } else {
+      toast('Не удалось скопировать команду в буфер обмена', 'error');
+    }
+  }
+
+  /* ---------- Actions: navigation / window ---------- */
+
+  function selectTab(tab, silent = false) {
+    if (!['launch', 'files', 'appearance', 'system'].includes(tab)) return;
+    state.tab = tab;
+    $$('.settings-tab').forEach((btn) => {
+      const selected = btn.dataset.tab === tab;
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+      btn.tabIndex = selected ? 0 : -1;
+    });
+    $$('.settings-panel').forEach((panel) => {
+      panel.hidden = panel.id !== `panel-${tab}`;
+    });
+    if (tab === 'launch') renderSettings();
+    else if (tab === 'files') renderFiles();
+    else if (tab === 'system') renderSystem();
+    if (!silent) playUiSound();
+  }
+
+  function navigate(view, opts = {}) {
+    if (!VIEW_TITLES[view]) return;
+    const changed = state.view !== view;
+    state.view = view;
+    $$('.view').forEach((panel) => {
+      const active = panel.dataset.viewPanel === view;
+      panel.classList.toggle('is-active', active);
+      panel.inert = !active;
+      panel.setAttribute('aria-hidden', active ? 'false' : 'true');
+    });
+    $$('.nav-item').forEach((btn) => {
+      if (btn.dataset.view === view) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+    const crumb = $('#viewCrumb');
+    if (crumb) crumb.textContent = VIEW_TITLES[view] || '';
+    if (view === 'home') renderHome();
+    else if (view === 'accounts') {
+      renderAccounts();
+      syncStudio(false);
+    } else if (view === 'settings') {
+      renderSettings();
+      renderFiles();
+      renderSystem();
+    }
+    if (viewer) viewer.setActive(view === 'accounts');
+    if (opts.tab) selectTab(opts.tab, true);
+    if (!opts.silent && changed) playUiSound();
+  }
+
+  function goTo(view, opts = {}) {
+    const changed = state.view !== view;
+    navigate(view, opts);
+    if (!changed && !opts.silent) playUiSound();
+  }
+
+  async function handleWindowAction(action) {
+    if (!HAS_HOST) {
+      toast('Управление окном доступно в настольном приложении.', 'info');
+      return;
+    }
+    playUiSound();
+    try {
+      await invokeHost('window_action', { action });
+    } catch (err) {
+      toast(`Не удалось выполнить действие окна: ${fmtError(err)}`, 'error');
+    }
+  }
+
+  function renderSidebarActions() {
+    const b = state.boot;
+    const folderBtn = $('[data-action="open-folder"]');
+    if (folderBtn) {
+      folderBtn.disabled = !(HAS_HOST && state.host === 'ok' && b && b.gameDirExists);
+      folderBtn.title = folderBtn.disabled
+        ? (HAS_HOST ? 'Папка игры недоступна' : 'Хост не подключён')
+        : (b ? b.gameDir : '');
+    }
+    const reloadBtn = $('[data-action="reload-data"]');
+    if (reloadBtn) {
+      reloadBtn.disabled = !HAS_HOST || state.refreshing;
+      reloadBtn.title = HAS_HOST ? 'Перечитать файлы игры и профили' : 'Хост не подключён';
+    }
+  }
+
+  /* ---------- Lifecycle ---------- */
+
+  function renderAll() {
+    applyMotionPreferences();
+    renderHeader();
+    renderSidebar();
+    renderHome();
+    renderAccounts();
+    renderSettings();
+    renderFiles();
+    renderSystem();
+    syncStudio(false);
+    renderSidebarActions();
+  }
+
+  function initViewer() {
+    const canvas = $('#skinCanvas');
+    if (!canvas || !window.ViaSkinViewer) {
+      state.viewerUnsupported = true;
+      return null;
+    }
+    canvas.addEventListener('skinzoom', (event) => {
+      const zoom = event.detail && Number.isFinite(event.detail.zoom) ? event.detail.zoom : 1;
+      const label = $('#skinZoomLabel');
+      if (label) label.textContent = `${Math.round(zoom * 100)}%`;
+    });
+    const created = window.ViaSkinViewer.create(canvas);
+    state.viewerUnsupported = !!created.unsupported;
+    return created;
+  }
+
+  function applyMotionPreferences() {
+    const media = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false;
+    document.body.classList.toggle('reduce-motion', !!settings.reduceMotion);
+    const reduced = !!(settings.reduceMotion || media);
+    if (bg && bg.setReducedMotion) bg.setReducedMotion(reduced);
+    if (viewer && viewer.setReducedMotion) viewer.setReducedMotion(reduced);
+  }
+
+  function bindEvents() {
+    document.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const winBtn = target.closest('[data-window-action]');
+      if (winBtn) {
+        event.preventDefault();
+        handleWindowAction(winBtn.dataset.windowAction);
+        return;
+      }
+      const navBtn = target.closest('.nav-item[data-view]');
+      if (navBtn) {
+        goTo(navBtn.dataset.view);
+        return;
+      }
+      const gotoBtn = target.closest('[data-goto]');
+      if (gotoBtn) {
+        goTo(gotoBtn.dataset.goto);
+        return;
+      }
+      const openSettings = target.closest('[data-open-settings]');
+      if (openSettings) {
+        goTo('settings', { tab: openSettings.dataset.openSettings });
+        return;
+      }
+      const actionBtn = target.closest('[data-action]');
+      if (actionBtn) {
+        if (actionBtn.disabled) return;
+        if (actionBtn.dataset.action === 'open-folder') openFolderKind('game');
+        else if (actionBtn.dataset.action === 'reload-data') reloadData(true);
+        return;
+      }
+      const tabBtn = target.closest('.settings-tab[data-tab]');
+      if (tabBtn) {
+        selectTab(tabBtn.dataset.tab);
+        return;
+      }
+      const winMode = target.closest('[data-window-mode]');
+      if (winMode) {
+        const mode = winMode.dataset.windowMode;
+        if (!WINDOW_MODES.includes(mode)) return;
+        settings.windowMode = mode;
+        saveSettings();
+        renderSettings();
+        playUiSound();
+        return;
+      }
+      const afterBtn = target.closest('[data-after-launch]');
+      if (afterBtn) {
+        const mode = afterBtn.dataset.afterLaunch;
+        if (!AFTER_LAUNCH.includes(mode)) return;
+        settings.afterLaunch = mode;
+        saveSettings();
+        renderSettings();
+        playUiSound();
+        return;
+      }
+      const quickBtn = target.closest('[data-quick]');
+      if (quickBtn) {
+        const mode = quickBtn.dataset.quick;
+        if (!QUICK_MODES.includes(mode)) return;
+        settings.quickPlay = mode;
+        const b = state.boot;
+        if (mode === 'world' && b && b.saves && b.saves.length) {
+          const exists = b.saves.some((save) => save.name === settings.world);
+          if (!exists) settings.world = b.saves[0].name;
+        }
+        saveSettings();
+        renderSettings();
+        playUiSound();
+        return;
+      }
+      const ramBtn = target.closest('[data-ram]');
+      if (ramBtn) {
+        if (ramBtn.disabled) return;
+        const value = Number(ramBtn.dataset.ram);
+        if (!Number.isFinite(value)) return;
+        settings.ramGb = clamp(value, 2, maxRamGb());
+        saveSettings();
+        renderRamUi();
+        renderLaunchPreview();
+        playUiSound();
+        return;
+      }
+      const switchBtn = target.closest('.switch[data-setting]');
+      if (switchBtn) {
+        toggleSetting(switchBtn.dataset.setting);
+      }
+    });
+
+    $('#playBtn')?.addEventListener('click', () => {
+      if (state.phase === 'idle') launchGame();
+      else if (state.phase === 'running') stopClient();
+    });
+
+    $('#refreshWorlds')?.addEventListener('click', () => {
+      if (state.refreshing) return;
+      reloadData(true).then(() => {
+        if (HAS_HOST && state.host === 'ok') toast('Список миров обновлён', 'success');
+      });
+    });
+
+    $('#addAccountForm')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      accountAdd();
+    });
+    $('#accountNameInput')?.addEventListener('input', () => showAccountError(''));
+
+    $('#uploadSkinBtn')?.addEventListener('click', () => {
+      const input = $('#skinFileInput');
+      if (input && !$('#uploadSkinBtn').disabled) input.click();
+    });
+    $('#skinFileInput')?.addEventListener('change', (event) => {
+      const file = event.target.files && event.target.files[0] ? event.target.files[0] : null;
+      onSkinFileChosen(file);
+    });
+    $('#removeSkinBtn')?.addEventListener('click', () => {
+      if (!$('#removeSkinBtn').disabled) removeSkin();
+    });
+    $('#skinReset')?.addEventListener('click', () => {
+      if (viewer) viewer.resetView();
+      playUiSound();
+    });
+    $('#skinZoomIn')?.addEventListener('click', () => {
+      if (viewer) viewer.zoomBy(0.12);
+      playUiSound();
+    });
+    $('#skinZoomOut')?.addEventListener('click', () => {
+      if (viewer) viewer.zoomBy(-0.12);
+      playUiSound();
+    });
+
+    $('#ramRange')?.addEventListener('input', (event) => {
+      const value = Number(event.target.value);
+      if (!Number.isFinite(value)) return;
+      settings.ramGb = clamp(Math.round(value), 2, maxRamGb());
+      saveSettings();
+      renderRamUi();
+      renderLaunchPreview();
+    });
+    $('#renderRange')?.addEventListener('input', (event) => {
+      const value = Number(event.target.value);
+      if (!Number.isFinite(value)) return;
+      settings.renderDistance = clamp(Math.round(value), 2, 64);
+      saveSettings();
+      const render = $('#renderRange');
+      if (render) {
+        render.value = String(settings.renderDistance);
+        updateRangeFill(render);
+      }
+      const renderValue = $('#renderValue');
+      if (renderValue) {
+        renderValue.textContent = `${settings.renderDistance} ${pluralRu(settings.renderDistance, ['чанк', 'чанка', 'чанков'])}`;
+      }
+      renderLaunchPreview();
+    });
+    $('#resolutionPreset')?.addEventListener('change', (event) => {
+      const value = event.target.value;
+      if (value === 'custom') {
+        settings.resolutionPreset = 'custom';
+      } else if (RESOLUTION_PRESETS[value]) {
+        settings.resolutionPreset = value;
+        settings.width = RESOLUTION_PRESETS[value][0];
+        settings.height = RESOLUTION_PRESETS[value][1];
+      } else {
+        return;
+      }
+      saveSettings();
+      renderSettings();
+      playUiSound();
+    });
+    const readCustomSize = () => {
+      const wEl = $('#widthInput');
+      const hEl = $('#heightInput');
+      const wText = wEl ? wEl.value.trim() : '';
+      const hText = hEl ? hEl.value.trim() : '';
+      const w = Number(wText);
+      const h = Number(hText);
+      if (wText !== '' && Number.isFinite(w) && w > 0) settings.width = clamp(Math.round(w), 640, 7680);
+      if (hText !== '' && Number.isFinite(h) && h > 0) settings.height = clamp(Math.round(h), 480, 4320);
+    };
+    const onCustomSizeInput = () => {
+      readCustomSize();
+      saveSettings();
+      renderLaunchPreview();
+    };
+    const onCustomSizeChange = () => {
+      readCustomSize();
+      saveSettings();
+      renderSettings();
+    };
+    $('#widthInput')?.addEventListener('input', onCustomSizeInput);
+    $('#heightInput')?.addEventListener('input', onCustomSizeInput);
+    $('#widthInput')?.addEventListener('change', onCustomSizeChange);
+    $('#heightInput')?.addEventListener('change', onCustomSizeChange);
+
+    const quickInput = $('#quickTargetInput');
+    quickInput?.addEventListener('input', () => {
+      const value = quickInput.value;
+      if (settings.quickPlay === 'server') settings.server = value.trim();
+      else if (settings.quickPlay === 'world') settings.world = value;
+      saveSettings();
+      updateQuickTargetUi();
+      renderLaunchPreview();
+    });
+    quickInput?.addEventListener('blur', () => {
+      if (settings.quickPlay === 'world') {
+        settings.world = settings.world.trim();
+        saveSettings();
+      }
+      updateQuickTargetUi();
+      renderLaunchPreview();
+    });
+    quickInput?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        quickInput.blur();
+      }
+    });
+
+    const extraInput = $('#extraArgs');
+    extraInput?.addEventListener('input', () => {
+      settings.extraArgs = extraInput.value;
+      saveSettings();
+      renderLaunchPreview();
+    });
+
+    $('#copyPreview')?.addEventListener('click', () => {
+      if ($('#copyPreview').disabled) return;
+      copyLaunchCommand();
+    });
+
+    $('#resetSettingsBtn')?.addEventListener('click', () => {
+      resetSettings();
+    });
+
+    const commitGameDir = () => {
+      const input = $('#gameDirInput');
+      if (!input) return;
+      applyGameDir(input.value);
+    };
+    const commitDataDir = () => {
+      const input = $('#dataDirInput');
+      if (!input) return;
+      applyDataDir(input.value);
+    };
+    $('#gameDirInput')?.addEventListener('change', commitGameDir);
+    $('#dataDirInput')?.addEventListener('change', commitDataDir);
+    for (const id of ['gameDirInput', 'dataDirInput']) {
+      $(`#${id}`)?.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          event.target.blur();
+        }
+      });
+    }
+    $('#browseDirBtn')?.addEventListener('click', () => browseDirectory('game'));
+    $('#browseDataDirBtn')?.addEventListener('click', () => browseDirectory('data'));
+
+    $('#checkFilesBtn')?.addEventListener('click', () => {
+      if (!$('#checkFilesBtn').disabled) runCheckFiles();
+    });
+    $('#openDirBtn')?.addEventListener('click', () => openFolderKind('game'));
+    $('#openLogsDirBtn')?.addEventListener('click', () => openFolderKind('logs'));
+    $('#openResourcesBtn')?.addEventListener('click', () => openFolderKind('resources'));
+
+    const tablist = document.querySelector('.settings-tabs');
+    tablist?.addEventListener('keydown', (event) => {
+      const tabs = $$('.settings-tab', tablist);
+      const current = tabs.findIndex((btn) => btn.dataset.tab === state.tab);
+      if (current < 0) return;
+      let next = -1;
+      if (event.key === 'ArrowRight') next = (current + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') next = (current - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = tabs.length - 1;
+      if (next < 0) return;
+      event.preventDefault();
+      selectTab(tabs[next].dataset.tab);
+      tabs[next].focus();
+    });
+
+    if (window.matchMedia) {
+      const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const onChange = () => applyMotionPreferences();
+      if (typeof media.addEventListener === 'function') media.addEventListener('change', onChange);
+      else if (typeof media.addListener === 'function') media.addListener(onChange);
+    }
+  }
+
+  async function init() {
+    applyIcons();
+    bg = initBackground();
+    viewer = initViewer();
+    bindEvents();
+    applyMotionPreferences();
+    setHostState(HAS_HOST ? 'detecting' : 'offline');
+    if (!HAS_HOST) {
+      settings.ramGb = clamp(settings.ramGb, 2, maxRamGb());
+      renderAll();
+      return;
+    }
+    navigate('home', { silent: true });
+    renderAll();
+    if (tauriListen) {
+      tauriListen('client-exited', (event) => {
+        const payload = event && event.payload ? event.payload : {};
+        if (state.phase === 'running' || state.phase === 'stopping') {
+          handleClientExit(payload);
+        } else if (state.phase === 'idle' && payload && payload.code !== undefined) {
+          state.lastExit = payload;
+          state.lastStopped = false;
+          renderPhase();
+        }
+      }).catch(() => {
+        /* события хоста недоступны: статус обновляется опросом client_status */
+      });
+    }
+    await refreshBootstrap();
+  }
+
+  init();
 })();
