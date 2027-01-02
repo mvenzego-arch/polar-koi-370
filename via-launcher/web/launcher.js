@@ -207,6 +207,10 @@
     for (const key of ['uiSound', 'reduceMotion', 'trayOnClose', 'launchAtStartup', 'developerMode']) {
       if (typeof parsed[key] === 'boolean') s[key] = parsed[key];
     }
+    if (s.resolutionPreset !== 'custom' && RESOLUTION_PRESETS[s.resolutionPreset]) {
+      s.width = RESOLUTION_PRESETS[s.resolutionPreset][0];
+      s.height = RESOLUTION_PRESETS[s.resolutionPreset][1];
+    }
     return s;
   }
 
@@ -1152,8 +1156,8 @@ void main() {
       args.push('--width', String(settings.width), '--height', String(settings.height));
     }
     if (quick === 'server') {
-      if (!target) errors.push('Укажите адрес сервера (host:port).');
-      else if (/\s/.test(target)) errors.push('Адрес сервера не должен содержать пробелы.');
+      const serverError = validateServer(target);
+      if (serverError) errors.push(serverError);
       else args.push('--server', target);
     } else if (quick === 'world') {
       if (!target) errors.push('Выберите мир из saves/.');
@@ -1361,12 +1365,15 @@ void main() {
     const stage = $('#skinStage');
     if (!nameEl || !subEl || !emptyEl || !hintEl) return;
     nameEl.textContent = active || 'Нет аккаунта';
-    const empty = !url;
+    const empty = !url || state.viewerUnsupported;
     emptyEl.hidden = !empty;
     if (empty) {
-      emptyEl.textContent = !HAS_HOST
-        ? 'Скин появится после подключения к локальному хосту'
-        : (active ? 'Файл скина не найден в resources/26.3/assets/minecraft/textures/entity/player/wide/steve.png' : 'Добавьте аккаунт, чтобы выбрать скин');
+      const defaultPath = `${b && b.resources ? `resources/${b.resources.version}` : 'resources'}/assets/minecraft/textures/entity/player/wide/steve.png`;
+      emptyEl.textContent = state.viewerUnsupported
+        ? 'WebGL2 недоступен в этой среде — скин не отобразить.'
+        : (!HAS_HOST
+          ? 'Скин появится после подключения к локальному хосту'
+          : (active ? `Файл скина не найден: ${defaultPath}` : 'Добавьте аккаунт, чтобы выбрать скин'));
     }
     if (stage) stage.classList.toggle('is-empty', empty);
     const token = ++studioInfoSeq;
