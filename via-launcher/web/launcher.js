@@ -826,11 +826,12 @@ void main() {
     overlay.removeAttribute('inert');
     overlay.setAttribute('aria-hidden', 'false');
     setAppInert(true);
+    // Wait two frames: visibility is inherited from the fading overlay and is not focusable on the first frame.
     requestAnimationFrame(() => {
-      // Force style flush so visibility: visible applies before focus moves into the modal.
-      void overlay.offsetWidth;
-      const target = preferredFocus || overlay.querySelector('[data-autofocus]') || overlay.querySelector('.modal');
-      if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+      requestAnimationFrame(() => {
+        const target = preferredFocus || overlay.querySelector('[data-autofocus]') || overlay.querySelector('.modal');
+        if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+      });
     });
   }
 
