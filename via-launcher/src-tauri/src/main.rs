@@ -6,12 +6,11 @@ use scan::{
     apply_fullscreen, build_bootstrap, check_resource_files, delete_skin, expand_env,
     find_resources_dir, horizon_logs_dir, normalized_active, read_accounts, read_active_account,
     resolve_data_dir, store_skin, validate_nick, write_accounts, write_active_account, Bootstrap,
-    CheckResult, DiskInfo, OptionsInfo, ResourcesInfo, SaveInfo, StorageSlice, SystemInfo, ALTS_FILE,
-    EXE_NAME,
+    CheckResult, EXE_NAME,
 };
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;

@@ -343,36 +343,73 @@ pub fn scan_saves(game_dir: &Path) -> Vec<SaveInfo> {
     out
 }
 
+/// Reads the version resource of horizon-client.exe without launching it.
+/// (`horizon-client.exe --version` prints the banner but then keeps starting,
+/// so spawning it just to read a version would leave a stray client process.)
+#[cfg(windows)]
 pub fn read_client_version(game_dir: &Path) -> Option<String> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{
+        GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW, VS_FIXEDFILEINFO,
+    };
     let exe = game_dir.join(EXE_NAME);
     if !exe.is_file() {
         return None;
     }
-    let mut cmd = std::process::Command::new(&exe);
-    cmd.arg("--version")
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
+    let wide: Vec<u16> = exe
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut handle: u32 = 0;
+    let size = unsafe { GetFileVersionInfoSizeW(wide.as_ptr(), &mut handle) };
+    if size == 0 {
+        return None;
     }
-    let output = cmd.output().ok()?;
-    let text = format!(
-        "{}\n{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
-    );
-    for line in text.lines() {
-        let line = line.trim();
-        if line.starts_with("Horizon ") {
-            return Some(line.to_string());
-        }
+    let mut buffer: Vec<u32> = vec![0; (size as usize + 3) / 4];
+    let ok = unsafe {
+        GetFileVersionInfoW(
+            wide.as_ptr(),
+            0,
+            size,
+            buffer.as_mut_ptr() as *mut std::ffi::c_void,
+        )
+    };
+    if ok == 0 {
+        return None;
     }
-    text.lines()
-        .map(str::trim)
-        .find(|l| l.starts_with("Horizon "))
-        .map(|l| l.to_string())
+    let sub: Vec<u16> = "\\".encode_utf16().chain(std::iter::once(0)).collect();
+    let mut ptr: *mut std::ffi::c_void = std::ptr::null_mut();
+    let mut len: u32 = 0;
+    let queried = unsafe {
+        VerQueryValueW(
+            buffer.as_ptr() as *const std::ffi::c_void,
+            sub.as_ptr(),
+            &mut ptr,
+            &mut len,
+        )
+    };
+    if queried == 0 || ptr.is_null() || (len as usize) < std::mem::size_of::<VS_FIXEDFILEINFO>() {
+        return None;
+    }
+    let info = unsafe { std::ptr::read_unaligned(ptr as *const VS_FIXEDFILEINFO) };
+    let major = (info.dwFileVersionMS >> 16) & 0xffff;
+    let minor = info.dwFileVersionMS & 0xffff;
+    let patch = (info.dwFileVersionLS >> 16) & 0xffff;
+    let build = info.dwFileVersionLS & 0xffff;
+    if major == 0 && minor == 0 && patch == 0 && build == 0 {
+        return None;
+    }
+    if build > 0 {
+        Some(format!("Horizon {major}.{minor}.{patch}.{build}"))
+    } else {
+        Some(format!("Horizon {major}.{minor}.{patch}"))
+    }
+}
+
+#[cfg(not(windows))]
+pub fn read_client_version(_game_dir: &Path) -> Option<String> {
+    None
 }
 
 pub fn read_manifest(resources_dir: &Path) -> Option<serde_json::Value> {
