@@ -418,14 +418,45 @@
 
           <section class="settings-panel" id="panel-integrations" role="tabpanel" aria-labelledby="tab-integrations" hidden>
             <div class="set-block">
+              <div class="set-title">Система и интеграции</div>
+              <div class="set-hint">Дополнительные параметры запуска игры и работы лаунчера.</div>
               <div class="switch-row">
                 <div>
-                  <div class="set-title">Discord Rich Presence</div>
-                  <div class="set-hint">Показывать в профиле Discord, что вы играете в Via DLC. Подключение работает в настольной версии.</div>
+                  <div class="set-title">Дискретная видеокарта</div>
+                  <div class="set-hint">Запускать игру на дискретной видеокарте.</div>
                 </div>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Discord Rich Presence" data-setting="discordRpc"></button>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Дискретная видеокарта" data-setting="discreteGpu"></button>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div class="set-title">Статус в Discord</div>
+                  <div class="set-hint">Показывать в Discord, во что вы играете. Подключение работает в настольной версии.</div>
+                </div>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Статус в Discord" data-setting="discordRpc"></button>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div class="set-title">Рекомендовать сервер</div>
+                  <div class="set-hint">Иногда добавлять сервер в список серверов Minecraft.</div>
+                </div>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Рекомендовать сервер" data-setting="recommendServer"></button>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div class="set-title">Режим экономии</div>
+                  <div class="set-hint">Приостанавливать фоновые загрузки, пока запущена игра.</div>
+                </div>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Режим экономии" data-setting="ecoMode"></button>
+              </div>
+              <div class="switch-row">
+                <div>
+                  <div class="set-title">Отчёты об ошибках</div>
+                  <div class="set-hint">Анонимная статистика: версия, железо в диапазонах и сбои. Без ников, путей и поисковых запросов.</div>
+                </div>
+                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Отчёты об ошибках" data-setting="crashReports"></button>
               </div>
             </div>
+
             <div class="set-block">
               <div class="set-title">Окно и трей</div>
               <div class="switch-row">
@@ -437,19 +468,13 @@
               </div>
               <div class="switch-row">
                 <div>
-                  <div class="set-title">Сворачивать лаунчер при запуске игры</div>
-                  <div class="set-hint">Окно лаунчера уходит в трей, когда клиент начинает загрузку.</div>
-                </div>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Сворачивать лаунчер при запуске игры" data-setting="minimizeOnLaunch"></button>
-              </div>
-              <div class="switch-row">
-                <div>
                   <div class="set-title">Запускать вместе с Windows</div>
                   <div class="set-hint">Добавить лаунчер в автозагрузку текущего пользователя.</div>
                 </div>
                 <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Запускать вместе с Windows" data-setting="launchAtStartup"></button>
               </div>
             </div>
+
             <div class="set-block">
               <div class="switch-row">
                 <div>
@@ -464,6 +489,30 @@
                 <button class="seg-btn" type="button" data-channel="beta" aria-pressed="false">Ранний доступ</button>
               </div>
               <div class="set-hint">Ранний доступ получает сборки раньше, но может ловить ошибки первым.</div>
+            </div>
+
+            <div class="set-block">
+              <div class="set-title">Сеть</div>
+              <div class="set-hint">Как лаунчер ходит в интернет: загрузка игры, вход и обновления. «Системный» берёт настройки прокси Windows и переменные HTTPS_PROXY, поэтому работает вместе с VPN-клиентами в режиме системного прокси.</div>
+              <div class="segmented" role="group" aria-label="Сеть">
+                <button class="seg-btn" type="button" data-network="system" aria-pressed="true">Системный</button>
+                <button class="seg-btn" type="button" data-network="direct" aria-pressed="false">Без прокси</button>
+                <button class="seg-btn" type="button" data-network="custom" aria-pressed="false">Свой адрес</button>
+              </div>
+              <div class="quick-target" id="proxyRow" hidden>
+                <label class="field-label" for="proxyInput">Прокси</label>
+                <input class="input quick-input" id="proxyInput" type="text" placeholder="127.0.0.1:8080" spellcheck="false" autocomplete="off">
+              </div>
+            </div>
+
+            <div class="set-block">
+              <div class="switch-row">
+                <div>
+                  <div class="set-title">Режим разработчика</div>
+                  <div class="set-hint">Показывает дополнительную информацию, полезную для разработчиков: бейдж dev в заголовке и отладочные данные в команде запуска.</div>
+                </div>
+                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Режим разработчика" data-setting="developerMode"></button>
+              </div>
             </div>
           </section>
         </div>
