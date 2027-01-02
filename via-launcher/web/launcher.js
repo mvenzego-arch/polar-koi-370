@@ -827,6 +827,8 @@ void main() {
     overlay.setAttribute('aria-hidden', 'false');
     setAppInert(true);
     requestAnimationFrame(() => {
+      // Force style flush so visibility: visible applies before focus moves into the modal.
+      void overlay.offsetWidth;
       const target = preferredFocus || overlay.querySelector('[data-autofocus]') || overlay.querySelector('.modal');
       if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
     });
