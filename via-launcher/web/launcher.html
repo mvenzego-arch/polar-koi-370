@@ -139,26 +139,46 @@
             <div class="set-block">
               <div class="ram-head">
                 <div>
-                  <div class="set-title">Оперативная память</div>
-                  <div class="set-hint" id="ramHint">Установлено 32 ГБ. Рекомендуем 8 ГБ для стабильных 144 FPS.</div>
+                  <div class="set-title">Выделение памяти</div>
+                  <div class="set-hint" id="ramHint">Сколько оперативной памяти отдать клиенту. Установлено 32 ГБ.</div>
                 </div>
-                <output class="ram-value" id="ramValue" for="ramRange">8 ГБ</output>
+                <div class="ram-output">
+                  <output class="ram-value" id="ramValue" for="ramRange">8 ГБ</output>
+                  <span class="ram-mb" id="ramMb">8192 МБ</span>
+                </div>
               </div>
               <input class="range" id="ramRange" type="range" min="2" max="16" step="1" value="8" aria-label="Оперативная память для клиента">
-              <div class="ram-scale"><span>2 ГБ</span><span>16 ГБ</span></div>
+              <div class="ram-scale ram-ticks"><span>2 ГБ</span><span>4 ГБ</span><span>8 ГБ</span><span>12 ГБ</span><span>16 ГБ</span></div>
               <div class="ram-presets" role="group" aria-label="Быстрый выбор памяти">
                 <button class="seg-btn" type="button" data-ram="4">4 ГБ</button>
                 <button class="seg-btn" type="button" data-ram="8">8 ГБ</button>
                 <button class="seg-btn" type="button" data-ram="12">12 ГБ</button>
                 <button class="seg-btn" type="button" data-ram="16">16 ГБ</button>
               </div>
+              <div class="advice-strip" id="ramAdvice">Рекомендуем 8 ГБ: клиенту хватит четверти установленной памяти.</div>
             </div>
 
             <div class="set-block">
-              <div class="set-row">
+              <div class="set-title">Вид окна игры</div>
+              <div class="set-hint">Размер окна запускаемой игры по умолчанию.</div>
+              <div class="choice-grid window-grid" role="group" aria-label="Вид окна игры">
+                <button class="choice-card window-card" type="button" data-window-mode="fullscreen" aria-pressed="false">
+                  <span class="choice-art"><span class="art-monitor"><span class="art-screen"><span class="art-cube" data-icon="box"></span></span></span></span>
+                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Полноэкранный</span>
+                </button>
+                <button class="choice-card window-card" type="button" data-window-mode="maximized" aria-pressed="false">
+                  <span class="choice-art"><span class="art-monitor"><span class="art-window art-window-full"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-cube" data-icon="box"></span></span></span></span>
+                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Развёрнутый</span>
+                </button>
+                <button class="choice-card window-card" type="button" data-window-mode="windowed" aria-pressed="true">
+                  <span class="choice-art"><span class="art-monitor"><span class="art-window art-window-small"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-cube" data-icon="box"></span></span></span></span>
+                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Оконный</span>
+                </button>
+              </div>
+              <div class="res-row">
                 <div>
-                  <div class="set-title">Разрешение окна</div>
-                  <div class="set-hint">Размер окна игры при запуске. Клиент запоминает его в своих настройках.</div>
+                  <div class="set-title">Разрешение</div>
+                  <div class="set-hint">Для оконного и развёрнутого режима.</div>
                 </div>
                 <div class="select-wrap">
                   <select class="select" id="resolutionPreset" aria-label="Разрешение окна">
@@ -179,12 +199,33 @@
                 <input class="input num" id="heightInput" type="number" min="480" max="4320" step="1" value="1080" inputmode="numeric">
                 <span class="field-unit">px</span>
               </div>
-              <div class="switch-row">
-                <div>
-                  <div class="set-title">Полноэкранный режим</div>
-                  <div class="set-hint">Записывается в options.txt, когда игра закрыта.</div>
-                </div>
-                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Полноэкранный режим" data-setting="fullscreen"></button>
+              <div class="hint-line"><span class="icon-box" data-icon="info"></span>Полноэкранный режим записывается в options.txt, когда игра закрыта.</div>
+            </div>
+
+            <div class="set-block">
+              <div class="set-title">Поведение лаунчера после запуска</div>
+              <div class="set-hint">Задаёт поведение лаунчера после запуска игры.</div>
+              <div class="choice-grid behavior-grid" role="group" aria-label="Поведение лаунчера после запуска">
+                <button class="choice-card behavior-card" type="button" data-after-launch="open" aria-pressed="true">
+                  <span class="choice-art"><span class="art-mini"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play" data-icon="play"></span></span><span class="art-baseline"></span></span>
+                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Оставить открытым</span>
+                  <span class="choice-hint">Лаунчер останется открыт после запуска игры</span>
+                </button>
+                <button class="choice-card behavior-card" type="button" data-after-launch="minimize" aria-pressed="false">
+                  <span class="choice-art"><span class="art-mini art-mini-shift"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play" data-icon="play"></span></span><span class="art-badge" data-icon="arrow-down-to-line"></span></span>
+                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Свернуть</span>
+                  <span class="choice-hint">Лаунчер свернётся после запуска игры</span>
+                </button>
+                <button class="choice-card behavior-card" type="button" data-after-launch="hide" aria-pressed="false">
+                  <span class="choice-art"><span class="art-mini art-mini-dim"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play" data-icon="play"></span></span><span class="art-badge" data-icon="eye-off"></span></span>
+                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Скрыть при игре</span>
+                  <span class="choice-hint">Лаунчер скроется, а после выхода из игры появится</span>
+                </button>
+                <button class="choice-card behavior-card" type="button" data-after-launch="close" aria-pressed="false">
+                  <span class="choice-art"><span class="art-mini art-mini-dim"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play" data-icon="play"></span></span><span class="art-badge" data-icon="x"></span></span>
+                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Закрыть</span>
+                  <span class="choice-hint">Лаунчер полностью закроется после запуска игры</span>
+                </button>
               </div>
             </div>
 
