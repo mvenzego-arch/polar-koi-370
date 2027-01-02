@@ -3,5 +3,10 @@
   "identifier": "default",
   "description": "Default desktop permissions for Via Launcher",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging"
+  ]
 }
