@@ -1752,8 +1752,17 @@ void main() {
     if (copy) copy.disabled = false;
   }
 
+  function renderSwitches() {
+    $$('.switch[data-setting]').forEach((btn) => {
+      const key = btn.dataset.setting;
+      const on = typeof settings[key] === 'boolean' ? settings[key] : false;
+      btn.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
   function renderSettings() {
     renderRamUi();
+    renderSwitches();
 
     const fullscreen = settings.windowMode === 'fullscreen';
     $$('[data-window-mode]').forEach((card) => {
