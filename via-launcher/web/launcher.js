@@ -604,5 +604,143 @@ void main() {
     }
   }
 
+  /* ---------- Settings controls ---------- */
+  function setRangeFill(input, value, min, max) {
+    if (!input) return;
+    const pct = ((Number(value) - min) / (max - min)) * 100;
+    input.style.setProperty('--fill', `${Math.max(0, Math.min(100, pct))}%`);
+  }
+
+  function renderSettingsControls() {
+    const s = state.settings;
+
+    const ramRange = $('#ramRange');
+    setValue(ramRange, s.ramGb);
+    setRangeFill(ramRange, s.ramGb, 2, 16);
+    const ramValue = $('#ramValue');
+    if (ramValue) ramValue.textContent = `${s.ramGb} ГБ`;
+    const ramHint = $('#ramHint');
+    if (ramHint) ramHint.textContent = `Установлено ${DEMO.system.installedRamGb} ГБ. Рекомендуем ${DEMO.system.recommendedRamGb} ГБ.`;
+    $$('.seg-btn[data-ram]').forEach((btn) => btn.setAttribute('aria-pressed', String(Number(btn.dataset.ram) === s.ramGb)));
+
+    const preset = $('#resolutionPreset');
+    setValue(preset, s.resolutionPreset);
+    const customFields = $('#customResFields');
+    if (customFields) customFields.hidden = s.resolutionPreset !== 'custom';
+    setValue($('#widthInput'), s.width);
+    setValue($('#heightInput'), s.height);
+
+    const renderRange = $('#renderRange');
+    setValue(renderRange, s.renderDistance);
+    setRangeFill(renderRange, s.renderDistance, 2, 32);
+    const renderValue = $('#renderValue');
+    if (renderValue) renderValue.textContent = `${s.renderDistance} ${plural(s.renderDistance, ['чанк', 'чанка', 'чанков'])}`;
+
+    $$('.seg-btn[data-quick]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.quick === s.quickPlay)));
+    const quickRow = $('#quickTargetRow');
+    if (quickRow) quickRow.hidden = s.quickPlay === 'menu';
+    const quickLabel = $('#quickTargetLabel');
+    const quickInput = $('#quickTargetInput');
+    if (quickLabel && quickInput) {
+      const isServer = s.quickPlay === 'server';
+      quickLabel.textContent = isServer ? 'Адрес сервера' : 'Название мира';
+      quickInput.placeholder = isServer ? 'play.example.com' : 'New World';
+      quickInput.setAttribute('aria-label', isServer ? 'Адрес сервера' : 'Название мира');
+      setValue(quickInput, isServer ? s.server : s.world);
+    }
+
+    setValue($('#extraArgs'), s.extraArgs);
+    const preview = $('#launchPreview');
+    if (preview) preview.textContent = buildLaunchArgs();
+    const previewMeta = $('#previewMeta');
+    if (previewMeta) previewMeta.textContent = `Память ${s.ramGb} ГБ · ${s.width}×${s.height} · ${s.fullscreen ? 'полный экран' : 'оконный режим'} · папка ${s.gameDir.trim() || 'не выбрана'}`;
+
+    const dir = s.gameDir.trim();
+    const dirInput = $('#gameDirInput');
+    setValue(dirInput, s.gameDir);
+    const dirField = $('#gameDirField');
+    if (dirField) dirField.classList.toggle('invalid', !dir);
+    if (dirInput) dirInput.setAttribute('aria-invalid', dir ? 'false' : 'true');
+    const dirError = $('#gameDirError');
+    if (dirError) dirError.hidden = !!dir;
+    const treeRoot = $('#treeRoot');
+    if (treeRoot) treeRoot.textContent = dir || 'Папка не выбрана';
+
+    $$('.switch[data-setting]').forEach((btn) => {
+      btn.setAttribute('aria-checked', String(!!state.settings[btn.dataset.setting]));
+    });
+    $$('.bg-option').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.bg === s.background)));
+    $$('.seg-btn[data-channel]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.channel === s.updateChannel)));
+  }
+
+  function renderAccountsList() {
+    const list = $('#accountsList');
+    if (!list) return;
+    list.textContent = '';
+    state.accounts.forEach((name) => {
+      const active = name === state.activeAccount;
+      const row = document.createElement('div');
+      row.className = 'account-row' + (active ? ' active' : '');
+
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'account-pick';
+      pick.dataset.accountSelect = name;
+      pick.setAttribute('aria-pressed', String(active));
+      pick.setAttribute('aria-label', active ? `${name}, активный аккаунт` : `Выбрать аккаунт ${name}`);
+
+      const avatar = document.createElement('span');
+      avatar.className = 'account-avatar';
+      avatar.textContent = initials(name);
+      const copy = document.createElement('span');
+      copy.className = 'account-copy';
+      const nick = document.createElement('span');
+      nick.className = 'account-name';
+      nick.textContent = name;
+      const meta = document.createElement('span');
+      meta.className = 'account-meta';
+      meta.textContent = active ? 'Активный аккаунт' : 'Выбрать';
+      copy.appendChild(nick);
+      copy.appendChild(meta);
+      pick.appendChild(avatar);
+      pick.appendChild(copy);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'icon-btn';
+      remove.dataset.accountRemove = name;
+      remove.setAttribute('aria-label', `Удалить аккаунт ${name}`);
+      remove.title = state.accounts.length <= 1 ? 'Нужен хотя бы один аккаунт' : 'Удалить аккаунт';
+      remove.disabled = state.accounts.length <= 1;
+      remove.innerHTML = icon('trash-2');
+
+      row.appendChild(pick);
+      row.appendChild(remove);
+      list.appendChild(row);
+    });
+    const summary = $('#accountsSummary');
+    if (summary) {
+      const n = state.accounts.length;
+      summary.textContent = `${n} ${plural(n, ['аккаунт', 'аккаунта', 'аккаунтов'])} · via-alts.txt`;
+    }
+  }
+
+  function syncUI() {
+    const reduced = effectiveReducedMotion();
+    document.body.classList.toggle('reduce-motion', reduced);
+    const appearanceChanged = bg.activeBg !== state.settings.background || bg.activeReduced !== reduced;
+    bg.activeBg = state.settings.background;
+    bg.activeReduced = reduced;
+    if (appearanceChanged) updateBackground();
+    renderAccountChip();
+    renderMeta();
+    renderLaunchButton();
+    renderStatus();
+    renderServer();
+    renderUpdate();
+    renderSettingsControls();
+    renderAccountsList();
+  }
+
   /* @@JS_MORE@@ */
 })();
