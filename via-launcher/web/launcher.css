@@ -2956,6 +2956,18 @@ code {
   }
 }
 
+@media (max-width: 1120px) and (max-height: 720px) {
+  .orb-wrap {
+    width: 166px;
+    height: 166px;
+  }
+
+  .play-orb {
+    width: 132px;
+    height: 132px;
+  }
+}
+
 /* ---------- Reduced motion ---------- */
 body.reduce-motion *,
 body.reduce-motion *::before,
