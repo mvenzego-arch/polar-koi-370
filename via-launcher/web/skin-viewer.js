@@ -105,21 +105,24 @@ void main() {
     return sh;
   }
 
-  function pushFace(out, corners, normal, uvRect) {
-    // corners: [bottomLeft, bottomRight, topRight, topLeft] in model space
-    const [u, v, w, h] = uvRect;
-    const uvs = [
-      [u, v + h],
-      [u + w, v + h],
-      [u + w, v],
-      [u, v]
-    ];
+  function pushFaceUV(out, corners, normal, uvs) {
     const order = [0, 1, 2, 0, 2, 3];
     for (const index of order) {
       const p = corners[index];
       const t = uvs[index];
       out.push(p[0], p[1], p[2], normal[0], normal[1], normal[2], t[0] / 64, t[1] / 64);
     }
+  }
+
+  function pushFace(out, corners, normal, uvRect) {
+    // corners: [bottomLeft, bottomRight, topRight, topLeft] in model space
+    const [u, v, w, h] = uvRect;
+    pushFaceUV(out, corners, normal, [
+      [u, v + h],
+      [u + w, v + h],
+      [u + w, v],
+      [u, v]
+    ]);
   }
 
   function makeModel(slim, legacy) {
@@ -166,10 +169,23 @@ void main() {
       face([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [-1, 0, 0], [rightU, sideV, d, h]);
       // left (+x)
       face([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], [1, 0, 0], [leftU, sideV, d, h]);
-      // top (+y)
-      face([[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], [0, 1, 0], [frontU, bv, w, d]);
-      // bottom (-y)
-      face([[x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1]], [0, -1, 0], [leftU, bv, w, d]);
+      // top (+y): UV rect (frontU, bv, w, d), back at bv, front at bv + d
+      const topCorners = [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]].map(expandPoint);
+      pushFaceUV(target, topCorners, [0, 1, 0], [
+        [frontU, bv],
+        [frontU, bv + d],
+        [frontU + w, bv + d],
+        [frontU + w, bv]
+      ]);
+      // bottom (-y): UV rect (bu + d + w, bv, w, d), mirrored along x
+      const bottomU = bu + d + w;
+      const bottomCorners = [[x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y0, z0]].map(expandPoint);
+      pushFaceUV(target, bottomCorners, [0, -1, 0], [
+        [bottomU, bv],
+        [bottomU, bv + d],
+        [bottomU + w, bv + d],
+        [bottomU + w, bv]
+      ]);
     };
 
     for (const part of parts) {
@@ -245,6 +261,9 @@ void main() {
     let texture = gl.createTexture();
     let hasSkin = false;
     let modelKey = '';
+    let skinRequest = 0;
+    const MIN_ZOOM = 0.72;
+    const MAX_ZOOM = 1.65;
     const uniforms = {
       mvp: gl.getUniformLocation(program, 'u_mvp'),
       yaw: gl.getUniformLocation(program, 'u_yaw'),
@@ -303,8 +322,8 @@ void main() {
 
       const aspect = w / Math.max(1, h);
       const proj = mat4Perspective((30 * Math.PI) / 180, aspect, 1, 400);
-      const dist = 78 / view.zoom;
-      const eye = [0, 3.2, dist];
+      const dist = 90 / view.zoom;
+      const eye = [0, 0.6, dist];
       const eyeView = mat4LookAt(eye, [0, 0, 0], [0, 1, 0]);
       const mvp = mat4Multiply(proj, eyeView);
 
@@ -328,9 +347,12 @@ void main() {
       if (overlayCount > 0) {
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
         gl.uniform1f(uniforms.overlay, 1);
         gl.bindVertexArray(vaoOverlay);
         gl.drawArrays(gl.TRIANGLES, 0, overlayCount);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
       }
       gl.bindVertexArray(null);
     }
@@ -398,7 +420,7 @@ void main() {
     });
     canvas.addEventListener('wheel', (event) => {
       event.preventDefault();
-      const next = Math.max(0.72, Math.min(1.9, view.targetZoom - Math.sign(event.deltaY) * 0.08));
+      const next = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, view.targetZoom - Math.sign(event.deltaY) * 0.08));
       view.targetZoom = next;
       if (view.reduced) {
         view.zoom = next;
@@ -413,6 +435,7 @@ void main() {
     });
 
     async function setSkin(dataUrl) {
+      const request = ++skinRequest;
       if (!dataUrl) {
         hasSkin = false;
         modelKey = '';
@@ -427,6 +450,7 @@ void main() {
           img.onerror = () => reject(new Error('skin image'));
           img.src = dataUrl;
         });
+        if (request !== skinRequest) return false;
         const work = document.createElement('canvas');
         work.width = 64;
         work.height = 64;
@@ -455,6 +479,7 @@ void main() {
         if (view.active && !view.reduced) startLoop();
         return true;
       } catch (err) {
+        if (request !== skinRequest) return false;
         hasSkin = false;
         render();
         return false;
@@ -498,7 +523,7 @@ void main() {
     }
 
     function zoomBy(delta) {
-      view.targetZoom = Math.max(0.72, Math.min(1.9, view.targetZoom + delta));
+      view.targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, view.targetZoom + delta));
       if (view.reduced) {
         view.zoom = view.targetZoom;
         render();
