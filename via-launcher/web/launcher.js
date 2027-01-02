@@ -503,12 +503,16 @@ void main() {
     const display = $('#metaDisplayText');
     const dir = $('#metaDirText');
     if (ram) ram.textContent = `${s.ramGb} ГБ ОЗУ`;
-    if (display) display.textContent = `${s.width} × ${s.height} · ${s.fullscreen ? 'Полный экран' : 'Оконный'}`;
+    if (display) display.textContent = `${s.width} × ${s.height} · ${WINDOW_LABELS[s.windowMode]}`;
     if (dir) dir.textContent = s.gameDir.trim() || 'Папка не выбрана';
     const dirBtn = $('#metaDir');
     if (dirBtn) dirBtn.title = `Папка игры: ${s.gameDir.trim() || 'не выбрана'}`;
-    const metaDir = $('#metaRam');
-    if (metaDir) metaDir.title = 'Изменить память';
+    const metaRam = $('#metaRam');
+    if (metaRam) metaRam.title = 'Изменить память';
+    const metaDisplay = $('#metaDisplay');
+    if (metaDisplay) metaDisplay.title = 'Изменить окно и разрешение';
+    const devBadge = $('#devBadge');
+    if (devBadge) devBadge.hidden = !s.developerMode;
   }
 
   function renderLaunchButton() {
@@ -561,7 +565,8 @@ void main() {
       dot.dataset.tone = 'error';
     } else {
       title.textContent = 'Готов к запуску';
-      sub.textContent = `Minecraft 26.3 · ${s.ramGb} ГБ ОЗУ · ${s.width}×${s.height}`;
+      const dev = s.developerMode ? ' · dev' : '';
+      sub.textContent = `Minecraft 26.3 · ${s.ramGb} ГБ ОЗУ · ${s.width}×${s.height}${dev}`;
       dot.dataset.tone = 'good';
     }
   }
@@ -651,16 +656,23 @@ void main() {
     setRangeFill(ramRange, s.ramGb, 2, 16);
     const ramValue = $('#ramValue');
     if (ramValue) ramValue.textContent = `${s.ramGb} ГБ`;
+    const ramMb = $('#ramMb');
+    if (ramMb) ramMb.textContent = `${s.ramGb * 1024} МБ`;
     const ramHint = $('#ramHint');
-    if (ramHint) ramHint.textContent = `Установлено ${DEMO.system.installedRamGb} ГБ. Рекомендуем ${DEMO.system.recommendedRamGb} ГБ.`;
+    if (ramHint) ramHint.textContent = `Сколько оперативной памяти отдать клиенту. Установлено ${DEMO.system.installedRamGb} ГБ.`;
+    const ramAdvice = $('#ramAdvice');
+    if (ramAdvice) ramAdvice.textContent = balanceAdvice(s.ramGb);
     $$('.seg-btn[data-ram]').forEach((btn) => btn.setAttribute('aria-pressed', String(Number(btn.dataset.ram) === s.ramGb)));
 
+    $$('.choice-card[data-window-mode]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.windowMode === s.windowMode)));
     const preset = $('#resolutionPreset');
     setValue(preset, s.resolutionPreset);
     const customFields = $('#customResFields');
     if (customFields) customFields.hidden = s.resolutionPreset !== 'custom';
     setValue($('#widthInput'), s.width);
     setValue($('#heightInput'), s.height);
+
+    $$('.choice-card[data-after-launch]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.afterLaunch === s.afterLaunch)));
 
     const renderRange = $('#renderRange');
     setValue(renderRange, s.renderDistance);
@@ -678,14 +690,24 @@ void main() {
       quickLabel.textContent = isServer ? 'Адрес сервера' : 'Название мира';
       quickInput.placeholder = isServer ? 'play.example.com' : 'New World';
       quickInput.setAttribute('aria-label', isServer ? 'Адрес сервера' : 'Название мира');
-      setValue(quickInput, isServer ? s.server : s.world);
+      if (s.quickPlay !== 'menu') setValue(quickInput, isServer ? s.server : s.world);
     }
 
     setValue($('#extraArgs'), s.extraArgs);
     const preview = $('#launchPreview');
     if (preview) preview.textContent = buildLaunchArgs();
     const previewMeta = $('#previewMeta');
-    if (previewMeta) previewMeta.textContent = `Память ${s.ramGb} ГБ · ${s.width}×${s.height} · ${s.fullscreen ? 'полный экран' : 'оконный режим'} · папка ${s.gameDir.trim() || 'не выбрана'}`;
+    if (previewMeta) {
+      const parts = [
+        `Память ${s.ramGb} ГБ`,
+        `${s.width}×${s.height}`,
+        `${WINDOW_LABELS[s.windowMode].toLowerCase()} режим`,
+        `сеть: ${NETWORK_LABELS[s.networkMode]}`,
+        `папка ${s.gameDir.trim() || 'не выбрана'}`
+      ];
+      if (s.developerMode) parts.push('dev');
+      previewMeta.textContent = parts.join(' · ');
+    }
 
     const dir = s.gameDir.trim();
     const dirInput = $('#gameDirInput');
@@ -698,11 +720,17 @@ void main() {
     const treeRoot = $('#treeRoot');
     if (treeRoot) treeRoot.textContent = dir || 'Папка не выбрана';
 
+    setValue($('#dataDirInput'), s.dataDir);
+
     $$('.switch[data-setting]').forEach((btn) => {
       btn.setAttribute('aria-checked', String(!!state.settings[btn.dataset.setting]));
     });
     $$('.bg-option').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.bg === s.background)));
     $$('.seg-btn[data-channel]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.channel === s.updateChannel)));
+    $$('.seg-btn[data-network]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.network === s.networkMode)));
+    const proxyRow = $('#proxyRow');
+    if (proxyRow) proxyRow.hidden = s.networkMode !== 'custom';
+    setValue($('#proxyInput'), s.proxy);
   }
 
   function renderAccountsList() {
@@ -755,6 +783,10 @@ void main() {
       const n = state.accounts.length;
       summary.textContent = `${n} ${plural(n, ['аккаунт', 'аккаунта', 'аккаунтов'])} · via-alts.txt`;
     }
+    const previewAvatar = $('#accountPreviewAvatar');
+    const previewName = $('#accountPreviewName');
+    if (previewAvatar) previewAvatar.textContent = initials(state.activeAccount);
+    if (previewName) previewName.textContent = state.activeAccount || 'Нет аккаунта';
   }
 
   function syncUI() {
