@@ -7,177 +7,254 @@
 <link rel="stylesheet" href="launcher.css">
 </head>
 <body>
-<div id="app" class="app" data-phase="idle" data-background="caustics">
+<div id="app" class="app" data-phase="idle" data-host="detecting">
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
-  <div class="bg-veil" aria-hidden="true"></div>
+  <div class="bg-grain" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
 
-  <header class="titlebar">
-    <div class="titlebar-left">
-      <span class="brand-small">Via</span>
-      <span class="brand-sub">Launcher</span>
+  <header class="topbar" data-tauri-drag-region>
+    <div class="topbar-brand" data-tauri-drag-region>
+      <span class="brand-mark" data-tauri-drag-region>V</span>
+      <span class="brand-name" data-tauri-drag-region>Via Launcher</span>
+      <span class="host-pill" id="hostPill" data-tone="idle" title="Состояние настольного хоста"><span class="host-dot"></span><span id="hostPillText">Подключение</span></span>
     </div>
-    <div class="titlebar-right">
-      <span class="version" id="versionBadge">v0.2.97</span>
+    <div class="topbar-crumb" data-tauri-drag-region><span id="viewCrumb">Главная</span></div>
+    <div class="topbar-right">
       <span class="dev-badge" id="devBadge" hidden>dev</span>
-      <button class="win-btn" type="button" data-window-action="tray" aria-label="Свернуть в трей" title="Свернуть в трей"><span class="icon-box" data-icon="arrow-down-to-line"></span></button>
-      <button class="win-btn" type="button" data-window-action="minimize" aria-label="Свернуть окно" title="Свернуть"><span class="icon-box" data-icon="minus"></span></button>
-      <button class="win-btn close" type="button" data-window-action="close" aria-label="Закрыть" title="Закрыть"><span class="icon-box" data-icon="x"></span></button>
+      <span class="version-chip" id="versionBadge" title="Версия лаунчера">v0.1.0</span>
+      <div class="win-controls" role="group" aria-label="Окно">
+        <button class="win-btn" type="button" data-window-action="tray" aria-label="Скрыть в трей" title="Скрыть в трей"><span class="icon-box" data-icon="arrow-down-to-line"></span></button>
+        <button class="win-btn" type="button" data-window-action="minimize" aria-label="Свернуть окно" title="Свернуть"><span class="icon-box" data-icon="minus"></span></button>
+        <button class="win-btn" id="maxBtn" type="button" data-window-action="maximize" aria-label="Развернуть окно" title="Развернуть"><span class="icon-box" data-icon="square"></span></button>
+        <button class="win-btn close" type="button" data-window-action="close" aria-label="Закрыть" title="Закрыть"><span class="icon-box" data-icon="x"></span></button>
+      </div>
     </div>
   </header>
 
-  <main class="stage">
-    <section class="hero" aria-label="Запуск">
-      <div class="hero-head">
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand-block reveal" style="--i:0">
         <h1 class="wordmark">ViA DLC</h1>
-        <p class="hero-sub">Minecraft Java Edition 26.3</p>
-      </div>
-
-      <div class="hero-launch">
-        <button class="account-btn" id="accountBtn" type="button" aria-label="Открыть список аккаунтов">
-          <span class="account-avatar" id="accountAvatar">KO</span>
-          <span class="account-name" id="accountName">Koi</span>
-          <span class="icon-box" data-icon="chevron-down"></span>
-        </button>
-
-        <button class="play-btn" id="playBtn" type="button" data-phase="idle" aria-label="Играть">
-          <span class="play-icon" id="playIcon"></span>
-          <span class="play-label" id="playLabel">Играть</span>
-        </button>
-
-        <div class="meta-row" aria-label="Параметры запуска">
-          <button class="meta-btn" id="metaRam" type="button" data-open-tab="launch" data-meta="ram" title="Изменить память"><span class="icon-box" data-icon="memory-stick"></span><span id="metaRamText">8 ГБ ОЗУ</span></button>
-          <button class="meta-btn" id="metaDisplay" type="button" data-open-tab="launch" data-meta="display" title="Изменить разрешение"><span class="icon-box" data-icon="monitor"></span><span id="metaDisplayText">1920 × 1080 · Оконный</span></button>
-          <button class="meta-btn" id="metaDir" type="button" data-open-tab="files" data-meta="dir" title="Изменить папку игры"><span class="icon-box" data-icon="hard-drive"></span><span id="metaDirText">D:\Games\Via DLC</span></button>
+        <div class="wordmark-meta">
+          <span id="clientVersion">Horizon не найден</span>
+          <span class="meta-dot" aria-hidden="true"></span>
+          <span id="wordmarkVersion">v0.1.0</span>
         </div>
       </div>
-    </section>
 
-    <aside class="rail" aria-label="Сервер и новости">
-      <section class="card server-card" aria-label="Статус сервера">
-        <div class="server-head">
-          <span class="server-name" id="serverName">Основной сервер</span>
-          <span class="server-state" id="serverState"><span class="status-dot" data-tone="good"></span><span id="serverStateText">Онлайн</span></span>
-        </div>
-        <div class="server-address-row">
-          <span class="server-host" id="serverHost">play.viadlc.ru</span>
-          <button class="icon-btn" id="copyHost" type="button" aria-label="Скопировать адрес сервера" title="Скопировать адрес"><span class="icon-box" data-icon="copy"></span></button>
-        </div>
-        <div class="server-stats">
-          <div class="server-stat">
-            <span class="stat-label">Игроки</span>
-            <span class="stat-value" id="serverPlayers">24 / 60</span>
-          </div>
-          <div class="server-stat">
-            <span class="stat-label">Пинг</span>
-            <span class="stat-value" id="serverPing">12 мс</span>
-          </div>
-          <button class="icon-btn refresh-btn" id="refreshServer" type="button" aria-label="Обновить статус сервера" title="Обновить"><span class="icon-box" id="refreshIcon" data-icon="refresh-cw"></span></button>
-        </div>
-      </section>
+      <button class="sidebar-account reveal" id="sidebarAccount" type="button" data-goto="accounts" style="--i:1">
+        <span class="avatar-frame">
+          <canvas id="sidebarFace" width="64" height="64" aria-hidden="true"></canvas>
+          <span class="avatar-fallback" id="sidebarAvatar">?</span>
+        </span>
+        <span class="sidebar-account-copy">
+          <span class="sidebar-account-name" id="sidebarAccountName">Нет аккаунта</span>
+          <span class="sidebar-account-sub" id="sidebarAccountSub">Открыть аккаунты</span>
+        </span>
+        <span class="icon-box sidebar-account-go" data-icon="chevron-right"></span>
+      </button>
 
-      <section class="card news-card" aria-label="Обновления и новости">
-        <div class="card-head">
-          <span class="card-label">Обновления</span>
-          <span class="card-meta" id="updateVersion">0.3.0</span>
-        </div>
-        <div class="update-block">
-          <div class="update-row">
-            <span class="update-icon"><span class="icon-box" data-icon="download"></span></span>
-            <div class="update-copy">
-              <div class="update-title">Версия 0.3.0</div>
-              <div class="update-sub" id="updateStatus">46 МБ · 4 изменения</div>
-            </div>
-            <button class="btn small" id="updateBtn" type="button">Скачать</button>
-          </div>
-          <div class="progress" id="updateProgress" hidden><div class="progress-fill" id="updateFill"></div></div>
-        </div>
+      <nav class="nav reveal" aria-label="Разделы лаунчера" style="--i:2">
+        <button class="nav-item" type="button" data-view="home" aria-current="page"><span class="icon-box" data-icon="house"></span><span>Главная</span></button>
+        <button class="nav-item" type="button" data-view="accounts"><span class="icon-box" data-icon="users-round"></span><span>Аккаунты</span><span class="nav-count" id="navAccountCount"></span></button>
+        <button class="nav-item" type="button" data-view="settings"><span class="icon-box" data-icon="settings-2"></span><span>Настройки</span></button>
+      </nav>
 
-        <div class="news-label">Новости</div>
-        <div class="news-list" id="newsList"></div>
-      </section>
+      <div class="sidebar-foot reveal" style="--i:3">
+        <div class="status-card" id="statusCard">
+          <div class="status-head">
+            <span class="status-dot" id="statusDot" data-tone="idle"></span>
+            <span class="status-title" id="statusTitle">Подключение к хосту</span>
+          </div>
+          <div class="status-sub" id="statusSub">Проверяем локальный хост</div>
+          <div class="status-timer" id="statusTimer" hidden>00:00</div>
+        </div>
+        <div class="sidebar-links">
+          <button class="ghost-btn" type="button" data-action="open-folder"><span class="icon-box" data-icon="folder-open"></span>Папка игры</button>
+          <button class="ghost-btn" type="button" data-action="reload-data"><span class="icon-box" data-icon="refresh-cw"></span>Обновить данные</button>
+        </div>
+      </div>
     </aside>
-  </main>
 
-  <footer class="dock">
-    <div class="status">
-      <span class="status-dot" id="statusDot" data-tone="good"></span>
-      <div class="status-copy">
-        <div class="status-title" id="statusTitle">Готов к запуску</div>
-        <div class="status-sub" id="statusSub">Minecraft 26.3 · 8 ГБ ОЗУ · 1920×1080</div>
-      </div>
-    </div>
-    <nav class="dock-actions" aria-label="Быстрые действия">
-      <button class="dock-btn" type="button" data-action="accounts"><span class="icon-box" data-icon="users-round"></span>Аккаунты</button>
-      <button class="dock-btn" type="button" data-action="settings"><span class="icon-box" data-icon="settings-2"></span>Настройки</button>
-      <span class="dock-sep" aria-hidden="true"></span>
-      <button class="dock-btn icon-only" type="button" data-action="folder" aria-label="Открыть папку игры" title="Открыть папку игры"><span class="icon-box" data-icon="folder-open"></span></button>
-      <button class="dock-btn icon-only" type="button" data-action="discord" aria-label="Discord Rich Presence" title="Discord Rich Presence"><span class="icon-box" data-icon="discord-line"></span></button>
-    </nav>
-  </footer>
-
-  <div class="overlay" id="settingsOverlay" inert aria-hidden="true">
-    <section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" tabindex="-1">
-      <aside class="settings-side">
-        <h2 id="settingsTitle">Настройки</h2>
-        <div class="settings-tabs" role="tablist" aria-label="Разделы настроек" aria-orientation="vertical">
-          <button class="settings-tab" type="button" role="tab" id="tab-launch" data-tab="launch" aria-controls="panel-launch" aria-selected="true"><span class="icon-box" data-icon="power"></span>Запуск</button>
-          <button class="settings-tab" type="button" role="tab" id="tab-files" data-tab="files" aria-controls="panel-files" aria-selected="false" tabindex="-1"><span class="icon-box" data-icon="hard-drive"></span>Файлы игры</button>
-          <button class="settings-tab" type="button" role="tab" id="tab-appearance" data-tab="appearance" aria-controls="panel-appearance" aria-selected="false" tabindex="-1"><span class="icon-box" data-icon="image"></span>Оформление</button>
-          <button class="settings-tab" type="button" role="tab" id="tab-integrations" data-tab="integrations" aria-controls="panel-integrations" aria-selected="false" tabindex="-1"><span class="icon-box" data-icon="radio"></span>Интеграции</button>
-        </div>
-        <button class="reset-btn" id="resetSettingsBtn" type="button"><span class="icon-box" data-icon="rotate-ccw"></span>Сбросить настройки</button>
-      </aside>
-
-      <div class="settings-main">
-        <header class="settings-head">
-          <h3 id="settingsPanelTitle">Запуск</h3>
-          <button class="icon-btn" type="button" data-close-modal aria-label="Закрыть настройки"><span class="icon-box" data-icon="x"></span></button>
+    <main class="content" id="content">
+      <section class="view view-home is-active" id="view-home" data-view-panel="home" aria-labelledby="homeHeading">
+        <header class="view-head reveal" style="--i:0">
+          <div>
+            <p class="view-kicker">Панель запуска</p>
+            <h2 class="view-title" id="homeHeading">Главная</h2>
+          </div>
+          <span class="view-chip" id="homeHostChip">Локальный хост</span>
         </header>
 
-        <div class="settings-body" id="settingsBody">
+        <div class="home-grid">
+          <section class="launch-panel reveal" style="--i:1" aria-label="Запуск игры">
+            <div class="launch-info">
+              <span class="section-label">Активный аккаунт</span>
+              <div class="launch-account-row">
+                <span class="launch-account-name" id="homeAccountName">Нет аккаунта</span>
+                <button class="text-btn" type="button" data-goto="accounts">Сменить</button>
+              </div>
+              <p class="launch-hint" id="launchHint">Подключение к локальному хосту…</p>
+              <div class="meta-list">
+                <button class="meta-item" id="metaRam" type="button" data-open-settings="launch" data-meta="ram">
+                  <span class="meta-icon"><span class="icon-box" data-icon="memory-stick"></span></span>
+                  <span class="meta-copy"><span class="meta-k">Память</span><span class="meta-v" id="metaRamText">—</span></span>
+                  <span class="meta-go"><span class="icon-box" data-icon="chevron-right"></span></span>
+                </button>
+                <button class="meta-item" id="metaDisplay" type="button" data-open-settings="launch" data-meta="display">
+                  <span class="meta-icon"><span class="icon-box" data-icon="monitor"></span></span>
+                  <span class="meta-copy"><span class="meta-k">Окно</span><span class="meta-v" id="metaDisplayText">—</span></span>
+                  <span class="meta-go"><span class="icon-box" data-icon="chevron-right"></span></span>
+                </button>
+                <button class="meta-item" id="metaDir" type="button" data-open-settings="files" data-meta="dir">
+                  <span class="meta-icon"><span class="icon-box" data-icon="folder-open"></span></span>
+                  <span class="meta-copy"><span class="meta-k">Папка игры</span><span class="meta-v" id="metaDirText">—</span></span>
+                  <span class="meta-go"><span class="icon-box" data-icon="chevron-right"></span></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="launch-action">
+              <div class="orb-wrap">
+                <span class="orb-halo" aria-hidden="true"></span>
+                <span class="orb-ring ring-a" aria-hidden="true"></span>
+                <span class="orb-ring ring-b" aria-hidden="true"></span>
+                <button class="play-orb" id="playBtn" type="button" data-phase="idle" aria-label="Играть">
+                  <span class="orb-sheen" aria-hidden="true"></span>
+                  <span class="orb-content">
+                    <span class="play-icon" id="playIcon"></span>
+                    <span class="play-label" id="playLabel">Играть</span>
+                    <span class="play-step" id="playStep"></span>
+                  </span>
+                </button>
+              </div>
+              <div class="launch-foot" id="launchFoot">Локальный хост не подключён</div>
+            </div>
+          </section>
+
+          <section class="worlds-panel reveal" style="--i:2" aria-label="Миры">
+            <header class="panel-head">
+              <div>
+                <h3 class="panel-title">Миры</h3>
+                <p class="panel-sub" id="worldsSub">Папка saves</p>
+              </div>
+              <button class="icon-btn" id="refreshWorlds" type="button" aria-label="Обновить список миров" title="Обновить"><span class="icon-box" data-icon="refresh-cw"></span></button>
+            </header>
+            <div class="world-list" id="worldList"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view view-accounts" id="view-accounts" data-view-panel="accounts" aria-labelledby="accountsHeading" inert aria-hidden="true">
+        <header class="view-head reveal" style="--i:0">
+          <div>
+            <p class="view-kicker">Профили</p>
+            <h2 class="view-title" id="accountsHeading">Аккаунты</h2>
+          </div>
+          <span class="view-chip" id="accountsSource">via-alts.txt</span>
+        </header>
+
+        <div class="accounts-grid">
+          <section class="accounts-panel reveal" style="--i:1" aria-label="Список аккаунтов">
+            <div class="accounts-list" id="accountsList"></div>
+            <form class="add-account" id="addAccountForm" novalidate>
+              <input class="input" id="accountNameInput" type="text" maxlength="16" placeholder="Новый ник" spellcheck="false" autocomplete="off" aria-label="Новый ник">
+              <button class="btn primary" id="addAccountBtn" type="submit"><span class="icon-box" data-icon="plus"></span>Добавить</button>
+            </form>
+            <div class="field-error" id="accountError" hidden></div>
+            <footer class="accounts-summary" id="accountsSummary"></footer>
+          </section>
+
+          <section class="skin-studio reveal" style="--i:2" aria-label="Просмотр скина">
+            <div class="skin-stage" id="skinStage">
+              <canvas id="skinCanvas" aria-label="Трёхмерный просмотр скина"></canvas>
+              <div class="skin-overlay skin-overlay-top">
+                <div>
+                  <div class="skin-stage-name" id="skinStageName">—</div>
+                  <div class="skin-stage-sub" id="skinStageSub">Скин не выбран</div>
+                </div>
+                <button class="icon-btn on-stage" id="skinReset" type="button" aria-label="Сбросить ракурс" title="Сбросить ракурс"><span class="icon-box" data-icon="rotate-ccw"></span></button>
+              </div>
+              <div class="skin-overlay skin-overlay-bottom">
+                <span class="skin-hint" id="skinHint">Двигайте курсором, чтобы повернуть · колесо — приблизить</span>
+                <div class="skin-zoom" role="group" aria-label="Масштаб скина">
+                  <button class="zoom-btn" id="skinZoomOut" type="button" aria-label="Отдалить"><span class="icon-box" data-icon="minus"></span></button>
+                  <span class="zoom-value" id="skinZoomLabel">100%</span>
+                  <button class="zoom-btn" id="skinZoomIn" type="button" aria-label="Приблизить"><span class="icon-box" data-icon="plus"></span></button>
+                </div>
+              </div>
+              <div class="skin-empty" id="skinEmpty" hidden>Скин появится после подключения к локальному хосту</div>
+            </div>
+            <div class="skin-actions">
+              <input type="file" id="skinFileInput" accept="image/png" hidden>
+              <button class="btn primary" id="uploadSkinBtn" type="button"><span class="icon-box" data-icon="upload"></span>Загрузить скин</button>
+              <button class="btn" id="removeSkinBtn" type="button" disabled><span class="icon-box" data-icon="trash-2"></span>Убрать свой скин</button>
+              <span class="skin-file-note" id="skinFileNote">PNG 64×64 или 64×32</span>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view view-settings" id="view-settings" data-view-panel="settings" aria-labelledby="settingsHeading" inert aria-hidden="true">
+        <header class="view-head reveal" style="--i:0">
+          <div>
+            <p class="view-kicker">Параметры</p>
+            <h2 class="view-title" id="settingsHeading">Настройки</h2>
+          </div>
+          <button class="btn subtle" id="resetSettingsBtn" type="button"><span class="icon-box" data-icon="rotate-ccw"></span>Сбросить</button>
+        </header>
+
+        <div class="settings-tabs reveal" role="tablist" aria-label="Разделы настроек" style="--i:1">
+          <button class="settings-tab" type="button" role="tab" id="tab-launch" data-tab="launch" aria-controls="panel-launch" aria-selected="true"><span class="icon-box" data-icon="power"></span>Запуск</button>
+          <button class="settings-tab" type="button" role="tab" id="tab-files" data-tab="files" aria-controls="panel-files" aria-selected="false" tabindex="-1"><span class="icon-box" data-icon="hard-drive"></span>Файлы</button>
+          <button class="settings-tab" type="button" role="tab" id="tab-appearance" data-tab="appearance" aria-controls="panel-appearance" aria-selected="false" tabindex="-1"><span class="icon-box" data-icon="image"></span>Интерфейс</button>
+          <button class="settings-tab" type="button" role="tab" id="tab-system" data-tab="system" aria-controls="panel-system" aria-selected="false" tabindex="-1"><span class="icon-box" data-icon="radio"></span>Система</button>
+        </div>
+
+        <div class="settings-panels" id="settingsBody">
           <section class="settings-panel" id="panel-launch" role="tabpanel" aria-labelledby="tab-launch">
-            <div class="set-block">
-              <div class="ram-head">
+            <div class="set-block reveal" style="--i:0">
+              <div class="block-head">
                 <div>
                   <div class="set-title">Выделение памяти</div>
-                  <div class="set-hint" id="ramHint">Сколько оперативной памяти отдать клиенту. Установлено 32 ГБ.</div>
+                  <div class="set-hint" id="ramHint">Лимит задаётся хостом для процесса клиента.</div>
                 </div>
                 <div class="ram-output">
                   <output class="ram-value" id="ramValue" for="ramRange">8 ГБ</output>
                   <span class="ram-mb" id="ramMb">8192 МБ</span>
                 </div>
               </div>
-              <input class="range" id="ramRange" type="range" min="2" max="16" step="1" value="8" aria-label="Оперативная память для клиента">
-              <div class="ram-scale ram-ticks"><span>2 ГБ</span><span>4 ГБ</span><span>8 ГБ</span><span>12 ГБ</span><span>16 ГБ</span></div>
+              <input class="range" id="ramRange" type="range" min="2" max="16" step="1" value="8" aria-label="Лимит оперативной памяти для клиента">
+              <div class="ram-scale"><span>2 ГБ</span><span id="ramMaxLabel">16 ГБ</span></div>
               <div class="ram-presets" role="group" aria-label="Быстрый выбор памяти">
                 <button class="seg-btn" type="button" data-ram="4">4 ГБ</button>
                 <button class="seg-btn" type="button" data-ram="8">8 ГБ</button>
                 <button class="seg-btn" type="button" data-ram="12">12 ГБ</button>
                 <button class="seg-btn" type="button" data-ram="16">16 ГБ</button>
               </div>
-              <div class="advice-strip" id="ramAdvice">Рекомендуем 8 ГБ: клиенту хватит четверти установленной памяти.</div>
+              <div class="advice-strip" id="ramAdvice">Флага памяти у horizon-client.exe нет: лимит применяется к процессу через Job Object.</div>
             </div>
 
-            <div class="set-block">
+            <div class="set-block reveal" style="--i:1">
               <div class="set-title">Вид окна игры</div>
-              <div class="set-hint">Размер окна запускаемой игры по умолчанию.</div>
+              <div class="set-hint">Полноэкранный режим записывается в options.txt перед запуском. Размер окна передаётся флагами --width и --height.</div>
               <div class="choice-grid window-grid" role="group" aria-label="Вид окна игры">
                 <button class="choice-card window-card" type="button" data-window-mode="fullscreen" aria-pressed="false">
-                  <span class="choice-art"><span class="art-monitor"><span class="art-screen"><span class="art-cube" data-icon="box"></span></span></span></span>
-                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Полноэкранный</span>
+                  <span class="choice-art"><span class="art-monitor"><span class="art-screen"><span class="art-cube"><span class="icon-box" data-icon="box"></span></span></span></span></span>
+                  <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Полноэкранный</span>
                 </button>
                 <button class="choice-card window-card" type="button" data-window-mode="maximized" aria-pressed="false">
-                  <span class="choice-art"><span class="art-monitor"><span class="art-window art-window-full"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-cube" data-icon="box"></span></span></span></span>
-                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Развёрнутый</span>
+                  <span class="choice-art"><span class="art-monitor"><span class="art-window art-window-full"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-cube"><span class="icon-box" data-icon="box"></span></span></span></span></span>
+                  <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Развёрнутый</span>
                 </button>
                 <button class="choice-card window-card" type="button" data-window-mode="windowed" aria-pressed="true">
-                  <span class="choice-art"><span class="art-monitor"><span class="art-window art-window-small"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-cube" data-icon="box"></span></span></span></span>
-                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Оконный</span>
+                  <span class="choice-art"><span class="art-monitor"><span class="art-window art-window-small"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-cube"><span class="icon-box" data-icon="box"></span></span></span></span></span>
+                  <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Оконный</span>
                 </button>
               </div>
               <div class="res-row">
                 <div>
-                  <div class="set-title">Разрешение</div>
+                  <div class="set-title small-title">Разрешение</div>
                   <div class="set-hint">Для оконного и развёрнутого режима.</div>
                 </div>
                 <div class="select-wrap">
@@ -199,49 +276,48 @@
                 <input class="input num" id="heightInput" type="number" min="480" max="4320" step="1" value="1080" inputmode="numeric">
                 <span class="field-unit">px</span>
               </div>
-              <div class="hint-line"><span class="icon-box" data-icon="info"></span>Полноэкранный режим записывается в options.txt, когда игра закрыта.</div>
             </div>
 
-            <div class="set-block">
+            <div class="set-block reveal" style="--i:2">
               <div class="set-title">Поведение лаунчера после запуска</div>
-              <div class="set-hint">Задаёт поведение лаунчера после запуска игры.</div>
+              <div class="set-hint">Что сделать окну лаунчера после старта клиента.</div>
               <div class="choice-grid behavior-grid" role="group" aria-label="Поведение лаунчера после запуска">
                 <button class="choice-card behavior-card" type="button" data-after-launch="open" aria-pressed="true">
-                  <span class="choice-art"><span class="art-mini"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play" data-icon="play"></span></span><span class="art-baseline"></span></span>
-                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Оставить открытым</span>
-                  <span class="choice-hint">Лаунчер останется открыт после запуска игры</span>
+                  <span class="choice-art"><span class="art-mini"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play"><span class="icon-box" data-icon="play"></span></span></span><span class="art-baseline"></span></span>
+                  <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Оставить открытым</span>
+                  <span class="choice-hint">Окно лаунчера останется на месте</span>
                 </button>
                 <button class="choice-card behavior-card" type="button" data-after-launch="minimize" aria-pressed="false">
-                  <span class="choice-art"><span class="art-mini art-mini-shift"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play" data-icon="play"></span></span><span class="art-badge" data-icon="arrow-down-to-line"></span></span>
-                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Свернуть</span>
-                  <span class="choice-hint">Лаунчер свернётся после запуска игры</span>
+                  <span class="choice-art"><span class="art-mini art-mini-shift"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play"><span class="icon-box" data-icon="play"></span></span></span><span class="art-badge"><span class="icon-box" data-icon="arrow-down-to-line"></span></span></span>
+                  <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Свернуть</span>
+                  <span class="choice-hint">Свернётся в панель задач</span>
                 </button>
                 <button class="choice-card behavior-card" type="button" data-after-launch="hide" aria-pressed="false">
-                  <span class="choice-art"><span class="art-mini art-mini-dim"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play" data-icon="play"></span></span><span class="art-badge" data-icon="eye-off"></span></span>
-                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Скрыть при игре</span>
-                  <span class="choice-hint">Лаунчер скроется, а после выхода из игры появится</span>
+                  <span class="choice-art"><span class="art-mini art-mini-dim"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play"><span class="icon-box" data-icon="play"></span></span></span><span class="art-badge"><span class="icon-box" data-icon="eye-off"></span></span></span>
+                  <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Скрыть при игре</span>
+                  <span class="choice-hint">Вернётся после выхода из игры</span>
                 </button>
                 <button class="choice-card behavior-card" type="button" data-after-launch="close" aria-pressed="false">
-                  <span class="choice-art"><span class="art-mini art-mini-dim"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play" data-icon="play"></span></span><span class="art-badge" data-icon="x"></span></span>
-                  <span class="choice-title"><span class="choice-mark" data-icon="check"></span>Закрыть</span>
-                  <span class="choice-hint">Лаунчер полностью закроется после запуска игры</span>
+                  <span class="choice-art"><span class="art-mini art-mini-dim"><span class="art-dots"><i></i><i></i><i></i></span><span class="art-play"><span class="icon-box" data-icon="play"></span></span></span><span class="art-badge"><span class="icon-box" data-icon="x"></span></span></span>
+                  <span class="choice-title"><span class="choice-mark"><span class="icon-box" data-icon="check"></span></span>Закрыть</span>
+                  <span class="choice-hint">Лаунчер закроется, клиент продолжит работу</span>
                 </button>
               </div>
             </div>
 
-            <div class="set-block">
-              <div class="ram-head">
+            <div class="set-block reveal" style="--i:3">
+              <div class="block-head">
                 <div>
                   <div class="set-title">Дальность прорисовки</div>
-                  <div class="set-hint">Сколько чанков мира рисовать вокруг игрока.</div>
+                  <div class="set-hint">Флаг --render-distance, от 2 до 64 чанков.</div>
                 </div>
                 <output class="ram-value small-value" id="renderValue" for="renderRange">12 чанков</output>
               </div>
-              <input class="range" id="renderRange" type="range" min="2" max="32" step="1" value="12" aria-label="Дальность прорисовки в чанках">
-              <div class="ram-scale"><span>2 чанка</span><span>32 чанка</span></div>
+              <input class="range" id="renderRange" type="range" min="2" max="64" step="1" value="12" aria-label="Дальность прорисовки в чанках">
+              <div class="ram-scale"><span>2 чанка</span><span>64 чанка</span></div>
             </div>
 
-            <div class="set-block">
+            <div class="set-block reveal" style="--i:4">
               <div class="set-title">Быстрый вход</div>
               <div class="set-hint">Что открыть сразу после запуска клиента.</div>
               <div class="segmented" role="group" aria-label="Быстрый вход">
@@ -251,17 +327,18 @@
               </div>
               <div class="quick-target" id="quickTargetRow" hidden>
                 <label class="field-label" id="quickTargetLabel" for="quickTargetInput">Адрес сервера</label>
-                <input class="input quick-input" id="quickTargetInput" type="text" placeholder="play.example.com" spellcheck="false" autocomplete="off">
+                <input class="input quick-input" id="quickTargetInput" type="text" list="worldOptions" placeholder="host:port" spellcheck="false" autocomplete="off">
+                <datalist id="worldOptions"></datalist>
               </div>
             </div>
 
-            <div class="set-block">
+            <div class="set-block reveal" style="--i:5">
               <label class="set-title" for="extraArgs">Дополнительные аргументы</label>
-              <div class="set-hint">Передаются в horizon-client.exe как есть. Например, <code>--creative</code> или <code>--world Test</code>.</div>
+              <div class="set-hint">Передаются в horizon-client.exe как есть. Например, <code>--creative</code> или <code>--seed 42</code>.</div>
               <input class="input mono-input" id="extraArgs" type="text" placeholder="--creative" spellcheck="false" autocomplete="off">
             </div>
 
-            <div class="set-block">
+            <div class="set-block reveal" style="--i:6">
               <div class="preview-head">
                 <span class="preview-label">Команда запуска</span>
                 <button class="preview-copy" id="copyPreview" type="button"><span class="icon-box" data-icon="copy"></span>Копировать</button>
@@ -275,31 +352,29 @@
 
           <section class="settings-panel" id="panel-files" role="tabpanel" aria-labelledby="tab-files" hidden>
             <div class="set-block">
-              <div class="dir-head">
-                <span class="dir-icon"><span class="icon-box" data-icon="folder-open"></span></span>
-                <div>
-                  <div class="set-title">Директория игры</div>
-                  <div class="set-hint">Папка для хранения общих файлов игры и библиотек.</div>
+              <div class="block-head">
+                <div class="dir-head">
+                  <span class="dir-icon"><span class="icon-box" data-icon="folder-open"></span></span>
+                  <div>
+                    <div class="set-title">Директория игры</div>
+                    <div class="set-hint">Папка с horizon-client.exe, resources, saves и options.txt.</div>
+                  </div>
                 </div>
               </div>
-              <div class="dir-path-label">Директория</div>
+              <div class="dir-path-label">Путь</div>
               <div class="path-row">
                 <div class="path-field" id="gameDirField">
                   <span class="icon-box" data-icon="folder-open"></span>
-                  <input class="path-input" id="gameDirInput" type="text" value="D:\Games\Via DLC" spellcheck="false" autocomplete="off" aria-label="Директория игры">
+                  <input class="path-input" id="gameDirInput" type="text" value="" placeholder="Папка не выбрана" spellcheck="false" autocomplete="off" aria-label="Директория игры">
                 </div>
                 <button class="btn" id="browseDirBtn" type="button">Выбрать</button>
               </div>
-              <div class="field-error" id="gameDirError" hidden>Укажи папку игры</div>
-              <div class="dir-note"><span class="icon-box" data-icon="info"></span>При выборе другой папки существующие файлы перенесены не будут</div>
-
-              <div class="tree">
-                <div class="tree-root"><span class="icon-box" data-icon="folder-open"></span><span id="treeRoot">D:\Games\Via DLC</span></div>
-                <div class="tree-row"><span class="tree-name">resources\26.3</span><span class="tree-size">1.9 ГБ · 128 файлов</span></div>
-                <div class="tree-row"><span class="tree-name">saves</span><span class="tree-size">412 МБ</span></div>
-                <div class="tree-row"><span class="tree-name">screenshots</span><span class="tree-size">38 МБ</span></div>
-                <div class="tree-row"><span class="tree-name">logs</span><span class="tree-size">12 МБ</span></div>
-                <div class="tree-row"><span class="tree-name">options.txt</span><span class="tree-size">5 КБ</span></div>
+              <div class="field-error" id="gameDirError" hidden>Папка игры не найдена</div>
+              <div class="dir-note"><span class="icon-box" data-icon="info"></span>При смене папки файлы не переносятся. Список ниже строится по выбранной папке.</div>
+              <div class="tree" id="dirTree">
+                <div class="tree-root"><span class="icon-box" data-icon="folder-open"></span><span id="treeRoot">Папка не выбрана</span></div>
+                <div class="tree-empty" id="treeEmpty">Нет данных о файлах</div>
+                <div class="tree-rows" id="treeRows"></div>
               </div>
             </div>
 
@@ -308,255 +383,123 @@
                 <span class="dir-icon"><span class="icon-box" data-icon="hard-drive"></span></span>
                 <div>
                   <div class="set-title">Директория профилей</div>
-                  <div class="set-hint">Папка для профилей, логов и кэша лаунчера.</div>
+                  <div class="set-hint">Здесь хранятся скины аккаунтов (skins/&lt;ник&gt;.png).</div>
                 </div>
               </div>
-              <div class="dir-path-label">Директория</div>
+              <div class="dir-path-label">Путь</div>
               <div class="path-row">
                 <div class="path-field" id="dataDirField">
                   <span class="icon-box" data-icon="folder-open"></span>
-                  <input class="path-input" id="dataDirInput" type="text" value="%APPDATA%\Via\Launcher" spellcheck="false" autocomplete="off" aria-label="Директория профилей">
+                  <input class="path-input" id="dataDirInput" type="text" value="" placeholder="Папка профилей" spellcheck="false" autocomplete="off" aria-label="Директория профилей">
                 </div>
                 <button class="btn" id="browseDataDirBtn" type="button">Выбрать</button>
               </div>
-              <div class="dir-note"><span class="icon-box" data-icon="info"></span>При выборе другой папки существующие файлы перенесены не будут</div>
             </div>
 
             <div class="set-block">
               <div class="set-title">Место на диске</div>
-              <div class="set-hint">Сколько места занимают файлы клиента и сколько осталось на диске.</div>
-              <div class="storage-cards">
-                <div class="storage-card">
-                  <span class="storage-label">Всего на диске</span>
-                  <span class="storage-value" id="diskUsedTotal">2.4 ГБ</span>
-                </div>
-                <div class="storage-card">
-                  <span class="storage-label">Ресурсы 26.3</span>
-                  <span class="storage-value">1.9 ГБ</span>
-                </div>
-                <div class="storage-card">
-                  <span class="storage-label">Свободно на диске</span>
-                  <span class="storage-value" id="diskFreeTotal">89 ГБ</span>
-                  <span class="storage-sub">из 91 ГБ</span>
-                </div>
+              <div class="set-hint">Реальные размеры папок выбранной директории игры и свободное место на диске.</div>
+              <div class="storage-cards" id="storageCards">
+                <div class="storage-card"><span class="storage-label">Файлы игры</span><span class="storage-value" id="storageTotal">—</span></div>
+                <div class="storage-card"><span class="storage-label">Свободно на диске</span><span class="storage-value" id="diskFreeTotal">—</span><span class="storage-sub" id="diskTotalSub"></span></div>
+                <div class="storage-card"><span class="storage-label">Ресурсы</span><span class="storage-value" id="storageResources">—</span><span class="storage-sub" id="storageResourcesSub"></span></div>
               </div>
-              <div class="disk-bar segmented-bar" role="img" aria-label="Занято 2.4 ГБ: ресурсы 1.9 ГБ, миры 412 МБ, скриншоты 38 МБ, логи 12 МБ, кэш 6 МБ">
-                <span class="seg seg-resources" style="width: 78.5%"></span>
-                <span class="seg seg-saves" style="width: 17%"></span>
-                <span class="seg seg-shots" style="width: 1.6%"></span>
-                <span class="seg seg-logs" style="width: 0.6%"></span>
-                <span class="seg seg-cache" style="width: 0.3%"></span>
-              </div>
-              <div class="disk-legend storage-legend">
-                <span><i class="legend-dot accent"></i>Ресурсы <b>1.9 ГБ</b></span>
-                <span><i class="legend-dot saves"></i>Миры <b>412 МБ</b></span>
-                <span><i class="legend-dot shots"></i>Скриншоты <b>38 МБ</b></span>
-                <span><i class="legend-dot logs"></i>Логи <b>12 МБ</b></span>
-                <span><i class="legend-dot cache"></i>Кэш <b>6 МБ</b></span>
-                <span><i class="legend-dot updates"></i>Обновления <b>0 Б</b></span>
-              </div>
+              <div class="disk-bar segmented-bar" id="diskBar" role="img" aria-label="Распределение места по папкам"></div>
+              <div class="disk-legend storage-legend" id="storageLegend"></div>
             </div>
 
             <div class="set-block">
               <div class="set-title">Обслуживание</div>
-              <div class="set-hint">Проверить ресурсы игры или открыть нужную папку. Файлы сверяются с манифестом, ничего не скачивается.</div>
+              <div class="set-hint">Проверка сверяет файлы из horizon-resources.json по SHA-256 и наличие обязательных папок ресурсов.</div>
               <div class="quick-actions">
                 <button class="btn primary" id="checkFilesBtn" type="button"><span class="icon-box" data-icon="shield-check"></span><span id="checkFilesLabel">Проверить файлы</span></button>
                 <button class="btn" id="openDirBtn" type="button"><span class="icon-box" data-icon="folder-open"></span>Папка игры</button>
-                <button class="btn" id="openLogsDirBtn" type="button"><span class="icon-box" data-icon="scroll-text"></span>Папка логов</button>
+                <button class="btn" id="openLogsDirBtn" type="button"><span class="icon-box" data-icon="scroll-text"></span>Логи Horizon</button>
+                <button class="btn" id="openResourcesBtn" type="button"><span class="icon-box" data-icon="box"></span>Ресурсы</button>
               </div>
-              <div class="check-status" id="filesCheckStatus">128 файлов · 1.9 ГБ</div>
-            </div>
-
-            <div class="set-block">
-              <div class="switch-row">
-                <div>
-                  <div class="set-title">Портативный режим</div>
-                  <div class="set-hint">Хранить launcher.json рядом с Via Launcher.exe, а не в профиле Windows.</div>
-                </div>
-                <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Портативный режим" data-setting="portableMode"></button>
-              </div>
+              <div class="check-status" id="filesCheckStatus">Проверка ещё не запускалась</div>
             </div>
           </section>
 
           <section class="settings-panel" id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance" hidden>
             <div class="set-block">
-              <div class="set-row">
-                <div>
-                  <div class="set-title">Язык интерфейса</div>
-                  <div class="set-hint">Английская локализация появится вместе с настольной сборкой.</div>
-                </div>
-                <span class="static-pill">Русский</span>
-              </div>
-            </div>
-            <div class="set-block">
-              <div class="set-title">Фон окна</div>
-              <div class="set-hint">Те же шейдеры, что в главном меню Via DLC. Анимация останавливается при уменьшении движения.</div>
-              <div class="bg-grid" role="group" aria-label="Фон окна">
-                <button class="bg-option" type="button" data-bg="caustics" aria-pressed="true"><span class="bg-swatch caustics"></span><span class="bg-name">Caustics<span class="icon-box bg-check" data-icon="check"></span></span></button>
-                <button class="bg-option" type="button" data-bg="space" aria-pressed="false"><span class="bg-swatch space"></span><span class="bg-name">Deep Space<span class="icon-box bg-check" data-icon="check"></span></span></button>
-                <button class="bg-option" type="button" data-bg="aurora" aria-pressed="false"><span class="bg-swatch aurora"></span><span class="bg-name">Aurora Waves<span class="icon-box bg-check" data-icon="check"></span></span></button>
-              </div>
-            </div>
-            <div class="set-block">
+              <div class="set-title">Интерфейс</div>
+              <div class="set-hint">Звук отклика и движение элементов. Системная настройка «Уменьшить движение» в Windows учитывается автоматически.</div>
               <div class="switch-row">
                 <div>
-                  <div class="set-title">Звуки интерфейса</div>
-                  <div class="set-hint">Короткий тихий отклик при запуске и остановке клиента.</div>
+                  <div class="set-title small-title">Звуки интерфейса</div>
+                  <div class="set-hint">Короткий тихий щелчок при запуске, остановке и переключении разделов.</div>
                 </div>
                 <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Звуки интерфейса" data-setting="uiSound"></button>
               </div>
               <div class="switch-row">
                 <div>
-                  <div class="set-title">Уменьшить движение</div>
-                  <div class="set-hint">Останавливает анимированный фон и убирает переходы. Настройка Windows тоже учитывается.</div>
+                  <div class="set-title small-title">Уменьшить движение</div>
+                  <div class="set-hint">Останавливает анимированный фон и убирает переходы.</div>
                 </div>
                 <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Уменьшить движение" data-setting="reduceMotion"></button>
               </div>
             </div>
+            <div class="set-block">
+              <div class="set-title">Фон</div>
+              <div class="set-hint">Один минималистичный шейдер WebGL2: тёмное поле с медленными контурными линиями. Без выбора пресетов и внешних картинок.</div>
+            </div>
           </section>
 
-          <section class="settings-panel" id="panel-integrations" role="tabpanel" aria-labelledby="tab-integrations" hidden>
+          <section class="settings-panel" id="panel-system" role="tabpanel" aria-labelledby="tab-system" hidden>
             <div class="set-block">
-              <div class="set-title">Система и интеграции</div>
-              <div class="set-hint">Дополнительные параметры запуска игры и работы лаунчера.</div>
+              <div class="set-title">Окно и автозапуск</div>
+              <div class="set-hint">Поведение настольного хоста Tauri.</div>
               <div class="switch-row">
                 <div>
-                  <div class="set-title">Дискретная видеокарта</div>
-                  <div class="set-hint">Запускать игру на дискретной видеокарте.</div>
-                </div>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Дискретная видеокарта" data-setting="discreteGpu"></button>
-              </div>
-              <div class="switch-row">
-                <div>
-                  <div class="set-title">Статус в Discord</div>
-                  <div class="set-hint">Показывать в Discord, во что вы играете. Подключение работает в настольной версии.</div>
-                </div>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Статус в Discord" data-setting="discordRpc"></button>
-              </div>
-              <div class="switch-row">
-                <div>
-                  <div class="set-title">Рекомендовать сервер</div>
-                  <div class="set-hint">Иногда добавлять сервер в список серверов Minecraft.</div>
-                </div>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Рекомендовать сервер" data-setting="recommendServer"></button>
-              </div>
-              <div class="switch-row">
-                <div>
-                  <div class="set-title">Режим экономии</div>
-                  <div class="set-hint">Приостанавливать фоновые загрузки, пока запущена игра.</div>
-                </div>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Режим экономии" data-setting="ecoMode"></button>
-              </div>
-              <div class="switch-row">
-                <div>
-                  <div class="set-title">Отчёты об ошибках</div>
-                  <div class="set-hint">Анонимная статистика: версия, железо в диапазонах и сбои. Без ников, путей и поисковых запросов.</div>
-                </div>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Отчёты об ошибках" data-setting="crashReports"></button>
-              </div>
-            </div>
-
-            <div class="set-block">
-              <div class="set-title">Окно и трей</div>
-              <div class="switch-row">
-                <div>
-                  <div class="set-title">Сворачивать в трей при закрытии</div>
-                  <div class="set-hint">Кнопка закрытия прячет окно, клиент продолжает работать.</div>
+                  <div class="set-title small-title">Сворачивать в трей при закрытии</div>
+                  <div class="set-hint">Кнопка закрытия прячет окно, лаунчер остаётся в трее.</div>
                 </div>
                 <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Сворачивать в трей при закрытии" data-setting="trayOnClose"></button>
               </div>
               <div class="switch-row">
                 <div>
-                  <div class="set-title">Запускать вместе с Windows</div>
-                  <div class="set-hint">Добавить лаунчер в автозагрузку текущего пользователя.</div>
+                  <div class="set-title small-title">Запускать вместе с Windows</div>
+                  <div class="set-hint">Запись ViaLauncher в HKCU\Software\Microsoft\Windows\CurrentVersion\Run.</div>
                 </div>
                 <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Запускать вместе с Windows" data-setting="launchAtStartup"></button>
               </div>
-            </div>
-
-            <div class="set-block">
               <div class="switch-row">
                 <div>
-                  <div class="set-title">Проверять обновления</div>
-                  <div class="set-hint">Сверять версию лаунчера и клиента при каждом старте.</div>
-                </div>
-                <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Проверять обновления" data-setting="autoUpdate"></button>
-              </div>
-              <div class="set-title channel-title">Канал обновлений</div>
-              <div class="segmented" role="group" aria-label="Канал обновлений">
-                <button class="seg-btn" type="button" data-channel="stable" aria-pressed="true">Стабильный</button>
-                <button class="seg-btn" type="button" data-channel="beta" aria-pressed="false">Ранний доступ</button>
-              </div>
-              <div class="set-hint">Ранний доступ получает сборки раньше, но может ловить ошибки первым.</div>
-            </div>
-
-            <div class="set-block">
-              <div class="set-title">Сеть</div>
-              <div class="set-hint">Как лаунчер ходит в интернет: загрузка игры, вход и обновления. «Системный» берёт настройки прокси Windows и переменные HTTPS_PROXY, поэтому работает вместе с VPN-клиентами в режиме системного прокси.</div>
-              <div class="segmented" role="group" aria-label="Сеть">
-                <button class="seg-btn" type="button" data-network="system" aria-pressed="true">Системный</button>
-                <button class="seg-btn" type="button" data-network="direct" aria-pressed="false">Без прокси</button>
-                <button class="seg-btn" type="button" data-network="custom" aria-pressed="false">Свой адрес</button>
-              </div>
-              <div class="quick-target" id="proxyRow" hidden>
-                <label class="field-label" for="proxyInput">Прокси</label>
-                <input class="input quick-input" id="proxyInput" type="text" placeholder="127.0.0.1:8080" spellcheck="false" autocomplete="off">
-              </div>
-            </div>
-
-            <div class="set-block">
-              <div class="switch-row">
-                <div>
-                  <div class="set-title">Режим разработчика</div>
-                  <div class="set-hint">Показывает дополнительную информацию, полезную для разработчиков: бейдж dev в заголовке и отметку в строке состояния.</div>
+                  <div class="set-title small-title">Режим разработчика</div>
+                  <div class="set-hint">Показывает бейдж dev и техническую информацию о хосте и клиенте.</div>
                 </div>
                 <button class="switch" type="button" role="switch" aria-checked="false" aria-label="Режим разработчика" data-setting="developerMode"></button>
               </div>
             </div>
+
+            <div class="set-block" id="devInfoBlock" hidden>
+              <div class="set-title">Данные хоста</div>
+              <div class="set-hint">Берутся из локального процесса и файлов клиента.</div>
+              <div class="dev-grid" id="devInfoGrid"></div>
+            </div>
+
+            <div class="set-block">
+              <div class="set-title">Клиент Horizon</div>
+              <div class="set-hint">Версия и пути определяются по выбранной папке игры.</div>
+              <div class="dev-grid">
+                <div class="dev-row"><span>Версия клиента</span><b id="sysClientVersion">—</b></div>
+                <div class="dev-row"><span>Версия лаунчера</span><b id="sysHostVersion">—</b></div>
+                <div class="dev-row"><span>Папка игры</span><b id="sysGameDir">—</b></div>
+                <div class="dev-row"><span>Папка профилей</span><b id="sysDataDir">—</b></div>
+                <div class="dev-row"><span>Оперативная память</span><b id="sysRamTotal">—</b></div>
+              </div>
+            </div>
           </section>
         </div>
-
-        <footer class="settings-foot">
-          <span class="foot-note"><span class="icon-box" data-icon="check"></span>Изменения сохраняются автоматически</span>
-          <button class="btn primary" type="button" data-close-modal>Готово</button>
-        </footer>
-      </div>
-    </section>
-  </div>
-
-  <div class="overlay" id="accountsOverlay" inert aria-hidden="true">
-    <section class="modal accounts-modal" role="dialog" aria-modal="true" aria-labelledby="accountsTitle" tabindex="-1">
-      <header class="modal-head">
-        <div>
-          <h2 id="accountsTitle">Аккаунты</h2>
-          <p class="modal-sub">Ники для одиночной игры и серверов. Выбранный записывается в horizon-player.txt.</p>
-        </div>
-        <button class="icon-btn" type="button" data-close-modal aria-label="Закрыть аккаунты"><span class="icon-box" data-icon="x"></span></button>
-      </header>
-      <div class="accounts-layout">
-        <aside class="account-preview" aria-label="Выбранный аккаунт">
-          <div class="account-preview-avatar" id="accountPreviewAvatar">KO</div>
-          <div class="account-preview-name" id="accountPreviewName">Koi</div>
-          <div class="account-preview-meta">Офлайн-аккаунт</div>
-          <p class="account-preview-note">Скин и вход через Microsoft появятся в настольной версии.</p>
-        </aside>
-        <div class="accounts-body">
-          <div class="accounts-list" id="accountsList"></div>
-          <div class="add-account">
-            <input class="input" id="accountNameInput" type="text" maxlength="16" placeholder="Новый ник" spellcheck="false" autocomplete="off" aria-label="Новый ник">
-            <button class="btn primary" id="addAccountBtn" type="button"><span class="icon-box" data-icon="plus"></span>Добавить</button>
-          </div>
-          <div class="field-error" id="accountError" hidden></div>
-        </div>
-      </div>
-      <footer class="accounts-foot" id="accountsSummary">3 аккаунта · via-alts.txt</footer>
-    </section>
+      </section>
+    </main>
   </div>
 
   <div id="toasts" role="status" aria-live="polite"></div>
 </div>
 
+<script src="skin-viewer.js"></script>
 <script src="launcher.js"></script>
 </body>
 </html>
