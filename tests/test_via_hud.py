@@ -46,6 +46,13 @@ class ViaHudPrototypeTest(unittest.TestCase):
             self.assertIn(f'id="{slider}"', self.page)
         self.assertIn("draggable: false, fixed: true", self.page)
 
+    def test_potion_rows_and_armor_slot_order(self) -> None:
+        self.assertIn("background: var(--hud-row);", self.page)
+        self.assertIn("const SLOT_ORDER = { helmet: 0, chestplate: 1, leggings: 2, boots: 3 };", self.page)
+        self.assertIn("function sortArmor(list)", self.page)
+        self.assertIn("const armor = sortArmor(p.armor);", self.page)
+        self.assertIn("const list = sortArmor(sim.armor);", self.page)
+
     def test_readme_documents_hud_prototype(self) -> None:
         self.assertIn("via-clickgui/web/hud.html", self.readme)
         self.assertIn("window.ViaHud", self.readme)

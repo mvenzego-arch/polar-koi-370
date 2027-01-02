@@ -547,14 +547,18 @@
   .pt {
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 6px;
     width: 188px;
-    padding: 11px 14px 12px;
+    padding: 7px;
   }
   .pt-row {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
+    padding: 6px 7px;
+    border-radius: 10px;
+    background: var(--hud-row);
+    box-shadow: inset 0 0 0 1px var(--hud-line-soft);
   }
   .pt-ico {
     flex: none;
@@ -580,8 +584,8 @@
   .pt-top {
     display: flex;
     align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    min-width: 0;
   }
   .pt-name {
     min-width: 0;
@@ -2307,7 +2311,11 @@
   }
   resetCooldowns();
 
-  const effectLevel = (e) => (e.level > 1 ? (e.level <= 10 ? ROMAN[e.level] : String(e.level)) : '');
+  function effectLevel(e) { return e.level > 1 ? (e.level <= 10 ? ROMAN[e.level] : String(e.level)) : ''; }
+  const SLOT_ORDER = { helmet: 0, chestplate: 1, leggings: 2, boots: 3 };
+  function sortArmor(list) {
+    return (list || []).slice().sort((a, b) => (SLOT_ORDER[a.slot] ?? 9) - (SLOT_ORDER[b.slot] ?? 9));
+  }
 
   /* ============================================================
      NOTIFICATIONS (single centered slot + queue)
@@ -2644,12 +2652,13 @@
       node.items.style.top = (pl.feetY + Math.round(3 * u) + 4) + 'px';
       setText(node.nick, p.name);
       setText(node.hp, '(' + fmtNum(p.hp) + ')');
+      const armor = sortArmor(p.armor);
       const sig = (p.main ? p.main.icon + ':' + (p.main.material || '') : '') + '|' +
         (p.off ? p.off.icon + ':' + (p.off.material || '') : '') + '|' +
-        p.armor.map((a) => a.slot + ':' + a.material).join(',');
+        armor.map((a) => a.slot + ':' + a.material).join(',');
       if (node.sig !== sig) {
         node.sig = sig;
-        const items = [p.main, p.off, ...p.armor].filter(Boolean);
+        const items = [p.main, p.off, ...armor].filter(Boolean);
         node.items.innerHTML = items.map((s) => `<span class="nt-item"><span class="ico">${s.slot ? armorIcon(s) : itemIcon(s)}</span></span>`).join('');
       }
     }
@@ -2784,10 +2793,11 @@
       R.thHands.innerHTML = hands.map((s) => `<span class="ico" title="${esc(itemLabel(s))}">${itemIcon(s)}</span>`).join('');
     }
 
-    const armSig = p.armor.map((a) => a.slot + ':' + a.material + ':' + Math.round(a.pct)).join('|');
+    const armor = sortArmor(p.armor);
+    const armSig = armor.map((a) => a.slot + ':' + a.material + ':' + Math.round(a.pct)).join('|');
     if (m.cache.thArmor !== armSig) {
       m.cache.thArmor = armSig;
-      R.thArmor.innerHTML = p.armor.map((a) => {
+      R.thArmor.innerHTML = armor.map((a) => {
         const cls = a.pct > 25 ? '' : 'low';
         return `<span class="th-piece" title="${esc(armorLabel(a))}"><span class="ico">${armorIcon(a)}</span><em class="${cls}">${Math.round(a.pct)}%</em></span>`;
       }).join('');
@@ -2858,7 +2868,7 @@
   }
 
   function syncArmor(m) {
-    const list = sim.armor;
+    const list = sortArmor(sim.armor);
     const ghost = !list.length && chatOpen;
     const sig = ghost ? 'g' : list.map((a) => a.slot + ':' + a.material + ':' + Math.round(a.pct)).join('|');
     if (m.cache.arSig === sig) return;
@@ -3649,7 +3659,14 @@
       R.world.style.cursor = pickPlayer(e.clientX, e.clientY) ? 'pointer' : 'default';
     });
     window.addEventListener('pointerup', () => { hold = null; });
-    window.addEventListener('blur', () => { hold = null; drag = null; });
+    window.addEventListener('blur', () => {
+      hold = null;
+      if (drag) {
+        for (const m of models) m.el.classList.remove('dragging');
+        drag = null;
+        saveStore();
+      }
+    });
   }
 
   /* ============================================================
