@@ -20,7 +20,6 @@
     /* HUD tokens — overwritten by applyColors() */
     --hud-accent: rgb(255, 255, 255);
     --hud-accent-soft: rgba(255, 255, 255, 0.22);
-    --hud-accent-ink: #090a0c;
     --hud-panel: rgba(10, 11, 14, 0.9);
     --hud-panel-soft: rgba(10, 11, 14, 0.3);
     --hud-text: rgb(242, 244, 248);
@@ -136,7 +135,7 @@
     height: 0;
     opacity: 0;
     visibility: hidden;
-    border-radius: 12px;
+    border-radius: 8px;
     will-change: width, height, opacity;
   }
 
@@ -149,15 +148,12 @@
   }
 
   .hud-panel {
-    background-color: var(--hud-panel);
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 42%);
-    -webkit-backdrop-filter: blur(14px) saturate(1.2);
-    backdrop-filter: blur(14px) saturate(1.2);
+    background: var(--hud-panel);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     box-shadow:
-      0 14px 34px rgba(0, 0, 0, 0.5),
-      0 3px 10px rgba(0, 0, 0, 0.35),
       inset 0 0 0 1px var(--hud-line),
-      inset 0 1px 0 var(--hud-sheen);
+      0 4px 14px rgba(0, 0, 0, 0.28);
   }
 
   .edit-ring {
@@ -166,7 +162,7 @@
     top: -3px;
     width: 0;
     height: 0;
-    border-radius: 15px;
+    border-radius: 11px;
     border: 1px solid var(--hud-accent);
     box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 14px var(--hud-accent-soft);
     opacity: 0;
@@ -181,34 +177,23 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 18px;
+    gap: 16px;
   }
   .hd-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
     font-size: 11px;
-    font-weight: 660;
-    letter-spacing: 0.1em;
+    font-weight: 520;
+    letter-spacing: 0.05em;
     line-height: 1;
     color: var(--hud-text-dim);
   }
-  .hd-title::before {
-    content: "";
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--hud-accent);
-    box-shadow: 0 0 8px var(--hud-accent-soft);
-  }
   .hd-ico {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
     flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: var(--hud-accent);
+    color: var(--hud-text-dim);
   }
   .hd-ico svg { width: 100%; height: 100%; display: block; }
 
@@ -216,17 +201,12 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 22px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 6px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035));
-    box-shadow:
-      inset 0 0 0 1px var(--hud-line),
-      inset 0 -2px 0 rgba(0, 0, 0, 0.32);
-    color: var(--hud-text);
-    font-size: 10px;
-    font-weight: 700;
+    min-width: 18px;
+    height: 16px;
+    padding: 0;
+    color: var(--hud-text-dim);
+    font-size: 10.5px;
+    font-weight: 560;
     letter-spacing: 0.04em;
     line-height: 1;
     white-space: nowrap;
@@ -253,31 +233,21 @@
   .wm {
     display: flex;
     align-items: center;
-    gap: 9px;
-    height: 32px;
-    padding: 0 13px 0 0;
+    gap: 14px;
+    height: 30px;
+    padding: 0 14px;
     white-space: nowrap;
   }
   .wm-brand {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    align-self: stretch;
     flex: none;
-    padding: 0 12px 1px 13px;
-    background: var(--hud-accent);
-    color: var(--hud-accent-ink);
-    font-size: 13.5px;
-    font-weight: 800;
+    height: 16px;
+    font-size: 13px;
+    font-weight: 680;
     letter-spacing: -0.01em;
-    line-height: 1;
-  }
-  .wm-dot {
-    flex: none;
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: var(--hud-text-sub);
+    line-height: 16px;
+    color: var(--hud-accent);
   }
   .wm-seg {
     display: inline-flex;
@@ -285,49 +255,44 @@
     justify-content: center;
     flex: none;
     height: 16px;
-    font-size: 11.5px;
-    font-weight: 580;
+    font-size: 11px;
+    font-weight: 480;
     line-height: 16px;
     color: var(--hud-text);
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.005em;
+    letter-spacing: 0.01em;
     text-align: center;
   }
   /* слоты фиксированной ширины: цифры FPS/пинга и одиночный мир не дёргают панель */
-  #wmUid { min-width: 36px; }
-  #wmFps { min-width: 50px; }
-  #wmServer { min-width: 98px; }
-  #wmPing { min-width: 44px; }
+  #wmUid { min-width: 34px; }
+  #wmFps { min-width: 48px; }
+  #wmServer { min-width: 96px; }
+  #wmPing { min-width: 42px; }
   .wm-seg.bad { color: var(--hud-bad); }
 
   /* ---------- Keybinds ---------- */
   .kb {
-    width: 196px;
-    padding: 10px 12px 8px;
+    width: 188px;
+    padding: 12px 14px 13px;
   }
-  .kb .hd,
-  .cd .hd {
-    margin-bottom: 6px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--hud-line-soft);
-  }
+  .kb .hd { margin-bottom: 9px; }
   .kb-rows {
     display: flex;
     flex-direction: column;
+    gap: 7px;
   }
   .kb-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    height: 26px;
+    height: 17px;
   }
-  .kb-row + .kb-row { box-shadow: inset 0 1px 0 var(--hud-line-soft); }
   .kb-name {
     flex: 1;
     min-width: 0;
     font-size: 12px;
-    font-weight: 540;
+    font-weight: 480;
     letter-spacing: -0.005em;
     line-height: 1;
     color: var(--hud-text);
@@ -339,34 +304,27 @@
 
   /* ---------- Cooldowns ---------- */
   .cd {
-    width: 196px;
-    padding: 10px 12px 12px;
+    width: 188px;
+    padding: 12px 14px 13px;
   }
+  .cd .hd { margin-bottom: 10px; }
   .cd-rows {
     display: flex;
     flex-direction: column;
-    gap: 9px;
-    padding-top: 3px;
+    gap: 11px;
   }
   .cd-row {
     display: flex;
     align-items: center;
     gap: 9px;
   }
-  .cd-ico {
-    width: 28px;
-    height: 28px;
-    padding: 4px;
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.22);
-    box-shadow: inset 0 0 0 1px var(--hud-line);
-  }
+  .cd-ico { width: 18px; height: 18px; }
   .cd-main {
     flex: 1;
     min-width: 112px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
   }
   .cd-top {
     display: flex;
@@ -376,46 +334,44 @@
   }
   .cd-name {
     font-size: 12px;
-    font-weight: 540;
+    font-weight: 480;
     color: var(--hud-text);
     white-space: nowrap;
   }
   .cd-pct {
     font-size: 10.5px;
-    font-weight: 680;
-    color: var(--hud-text-dim);
+    font-weight: 520;
+    color: var(--hud-text-sub);
     font-variant-numeric: tabular-nums;
   }
   .cd-bar {
-    height: 3px;
-    border-radius: 3px;
+    height: 2px;
+    border-radius: 2px;
     overflow: hidden;
-    background: var(--hud-row);
+    background: var(--hud-line-soft);
   }
   .cd-bar i {
     display: block;
     height: 100%;
     width: 0%;
-    border-radius: 3px;
+    border-radius: 2px;
     background: var(--hud-accent);
-    box-shadow: 0 0 8px var(--hud-accent-soft);
   }
 
   /* ---------- TargetHUD ---------- */
   .th {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 12px 9px 9px;
+    gap: 12px;
+    padding: 10px 14px 10px 10px;
   }
   .th-head {
     position: relative;
     flex: none;
-    width: 46px;
-    height: 46px;
-    border-radius: 10px;
+    width: 42px;
+    height: 42px;
+    border-radius: 6px;
     overflow: hidden;
-    background: var(--hud-row);
     box-shadow: inset 0 0 0 1px var(--hud-line);
   }
   .th-head canvas {
@@ -439,8 +395,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
-    font-weight: 600;
+    font-size: 18px;
+    font-weight: 540;
     color: var(--hud-text-sub);
   }
   .th-info {
@@ -448,13 +404,13 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    min-width: 112px;
-    max-width: 220px;
+    min-width: 104px;
+    max-width: 210px;
   }
   .th-name {
-    font-size: 13.5px;
-    font-weight: 680;
-    letter-spacing: -0.015em;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     line-height: 1.1;
     color: var(--hud-text);
     white-space: nowrap;
@@ -464,26 +420,19 @@
   .th-gear {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
   }
   .th-hands {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
   }
   .th-hands:empty { display: none; }
-  .th-hands .ico {
-    width: 22px;
-    height: 22px;
-    padding: 3px;
-    border-radius: 6px;
-    background: rgba(0, 0, 0, 0.22);
-    box-shadow: inset 0 0 0 1px var(--hud-line);
-  }
+  .th-hands .ico { width: 18px; height: 18px; }
   .th-armor {
     display: flex;
     align-items: flex-start;
-    gap: 5px;
+    gap: 8px;
   }
   .th-armor:empty { display: none; }
   .th-piece {
@@ -492,29 +441,21 @@
     align-items: center;
     gap: 2px;
   }
-  .th-piece .ico {
-    width: 20px;
-    height: 20px;
-    padding: 2px;
-    border-radius: 5px;
-    background: rgba(0, 0, 0, 0.22);
-    box-shadow: inset 0 0 0 1px var(--hud-line);
-  }
+  .th-piece .ico { width: 14px; height: 14px; }
   .th-piece em {
     font-style: normal;
-    font-size: 8.5px;
-    font-weight: 640;
+    font-size: 8px;
+    font-weight: 500;
     line-height: 1;
-    color: var(--hud-text-dim);
+    color: var(--hud-text-sub);
     font-variant-numeric: tabular-nums;
   }
-  .th-piece em.warn { color: var(--hud-warn); }
   .th-piece em.low { color: var(--hud-bad); }
   .th-ring {
     position: relative;
     flex: none;
-    width: 48px;
-    height: 48px;
+    width: 44px;
+    height: 44px;
   }
   .th-ring svg {
     width: 100%;
@@ -525,12 +466,12 @@
   .th-track {
     fill: none;
     stroke: var(--hud-line-soft);
-    stroke-width: 2.6;
+    stroke-width: 2.4;
   }
   .th-arc {
     fill: none;
     stroke: var(--hud-accent);
-    stroke-width: 2.8;
+    stroke-width: 2.4;
     stroke-linecap: round;
   }
   .th-hp {
@@ -545,16 +486,16 @@
     opacity: 1;
   }
   .th-hp b {
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-size: 13px;
+    font-weight: 620;
+    letter-spacing: -0.01em;
     line-height: 1;
     color: var(--hud-text);
     font-variant-numeric: tabular-nums;
   }
   .th-hp small {
-    font-size: 7px;
-    font-weight: 680;
+    font-size: 6.5px;
+    font-weight: 540;
     letter-spacing: 0.14em;
     line-height: 1;
     color: var(--hud-text-sub);
@@ -566,17 +507,14 @@
   .nt {
     display: flex;
     align-items: center;
-    gap: 10px;
-    height: 38px;
-    padding: 0 16px 0 8px;
+    gap: 9px;
+    height: 34px;
+    padding: 0 14px 0 12px;
     white-space: nowrap;
   }
   .nt-ico {
-    width: 25px;
-    height: 25px;
-    padding: 5px;
-    border-radius: 8px;
-    background: var(--hud-accent-soft);
+    width: 14px;
+    height: 14px;
     flex: none;
     color: var(--hud-accent);
     display: inline-flex;
@@ -585,9 +523,8 @@
   }
   .nt-ico svg { width: 100%; height: 100%; display: block; }
   .nt-text {
-    font-size: 12.5px;
-    font-weight: 560;
-    letter-spacing: -0.005em;
+    font-size: 12px;
+    font-weight: 480;
     line-height: 1;
     color: var(--hud-text);
   }
@@ -599,14 +536,13 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    min-width: 48px;
-    padding: 9px 10px 8px;
+    min-width: 46px;
+    padding: 8px 10px;
   }
-  .tc-ico { width: 26px; height: 26px; }
+  .tc-ico { width: 22px; height: 22px; }
   .tc-num {
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-size: 12px;
+    font-weight: 560;
     line-height: 1;
     color: var(--hud-text);
     font-variant-numeric: tabular-nums;
@@ -617,33 +553,28 @@
   .pt {
     display: flex;
     flex-direction: column;
-    width: 196px;
-    padding: 8px;
+    gap: 9px;
+    width: 188px;
+    padding: 11px 14px 12px;
   }
   .pt-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 6px 4px;
   }
-  .pt-row + .pt-row { box-shadow: inset 0 1px 0 var(--hud-line-soft); }
   .pt-ico {
     flex: none;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
+    width: 18px;
+    height: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.22);
-    box-shadow: inset 0 0 0 1px var(--hud-line);
     color: var(--hud-accent);
   }
   .pt-ico svg {
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
     display: block;
-    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
   }
   .pt-txt {
     flex: 1;
@@ -654,14 +585,14 @@
   }
   .pt-top {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     justify-content: space-between;
     gap: 8px;
   }
   .pt-name {
     min-width: 0;
     font-size: 12px;
-    font-weight: 580;
+    font-weight: 480;
     letter-spacing: -0.005em;
     line-height: 1;
     color: var(--hud-text);
@@ -671,104 +602,83 @@
   }
   .pt-lvl {
     flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 13px;
-    padding: 0 4px;
-    border-radius: 4px;
-    background: var(--hud-row);
-    box-shadow: inset 0 0 0 1px var(--hud-line-soft);
-    font-size: 8.5px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
+    font-size: 9.5px;
+    font-weight: 560;
+    letter-spacing: 0.06em;
     line-height: 1;
-    color: var(--hud-text-dim);
+    color: var(--hud-text-sub);
     font-variant-numeric: tabular-nums;
   }
   .pt-time {
     font-size: 10.5px;
-    font-weight: 620;
-    letter-spacing: 0.03em;
+    font-weight: 480;
+    letter-spacing: 0.02em;
     line-height: 1;
-    color: var(--hud-text-dim);
+    color: var(--hud-text-sub);
     font-variant-numeric: tabular-nums;
   }
   .pt-row.low .pt-time { color: var(--hud-bad); }
-  .pt-row.low .pt-ico { color: var(--hud-bad); }
 
   /* ---------- Armor info ---------- */
   .ar {
     display: flex;
     align-items: flex-start;
-    gap: 6px;
-    width: 196px;
-    padding: 10px 8px 9px;
+    width: 188px;
+    padding: 12px 14px 11px;
   }
   .ar-slot {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
-    min-width: 26px;
+    gap: 6px;
+    min-width: 22px;
   }
-  .ar-slot .ico {
-    width: 36px;
-    height: 36px;
-    padding: 6px;
-    border-radius: 9px;
-    background: rgba(0, 0, 0, 0.22);
-    box-shadow: inset 0 0 0 1px var(--hud-line);
-  }
+  .ar-slot .ico { width: 22px; height: 22px; }
   .ar-pct {
     font-size: 10px;
-    font-weight: 660;
-    letter-spacing: 0.01em;
+    font-weight: 500;
     line-height: 1;
-    color: var(--hud-text);
+    color: var(--hud-text-dim);
     font-variant-numeric: tabular-nums;
   }
-  .ar-pct.warn { color: var(--hud-warn); }
   .ar-pct.low { color: var(--hud-bad); }
 
   /* ---------- Server helper ---------- */
   .sh {
     display: flex;
     align-items: stretch;
-    min-width: 170px;
-    padding: 8px;
+    min-width: 176px;
+    padding: 10px;
   }
   .sh-rows {
     flex: 1;
     display: flex;
     align-items: stretch;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
   }
   .sh-rows > .ghost-note { align-self: center; }
   .sh-item {
     flex: none;
     width: 74px;
     height: 74px;
-    padding: 7px 5px 5px;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.22);
+    padding: 8px 5px 7px;
+    border-radius: 7px;
     box-shadow: inset 0 0 0 1px var(--hud-line);
     display: flex;
     flex-direction: column;
     align-items: center;
   }
-  .sh-item .ico { width: 28px; height: 28px; }
+  .sh-item .ico { width: 26px; height: 26px; }
   .sh-name {
-    margin-top: 4px;
+    margin-top: 5px;
     max-width: 100%;
     font-size: 9px;
-    font-weight: 600;
-    letter-spacing: 0.005em;
+    font-weight: 480;
+    letter-spacing: 0.01em;
     line-height: 1;
-    color: var(--hud-text-dim);
+    color: var(--hud-text-sub);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -783,17 +693,15 @@
   }
   .sh-count {
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 560;
     line-height: 1;
     color: var(--hud-text);
     font-variant-numeric: tabular-nums;
   }
   .sh-item .key-badge {
-    height: 17px;
-    min-width: 18px;
-    padding: 0 4px;
-    border-radius: 5px;
-    font-size: 9.5px;
+    height: 16px;
+    min-width: 16px;
+    font-size: 10px;
   }
 
   /* ============================================================
@@ -819,65 +727,47 @@
     display: flex;
     align-items: baseline;
     gap: 5px;
-    padding: 5px 10px 8px;
-    border-radius: 8px;
+    padding: 4px 8px;
+    border-radius: 5px;
     background: var(--hud-panel-soft);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    box-shadow: inset 0 0 0 1px var(--hud-line), 0 2px 8px rgba(0, 0, 0, 0.35);
     white-space: nowrap;
     transform: translate(-50%, -100%) scale(var(--nt-scale, 1));
     transform-origin: 50% 100%;
-  }
-  .nt-plate::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 2px;
-    width: 14px;
-    height: 2px;
-    margin-left: -7px;
-    border-radius: 2px;
-    background: var(--hud-accent);
-    opacity: 0.9;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   }
   .nt-nick {
-    font-size: 13px;
-    font-weight: 660;
-    letter-spacing: -0.01em;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
     line-height: 1;
     color: var(--hud-text);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   }
   .nt-hp {
-    font-size: 13px;
-    font-weight: 700;
+    font-size: 12.5px;
+    font-weight: 620;
     line-height: 1;
     color: var(--hud-bad);
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   }
   .nt-items {
     position: absolute;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     transform: translateX(-50%) scale(var(--nt-scale, 1));
     transform-origin: 50% 0;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
   }
   .nt-items:empty { display: none; }
   .nt-item {
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
-    background: var(--hud-panel-soft);
-    box-shadow: inset 0 0 0 1px var(--hud-line);
   }
-  .nt-item .ico { width: 16px; height: 16px; }
+  .nt-item .ico { width: 18px; height: 18px; }
 
   /* ============================================================
      PROTOTYPE CHROME (hint bar, chat, drawers)
@@ -1531,11 +1421,8 @@
         <div class="wm">
           <span class="wm-brand" id="wmBrand">via</span>
           <span class="wm-seg" id="wmUid">uid 0</span>
-          <i class="wm-dot"></i>
           <span class="wm-seg" id="wmFps">60 FPS</span>
-          <i class="wm-dot"></i>
           <span class="wm-seg" id="wmServer">localhost:25565</span>
-          <i class="wm-dot"></i>
           <span class="wm-seg" id="wmPing">18 ms</span>
         </div>
       </div></div>
@@ -2310,8 +2197,6 @@
     hudRGB = { accent: acc, panel: pan, text: txt, bad };
     root.setProperty('--hud-accent', rgba(acc, 1));
     root.setProperty('--hud-accent-soft', rgba(acc, 0.22));
-    const accLum = (0.2126 * acc.r + 0.7152 * acc.g + 0.0722 * acc.b) / 255;
-    root.setProperty('--hud-accent-ink', accLum > 0.55 ? '#090a0c' : '#ffffff');
     root.setProperty('--hud-panel', rgba(pan, 1));
     root.setProperty('--hud-panel-soft', rgba(pan, 0.30));
     root.setProperty('--hud-text', rgba(txt, 1));
@@ -2897,7 +2782,7 @@
     if (m.cache.thArmor !== armSig) {
       m.cache.thArmor = armSig;
       R.thArmor.innerHTML = p.armor.map((a) => {
-        const cls = a.pct > 60 ? '' : a.pct > 25 ? 'warn' : 'low';
+        const cls = a.pct > 25 ? '' : 'low';
         return `<span class="th-piece" title="${esc(armorLabel(a))}"><span class="ico">${armorIcon(a)}</span><em class="${cls}">${Math.round(a.pct)}%</em></span>`;
       }).join('');
     }
@@ -2977,7 +2862,7 @@
       return;
     }
     R.arSlots.innerHTML = list.map((a) => {
-      const cls = a.pct > 60 ? '' : a.pct > 25 ? 'warn' : 'low';
+      const cls = a.pct > 25 ? '' : 'low';
       return `<div class="ar-slot" title="${esc(armorLabel(a))}"><span class="ico">${armorIcon(a)}</span><span class="ar-pct ${cls}">${Math.round(a.pct)}%</span></div>`;
     }).join('');
   }
@@ -3042,21 +2927,21 @@
     const W = innerWidth, H = innerHeight;
     return {
       watermark: { x: 16, y: 16 },
-      keybinds: { x: Math.max(4, W - 16 - 196), y: 16 },
-      cooldowns: { x: Math.max(4, W - 16 - 196), y: 148 },
-      armor: { x: Math.max(4, W - 16 - 196), y: 292 },
-      potions: { x: Math.max(4, W - 16 - 196), y: 363 },
+      keybinds: { x: Math.max(4, W - 16 - 188), y: 16 },
+      cooldowns: { x: Math.max(4, W - 16 - 188), y: 140 },
+      armor: { x: Math.max(4, W - 16 - 188), y: 283 },
+      potions: { x: Math.max(4, W - 16 - 188), y: 356 },
       totem: { x: 16, y: Math.max(4, H - 70) },
-      serverhelper: { x: Math.max(4, W - 16 - 170), y: Math.max(4, H - 106) },
-      targethud: { x: Math.max(4, Math.round((W - 284) / 2)), y: Math.max(4, H - 122) }
+      serverhelper: { x: Math.max(4, W - 16 - 176), y: Math.max(4, H - 110) },
+      targethud: { x: Math.max(4, Math.round((W - 279) / 2)), y: Math.max(4, H - 129) }
     };
   }
 
-  // Док по умолчанию: правый столбец прижат к правому краю и сложен стопкой с шагом 10px,
+  // Док по умолчанию: правый столбец прижат к правому краю и сложен стопкой с шагом 12px,
   // helper — к правому нижнему углу, тотем — к левому нижнему, targethud — по центру
   // над подсказкой. Перетаскивание любого элемента включает свободную раскладку
   // (customLayout), и док больше не применяется.
-  const DOCK_GAP = 10;
+  const DOCK_GAP = 12;
   const DOCK_HINT_RESERVE = 64;   // 16px отступ + 38px поле чата + 10px зазор
   function applyDefaultDock(m) {
     const W = innerWidth, H = innerHeight;
@@ -3071,15 +2956,15 @@
         break;
       case 'cooldowns':
         m.x = Math.max(4, W - 16 - m.w);
-        m.y = 16 + (kb ? kb.h : 122) + DOCK_GAP;
+        m.y = 16 + (kb ? kb.h : 112) + DOCK_GAP;
         break;
       case 'armor':
         m.x = Math.max(4, W - 16 - m.w);
-        m.y = 16 + (kb ? kb.h : 122) + DOCK_GAP + (cd ? cd.h : 134) + DOCK_GAP;
+        m.y = 16 + (kb ? kb.h : 112) + DOCK_GAP + (cd ? cd.h : 131) + DOCK_GAP;
         break;
       case 'potions': {
-        const stackY = 16 + (kb ? kb.h : 122) + DOCK_GAP + (cd ? cd.h : 134) + DOCK_GAP + (ar ? ar.h : 61) + DOCK_GAP;
-        if (H < 740) { m.x = 16; m.y = 64; }
+        const stackY = 16 + (kb ? kb.h : 112) + DOCK_GAP + (cd ? cd.h : 131) + DOCK_GAP + (ar ? ar.h : 61) + DOCK_GAP;
+        if (H < 700) { m.x = 16; m.y = 60; }
         else { m.x = Math.max(4, W - 16 - m.w); m.y = stackY; }
         break;
       }
