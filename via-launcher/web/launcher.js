@@ -701,7 +701,7 @@ void main() {
       const parts = [
         `Память ${s.ramGb} ГБ`,
         `${s.width}×${s.height}`,
-        `${WINDOW_LABELS[s.windowMode].toLowerCase()} режим`,
+        `режим: ${WINDOW_LABELS[s.windowMode].toLowerCase()}`,
         `сеть: ${NETWORK_LABELS[s.networkMode]}`,
         `папка ${s.gameDir.trim() || 'не выбрана'}`
       ];
