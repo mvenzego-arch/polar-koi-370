@@ -441,13 +441,12 @@ h1, h2, h3, p { margin: 0; }
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   opacity: 0;
-  visibility: hidden;
-  transition: opacity 180ms var(--ease), visibility 0s linear 180ms;
+  pointer-events: none;
+  transition: opacity 180ms var(--ease);
 }
 .overlay.open {
   opacity: 1;
-  visibility: visible;
-  transition: opacity 180ms var(--ease);
+  pointer-events: auto;
 }
 .modal {
   position: relative;
