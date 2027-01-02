@@ -126,7 +126,13 @@ fn account_add(game_dir: String, name: String) -> Result<AccountsResult, String>
     }
     accounts.push(name);
     write_accounts(&dir, &accounts)?;
-    let active = normalized_active(&accounts, read_active_account(&dir));
+    let stored = read_active_account(&dir);
+    let active = normalized_active(&accounts, stored.clone());
+    if let Some(current) = &active {
+        if stored.as_deref() != Some(current.as_str()) {
+            write_active_account(&dir, current)?;
+        }
+    }
     Ok(AccountsResult {
         accounts,
         active_account: active,
