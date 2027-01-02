@@ -1,0 +1,7 @@
+__pycache__/
+reports/
+state/
+empty-hooks/
+BLOCKED.txt
+guard.log
+repo.txt
