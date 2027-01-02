@@ -1,0 +1,3819 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Via HUD — прототип</title>
+<style>
+  @font-face {
+    font-family: "Montserrat";
+    src: url("fonts/Montserrat-Variable.ttf") format("truetype");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: dark;
+    --font: "Montserrat", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+    /* HUD tokens — overwritten by applyColors() */
+    --hud-accent: rgb(255, 255, 255);
+    --hud-accent-soft: rgba(255, 255, 255, 0.22);
+    --hud-accent-ink: #090a0c;
+    --hud-panel: rgba(10, 11, 14, 0.9);
+    --hud-panel-soft: rgba(10, 11, 14, 0.3);
+    --hud-text: rgb(242, 244, 248);
+    --hud-text-dim: rgba(242, 244, 248, 0.62);
+    --hud-text-sub: rgba(242, 244, 248, 0.42);
+    --hud-line: rgba(242, 244, 248, 0.14);
+    --hud-line-soft: rgba(242, 244, 248, 0.08);
+    --hud-row: rgba(242, 244, 248, 0.065);
+    --hud-sheen: rgba(255, 255, 255, 0.06);
+    --hud-bad: rgb(228, 78, 82);
+    --hud-bad-soft: rgba(228, 78, 82, 0.55);
+    --hud-warn: rgb(226, 178, 74);
+    --hud-good: rgb(95, 207, 122);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #07090d;
+    color: #fff;
+    font-family: var(--font);
+    font-synthesis: none;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button { font: inherit; color: inherit; }
+  input { font: inherit; }
+
+  ::selection { background: rgba(255, 255, 255, 0.22); }
+
+  /* ============================================================
+     WORLD SCENE (mock game view)
+     ============================================================ */
+  #world {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+
+  .world-dim {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(120% 95% at 50% 42%, rgba(4, 6, 10, 0.2), rgba(4, 6, 10, 0.6));
+    transition: opacity 0.25s ease;
+  }
+  body.chat-open .world-dim { opacity: 1; }
+
+  .crosshair {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0.7;
+    mix-blend-mode: difference;
+  }
+  .crosshair::before,
+  .crosshair::after {
+    content: "";
+    position: absolute;
+    background: #fff;
+  }
+  .crosshair::before { left: 8px; top: 0; width: 2px; height: 18px; }
+  .crosshair::after { top: 8px; left: 0; height: 2px; width: 18px; }
+
+  /* ============================================================
+     HUD LAYER
+     ============================================================ */
+  #hudLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .hud-el {
+    position: absolute;
+    left: 0;
+    top: 0;
+    will-change: transform;
+    pointer-events: none;
+    touch-action: none;
+  }
+
+  body.chat-open .hud-el[data-draggable="true"] {
+    pointer-events: auto;
+    cursor: grab;
+  }
+  body.chat-open .hud-el.dragging { cursor: grabbing; }
+
+  .hud-box {
+    position: relative;
+    overflow: hidden;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
+    border-radius: 12px;
+    will-change: width, height, opacity;
+  }
+
+  .hud-content {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: max-content;
+    pointer-events: none;
+  }
+
+  .hud-panel {
+    background-color: var(--hud-panel);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0) 42%);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow:
+      0 14px 34px rgba(0, 0, 0, 0.5),
+      0 3px 10px rgba(0, 0, 0, 0.35),
+      inset 0 0 0 1px var(--hud-line),
+      inset 0 1px 0 var(--hud-sheen);
+  }
+
+  .edit-ring {
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    width: 0;
+    height: 0;
+    border-radius: 15px;
+    border: 1px solid var(--hud-accent);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 14px var(--hud-accent-soft);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .hud-el.dragging .edit-ring {
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), 0 0 0 3px var(--hud-accent-soft), 0 0 18px var(--hud-accent-soft);
+  }
+
+  /* shared bits */
+  .hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .hd-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11px;
+    font-weight: 660;
+    letter-spacing: 0.1em;
+    line-height: 1;
+    color: var(--hud-text-dim);
+  }
+  .hd-title::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--hud-accent);
+    box-shadow: 0 0 8px var(--hud-accent-soft);
+  }
+  .hd-ico {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--hud-accent);
+  }
+  .hd-ico svg { width: 100%; height: 100%; display: block; }
+
+  .key-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035));
+    box-shadow:
+      inset 0 0 0 1px var(--hud-line),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.32);
+    color: var(--hud-text);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    line-height: 0;
+  }
+  .ico svg { width: 100%; height: 100%; display: block; }
+
+  .ghost-note {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--hud-text-sub);
+    line-height: 1;
+    padding: 3px 0;
+  }
+
+  /* ---------- Watermark ---------- */
+  .wm {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 32px;
+    padding: 0 13px 0 0;
+    white-space: nowrap;
+  }
+  .wm-brand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    flex: none;
+    padding: 0 12px 1px 13px;
+    background: var(--hud-accent);
+    color: var(--hud-accent-ink);
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .wm-dot {
+    flex: none;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--hud-text-sub);
+  }
+  .wm-seg {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    height: 16px;
+    font-size: 11.5px;
+    font-weight: 580;
+    line-height: 16px;
+    color: var(--hud-text);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.005em;
+    text-align: center;
+  }
+  /* слоты фиксированной ширины: цифры FPS/пинга и одиночный мир не дёргают панель */
+  #wmUid { min-width: 36px; }
+  #wmFps { min-width: 50px; }
+  #wmServer { min-width: 98px; }
+  #wmPing { min-width: 44px; }
+  .wm-seg.bad { color: var(--hud-bad); }
+
+  /* ---------- Keybinds ---------- */
+  .kb {
+    width: 196px;
+    padding: 10px 12px 8px;
+  }
+  .kb .hd,
+  .cd .hd {
+    margin-bottom: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--hud-line-soft);
+  }
+  .kb-rows {
+    display: flex;
+    flex-direction: column;
+  }
+  .kb-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 26px;
+  }
+  .kb-row + .kb-row { box-shadow: inset 0 1px 0 var(--hud-line-soft); }
+  .kb-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 540;
+    letter-spacing: -0.005em;
+    line-height: 1;
+    color: var(--hud-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kb-row .key-badge { flex: none; }
+
+  /* ---------- Cooldowns ---------- */
+  .cd {
+    width: 196px;
+    padding: 10px 12px 12px;
+  }
+  .cd-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding-top: 3px;
+  }
+  .cd-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .cd-ico {
+    width: 28px;
+    height: 28px;
+    padding: 4px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.22);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+  }
+  .cd-main {
+    flex: 1;
+    min-width: 112px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .cd-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .cd-name {
+    font-size: 12px;
+    font-weight: 540;
+    color: var(--hud-text);
+    white-space: nowrap;
+  }
+  .cd-pct {
+    font-size: 10.5px;
+    font-weight: 680;
+    color: var(--hud-text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .cd-bar {
+    height: 3px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--hud-row);
+  }
+  .cd-bar i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    border-radius: 3px;
+    background: var(--hud-accent);
+    box-shadow: 0 0 8px var(--hud-accent-soft);
+  }
+
+  /* ---------- TargetHUD ---------- */
+  .th {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px 9px 9px;
+  }
+  .th-head {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--hud-row);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+  }
+  .th-head canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+  .th-flash {
+    position: absolute;
+    inset: 0;
+    background: var(--hud-bad);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .th-head.ghost canvas { display: none; }
+  .th-head.ghost::after {
+    content: "?";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--hud-text-sub);
+  }
+  .th-info {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 112px;
+    max-width: 220px;
+  }
+  .th-name {
+    font-size: 13.5px;
+    font-weight: 680;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+    color: var(--hud-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .th-gear {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .th-hands {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .th-hands:empty { display: none; }
+  .th-hands .ico {
+    width: 22px;
+    height: 22px;
+    padding: 3px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.22);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+  }
+  .th-armor {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+  }
+  .th-armor:empty { display: none; }
+  .th-piece {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .th-piece .ico {
+    width: 20px;
+    height: 20px;
+    padding: 2px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.22);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+  }
+  .th-piece em {
+    font-style: normal;
+    font-size: 8.5px;
+    font-weight: 640;
+    line-height: 1;
+    color: var(--hud-text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .th-piece em.warn { color: var(--hud-warn); }
+  .th-piece em.low { color: var(--hud-bad); }
+  .th-ring {
+    position: relative;
+    flex: none;
+    width: 48px;
+    height: 48px;
+  }
+  .th-ring svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+  .th-track {
+    fill: none;
+    stroke: var(--hud-line-soft);
+    stroke-width: 2.6;
+  }
+  .th-arc {
+    fill: none;
+    stroke: var(--hud-accent);
+    stroke-width: 2.8;
+    stroke-linecap: round;
+  }
+  .th-hp {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    pointer-events: none;
+    opacity: 1;
+  }
+  .th-hp b {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--hud-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .th-hp small {
+    font-size: 7px;
+    font-weight: 680;
+    letter-spacing: 0.14em;
+    line-height: 1;
+    color: var(--hud-text-sub);
+  }
+  .th.ghost .th-info,
+  .th.ghost .th-ring { opacity: 0.62; }
+
+  /* ---------- Notification ---------- */
+  .nt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 38px;
+    padding: 0 16px 0 8px;
+    white-space: nowrap;
+  }
+  .nt-ico {
+    width: 25px;
+    height: 25px;
+    padding: 5px;
+    border-radius: 8px;
+    background: var(--hud-accent-soft);
+    flex: none;
+    color: var(--hud-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .nt-ico svg { width: 100%; height: 100%; display: block; }
+  .nt-text {
+    font-size: 12.5px;
+    font-weight: 560;
+    letter-spacing: -0.005em;
+    line-height: 1;
+    color: var(--hud-text);
+  }
+
+  /* ---------- Totem count ---------- */
+  .tc {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 48px;
+    padding: 9px 10px 8px;
+  }
+  .tc-ico { width: 26px; height: 26px; }
+  .tc-num {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    color: var(--hud-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .tc.ghost { opacity: 0.6; }
+
+  /* ---------- Potions info ---------- */
+  .pt {
+    display: flex;
+    flex-direction: column;
+    width: 196px;
+    padding: 8px;
+  }
+  .pt-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 4px;
+  }
+  .pt-row + .pt-row { box-shadow: inset 0 1px 0 var(--hud-line-soft); }
+  .pt-ico {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.22);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+    color: var(--hud-accent);
+  }
+  .pt-ico svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+    filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+  }
+  .pt-txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .pt-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pt-name {
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 580;
+    letter-spacing: -0.005em;
+    line-height: 1;
+    color: var(--hud-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pt-lvl {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 13px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--hud-row);
+    box-shadow: inset 0 0 0 1px var(--hud-line-soft);
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--hud-text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .pt-time {
+    font-size: 10.5px;
+    font-weight: 620;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    color: var(--hud-text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .pt-row.low .pt-time { color: var(--hud-bad); }
+  .pt-row.low .pt-ico { color: var(--hud-bad); }
+
+  /* ---------- Armor info ---------- */
+  .ar {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    width: 196px;
+    padding: 10px 8px 9px;
+  }
+  .ar-slot {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-width: 26px;
+  }
+  .ar-slot .ico {
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.22);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+  }
+  .ar-pct {
+    font-size: 10px;
+    font-weight: 660;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    color: var(--hud-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .ar-pct.warn { color: var(--hud-warn); }
+  .ar-pct.low { color: var(--hud-bad); }
+
+  /* ---------- Server helper ---------- */
+  .sh {
+    display: flex;
+    align-items: stretch;
+    min-width: 170px;
+    padding: 8px;
+  }
+  .sh-rows {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+  }
+  .sh-rows > .ghost-note { align-self: center; }
+  .sh-item {
+    flex: none;
+    width: 74px;
+    height: 74px;
+    padding: 7px 5px 5px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.22);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .sh-item .ico { width: 28px; height: 28px; }
+  .sh-name {
+    margin-top: 4px;
+    max-width: 100%;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    line-height: 1;
+    color: var(--hud-text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sh-foot {
+    width: 100%;
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .sh-count {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--hud-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .sh-item .key-badge {
+    height: 17px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 5px;
+    font-size: 9.5px;
+  }
+
+  /* ============================================================
+     NAMETAGS (world anchored)
+     ============================================================ */
+  #nametags {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .nametag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+  }
+  .nt-plate {
+    position: absolute;
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    padding: 5px 10px 8px;
+    border-radius: 8px;
+    background: var(--hud-panel-soft);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: inset 0 0 0 1px var(--hud-line), 0 2px 8px rgba(0, 0, 0, 0.35);
+    white-space: nowrap;
+    transform: translate(-50%, -100%) scale(var(--nt-scale, 1));
+    transform-origin: 50% 100%;
+  }
+  .nt-plate::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    width: 14px;
+    height: 2px;
+    margin-left: -7px;
+    border-radius: 2px;
+    background: var(--hud-accent);
+    opacity: 0.9;
+  }
+  .nt-nick {
+    font-size: 13px;
+    font-weight: 660;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    color: var(--hud-text);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+  .nt-hp {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--hud-bad);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+  .nt-items {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    transform: translateX(-50%) scale(var(--nt-scale, 1));
+    transform-origin: 50% 0;
+  }
+  .nt-items:empty { display: none; }
+  .nt-item {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: var(--hud-panel-soft);
+    box-shadow: inset 0 0 0 1px var(--hud-line);
+  }
+  .nt-item .ico { width: 16px; height: 16px; }
+
+  /* ============================================================
+     PROTOTYPE CHROME (hint bar, chat, drawers)
+     ============================================================ */
+  .hint-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    transition: opacity 0.2s ease, transform 0.22s ease;
+  }
+  body.chat-open .hint-bar {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(6px);
+  }
+  .hint-key {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 11px 0 6px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(10, 11, 14, 0.62);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    color: rgba(255, 255, 255, 0.64);
+    font-size: 11.5px;
+    font-weight: 520;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  }
+  .hint-key:hover,
+  .hint-key.active {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.26);
+    color: #fff;
+  }
+  .hint-key kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13);
+    font: inherit;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    color: rgba(255, 255, 255, 0.82);
+  }
+  .hint-note {
+    padding-left: 4px;
+    font-size: 11.5px;
+    font-weight: 480;
+    color: rgba(255, 255, 255, 0.4);
+  }
+  @media (max-width: 1080px) {
+    .hint-note { display: none; }
+  }
+
+  /* ---------- Chat ---------- */
+  .chat {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 60;
+    width: min(680px, calc(100vw - 36px));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(8px);
+    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0.24s;
+  }
+  body.chat-open .chat {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(-50%);
+    transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s;
+  }
+  .chat-log {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 0 4px 8px;
+  }
+  .chat-line {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.38);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    animation: chat-in 0.2s ease both;
+  }
+  .chat-line b {
+    margin-right: 6px;
+    font-weight: 650;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  @keyframes chat-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  .chat-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 13px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(9, 10, 13, 0.88);
+    -webkit-backdrop-filter: blur(24px) saturate(1.3);
+    backdrop-filter: blur(24px) saturate(1.3);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+    color: #fff;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    outline: none;
+    caret-color: #fff;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .chat-input::placeholder { color: rgba(255, 255, 255, 0.36); }
+  .chat-input:focus { border-color: rgba(255, 255, 255, 0.34); }
+
+  /* ---------- Drawers (chrome palette, independent of HUD tokens) ---------- */
+  .drawer {
+    position: fixed;
+    top: 14px;
+    width: 308px;
+    max-height: calc(100vh - 76px);
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    border-radius: 18px;
+    overflow: hidden;
+    background: linear-gradient(180deg, rgba(15, 15, 17, 0.93), rgba(5, 5, 7, 0.97));
+    -webkit-backdrop-filter: blur(30px) saturate(1.35);
+    backdrop-filter: blur(30px) saturate(1.35);
+    box-shadow:
+      0 30px 70px rgba(0, 0, 0, 0.72),
+      0 8px 22px rgba(0, 0, 0, 0.46),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.075),
+      inset 0 1px 0 rgba(255, 255, 255, 0.11);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(10px) scale(0.99);
+    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0.26s;
+  }
+  .drawer.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.2, 0, 0, 1), visibility 0s linear 0s;
+  }
+  .drawer-left { left: 14px; }
+  .drawer-right { right: 14px; }
+
+  .drawer-head {
+    position: relative;
+    flex: none;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 48px 0 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.075);
+  }
+  .drawer-title {
+    font-size: 15px;
+    font-weight: 560;
+    letter-spacing: -0.015em;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.94);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .drawer-close {
+    position: absolute;
+    right: 12px;
+    top: 11px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.055);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .drawer-close:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  }
+  .drawer-close svg { width: 11px; height: 11px; display: block; }
+
+  .drawer-body {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+  .drawer-body::-webkit-scrollbar { width: 6px; }
+  .drawer-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 6px; }
+  .drawer-body::-webkit-scrollbar-track { background: transparent; }
+
+  .sec-label {
+    padding-left: 2px;
+    margin-top: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.34);
+    line-height: 1;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.028);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.055);
+  }
+
+  /* token tabs */
+  .token-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .token-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 2px 7px;
+    border: 0;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.52);
+    font-size: 9.5px;
+    font-weight: 540;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .token-tab:hover { background: rgba(255, 255, 255, 0.07); color: rgba(255, 255, 255, 0.86); }
+  .token-tab.on {
+    background: rgba(255, 255, 255, 0.09);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  }
+  .token-tab .sw {
+    position: relative;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    overflow: hidden;
+    background:
+      linear-gradient(45deg, rgba(255, 255, 255, 0.16) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.16) 75%) 0 0 / 8px 8px,
+      linear-gradient(45deg, rgba(255, 255, 255, 0.16) 25%, transparent 25%, transparent 75%, rgba(255, 255, 255, 0.16) 75%) 4px 4px / 8px 8px,
+      #121318;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 2px 5px rgba(0, 0, 0, 0.35);
+  }
+  .token-tab .sw i {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* HSV picker */
+  .picker {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sv {
+    position: relative;
+    height: 136px;
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: none;
+    background:
+      linear-gradient(to top, #000, rgba(0, 0, 0, 0)),
+      linear-gradient(to right, #fff, rgba(255, 255, 255, 0)),
+      hsl(var(--h, 0) 100% 50%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+  .sv-cursor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+  }
+  .sv-caption {
+    display: flex;
+    justify-content: space-between;
+    margin-top: -5px;
+    font-size: 9px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.34);
+    letter-spacing: 0.02em;
+  }
+  .gr-row {
+    display: grid;
+    grid-template-columns: 82px minmax(0, 1fr) 42px;
+    align-items: center;
+    gap: 10px;
+  }
+  .gr-row label {
+    font-size: 11px;
+    font-weight: 480;
+    letter-spacing: -0.005em;
+    color: rgba(255, 255, 255, 0.56);
+    white-space: nowrap;
+  }
+  .gr-row output {
+    font-size: 10.5px;
+    font-weight: 560;
+    color: rgba(255, 255, 255, 0.82);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .gr {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    outline: none;
+  }
+  .gr::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--track, rgba(255, 255, 255, 0.14));
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+  .gr::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    margin-top: -4px;
+    border: 0;
+    border-radius: 50%;
+    background: #f4f4f5;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    transition: transform 0.14s ease;
+  }
+  .gr:hover::-webkit-slider-thumb { transform: scale(1.16); }
+  .gr:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22), 0 1px 4px rgba(0, 0, 0, 0.55);
+  }
+  .gr::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--track, rgba(255, 255, 255, 0.14));
+  }
+  .gr::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: #f4f4f5;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  }
+
+  .hex-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .hex-label {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    color: rgba(255, 255, 255, 0.36);
+  }
+  .hex-input {
+    width: 78px;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 560;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    outline: none;
+    font-variant-numeric: tabular-nums;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .hex-input:focus {
+    border-color: rgba(255, 255, 255, 0.34);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .rgba-out {
+    margin-left: auto;
+    font-size: 9.5px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.36);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .presets {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .preset {
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 2px 6px rgba(0, 0, 0, 0.3);
+    transition: transform 0.14s ease, box-shadow 0.14s ease;
+  }
+  .preset:hover {
+    transform: translateY(-1px) scale(1.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 4px 10px rgba(0, 0, 0, 0.4);
+  }
+
+  .color-preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 12px;
+    border-radius: 12px;
+    background:
+      radial-gradient(90% 120% at 20% 10%, rgba(86, 102, 150, 0.55), transparent 60%),
+      linear-gradient(135deg, #26304a, #0f131c 55%, #221a2e);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+  .cp-panel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--hud-panel);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--hud-line);
+  }
+  .cp-brand {
+    font-size: 14px;
+    font-weight: 720;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--hud-accent);
+  }
+  .cp-txt {
+    font-size: 11px;
+    font-weight: 540;
+    line-height: 1;
+    color: var(--hud-text);
+  }
+  .cp-bad {
+    font-size: 11px;
+    font-weight: 640;
+    line-height: 1;
+    color: var(--hud-bad);
+  }
+  .cp-ring { width: 26px; height: 26px; display: block; }
+  .cp-ring circle { fill: none; stroke-width: 3; }
+  .cp-track { stroke: var(--hud-row); }
+  .cp-arc { stroke: var(--hud-accent); stroke-linecap: round; }
+
+  /* buttons */
+  .btn {
+    height: 32px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.11);
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 11.5px;
+    font-weight: 530;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  }
+  .btn:focus-visible { outline: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), 0 0 0 2px rgba(255, 255, 255, 0.16); }
+  .btn.small { height: 28px; padding: 0 10px; font-size: 11px; }
+  .drawer-foot { display: flex; gap: 8px; }
+  .drawer-foot .btn { flex: 1; }
+
+  /* demo controls */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.54);
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .chip:hover { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.88); }
+  .chip.on {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  }
+  .chip-dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.22);
+    transition: background 0.16s ease, box-shadow 0.16s ease;
+  }
+  .chip.on .chip-dot { background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.55); }
+  .chip .key-badge {
+    height: 17px;
+    min-width: 17px;
+    margin-left: 1px;
+    padding: 0 4px;
+    font-size: 9px;
+    color: inherit;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  .d-range {
+    display: grid;
+    grid-template-columns: 66px minmax(0, 1fr) 40px;
+    align-items: center;
+    gap: 10px;
+  }
+  .d-range label {
+    font-size: 11px;
+    font-weight: 480;
+    color: rgba(255, 255, 255, 0.56);
+    white-space: nowrap;
+  }
+  .d-range output {
+    font-size: 10.5px;
+    font-weight: 560;
+    color: rgba(255, 255, 255, 0.82);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  }
+  .seg button {
+    height: 26px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.46);
+    font-size: 10.5px;
+    font-weight: 480;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+  .seg button:hover { color: rgba(255, 255, 255, 0.82); }
+  .seg button.on { background: rgba(255, 255, 255, 0.92); color: #0b0b0c; font-weight: 560; }
+</style>
+</head>
+<body>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="world-dim" aria-hidden="true"></div>
+  <div class="crosshair" aria-hidden="true"></div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hudLayer">
+
+    <section class="hud-el" id="el-watermark" data-el="watermark">
+      <div class="edit-ring"></div>
+      <div class="hud-box hud-panel"><div class="hud-content">
+        <div class="wm">
+          <span class="wm-brand" id="wmBrand">via</span>
+          <span class="wm-seg" id="wmUid">uid 0</span>
+          <i class="wm-dot"></i>
+          <span class="wm-seg" id="wmFps">60 FPS</span>
+          <i class="wm-dot"></i>
+          <span class="wm-seg" id="wmServer">localhost:25565</span>
+          <i class="wm-dot"></i>
+          <span class="wm-seg" id="wmPing">18 ms</span>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="hud-el" id="el-keybinds" data-el="keybinds">
+      <div class="edit-ring"></div>
+      <div class="hud-box hud-panel"><div class="hud-content">
+        <div class="kb">
+          <div class="hd">
+            <span class="hd-title">keybinds</span>
+            <span class="hd-ico" data-icon="keyboard"></span>
+          </div>
+          <div class="kb-rows" id="kbRows"></div>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="hud-el" id="el-cooldowns" data-el="cooldowns">
+      <div class="edit-ring"></div>
+      <div class="hud-box hud-panel"><div class="hud-content">
+        <div class="cd">
+          <div class="hd">
+            <span class="hd-title">cooldowns</span>
+            <span class="hd-ico" data-icon="cooldown"></span>
+          </div>
+          <div class="cd-rows" id="cdRows"></div>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="hud-el" id="el-targethud" data-el="targethud">
+      <div class="edit-ring"></div>
+      <div class="hud-box hud-panel"><div class="hud-content">
+        <div class="th" id="th">
+          <div class="th-head" id="thHead">
+            <canvas id="thFace" width="64" height="64"></canvas>
+            <div class="th-flash" id="thFlash"></div>
+          </div>
+          <div class="th-info">
+            <div class="th-name" id="thName">—</div>
+            <div class="th-gear">
+              <div class="th-hands" id="thHands"></div>
+              <div class="th-armor" id="thArmor"></div>
+            </div>
+          </div>
+          <div class="th-ring">
+            <svg viewBox="0 0 54 54" aria-hidden="true">
+              <circle class="th-track" cx="27" cy="27" r="24"></circle>
+              <circle class="th-arc" id="thArc" cx="27" cy="27" r="24"></circle>
+            </svg>
+            <div class="th-hp"><b id="thHp">0</b><small>HP</small></div>
+          </div>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="hud-el" id="el-notification" data-el="notification">
+      <div class="hud-box hud-panel"><div class="hud-content">
+        <div class="nt">
+          <span class="nt-ico" data-icon="mixer"></span>
+          <span class="nt-text" id="ntText"></span>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="hud-el" id="el-totem" data-el="totem">
+      <div class="edit-ring"></div>
+      <div class="hud-box hud-panel"><div class="hud-content">
+        <div class="tc" id="tc">
+          <span class="ico tc-ico" id="tcIco"></span>
+          <span class="tc-num" id="tcNum">0</span>
+        </div>
+      </div></div>
+    </section>
+
+    <section class="hud-el" id="el-potions" data-el="potions">
+      <div class="edit-ring"></div>
+      <div class="hud-box hud-panel"><div class="hud-content">
+        <div class="pt" id="ptRows"></div>
+      </div></div>
+    </section>
+
+    <section class="hud-el" id="el-armor" data-el="armor">
+      <div class="edit-ring"></div>
+      <div class="hud-box hud-panel"><div class="hud-content">
+        <div class="ar" id="arSlots"></div>
+      </div></div>
+    </section>
+
+    <section class="hud-el" id="el-serverhelper" data-el="serverhelper">
+      <div class="edit-ring"></div>
+      <div class="hud-box hud-panel"><div class="hud-content">
+        <div class="sh">
+          <div class="sh-rows" id="shRows"></div>
+        </div>
+      </div></div>
+    </section>
+
+  </div>
+
+  <div id="nametags" aria-hidden="true"></div>
+
+  <!-- ===================== PROTOTYPE CHROME ===================== -->
+  <div class="hint-bar" id="hintBar">
+    <button class="hint-key" type="button" data-hint="chat"><kbd>T</kbd>чат и перетаскивание</button>
+    <button class="hint-key" type="button" data-hint="colors"><kbd>C</kbd>цвета</button>
+    <button class="hint-key" type="button" data-hint="demo"><kbd>P</kbd>демо</button>
+    <span class="hint-note">ЛКМ по игроку — удар · R / F / V / G — модули</span>
+  </div>
+
+  <div class="chat" id="chatBar" aria-hidden="true">
+    <div class="chat-log" id="chatLog"></div>
+    <input class="chat-input" id="chatInput" type="text" autocomplete="off" spellcheck="false"
+           placeholder="Чат — Enter отправить, пустой Enter или Esc закрыть. Тяни элементы мышью.">
+  </div>
+
+  <!-- ---------- Colors drawer ---------- -->
+  <aside class="drawer drawer-right" id="colorsPanel" aria-hidden="true">
+    <header class="drawer-head">
+      <span class="drawer-title">Цвета HUD</span>
+      <button class="drawer-close" type="button" data-close="colors" aria-label="Закрыть"></button>
+    </header>
+    <div class="drawer-body">
+      <div class="sec-label">Что покрасить</div>
+      <div class="token-tabs" id="tokenTabs">
+        <button class="token-tab on" type="button" data-token="accent"><span class="sw"><i></i></span><span>Акцент</span></button>
+        <button class="token-tab" type="button" data-token="panel"><span class="sw"><i></i></span><span>Панель</span></button>
+        <button class="token-tab" type="button" data-token="text"><span class="sw"><i></i></span><span>Текст</span></button>
+        <button class="token-tab" type="button" data-token="bad"><span class="sw"><i></i></span><span>Урон</span></button>
+      </div>
+
+      <div class="card picker">
+        <div class="sv" id="svArea"><div class="sv-cursor" id="svCursor"></div></div>
+        <div class="sv-caption"><span>Насыщенность</span><span>Яркость</span></div>
+
+        <div class="gr-row">
+          <label for="hueSlider">Оттенок</label>
+          <input class="gr" id="hueSlider" type="range" min="0" max="360" step="1" value="0">
+          <output id="hueOut">0°</output>
+        </div>
+        <div class="gr-row">
+          <label for="satSlider">Насыщенность</label>
+          <input class="gr" id="satSlider" type="range" min="0" max="100" step="1" value="0">
+          <output id="satOut">0%</output>
+        </div>
+        <div class="gr-row">
+          <label for="valSlider">Яркость</label>
+          <input class="gr" id="valSlider" type="range" min="0" max="100" step="1" value="100">
+          <output id="valOut">100%</output>
+        </div>
+        <div class="gr-row">
+          <label for="alphaSlider">Прозрачность</label>
+          <input class="gr" id="alphaSlider" type="range" min="0" max="100" step="1" value="100">
+          <output id="alphaOut">100%</output>
+        </div>
+
+        <div class="hex-row">
+          <span class="hex-label">HEX</span>
+          <input class="hex-input" id="hexInput" type="text" maxlength="7" value="#FFFFFF" spellcheck="false" autocomplete="off" aria-label="HEX-цвет">
+          <span class="rgba-out" id="rgbaOut">255, 255, 255 · 100%</span>
+        </div>
+      </div>
+
+      <div class="sec-label">Готовые цвета</div>
+      <div class="presets" id="presets"></div>
+
+      <div class="sec-label">Предпросмотр</div>
+      <div class="color-preview">
+        <div class="cp-panel">
+          <span class="cp-brand">via</span>
+          <span class="cp-txt">144 FPS</span>
+          <span class="cp-bad">(14)</span>
+          <svg class="cp-ring" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="cp-track" cx="12" cy="12" r="8"></circle>
+            <circle class="cp-arc" cx="12" cy="12" r="8" transform="rotate(-90 12 12)" stroke-dasharray="39.3 50.27"></circle>
+          </svg>
+        </div>
+      </div>
+
+      <div class="drawer-foot">
+        <button class="btn" id="resetColors" type="button">Сбросить цвета</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ---------- Demo drawer ---------- -->
+  <aside class="drawer drawer-left" id="demoPanel" aria-hidden="true">
+    <header class="drawer-head">
+      <span class="drawer-title">Демо-данные</span>
+      <button class="drawer-close" type="button" data-close="demo" aria-label="Закрыть"></button>
+    </header>
+    <div class="drawer-body">
+      <div class="sec-label">Модули</div>
+      <div class="chips" id="dmModules"></div>
+
+      <div class="sec-label">Цель</div>
+      <div class="card">
+        <div class="chips" id="dmTargetChip"></div>
+        <div class="d-range">
+          <label for="dmHp">HP</label>
+          <input class="gr" id="dmHp" type="range" min="1" max="20" step="1" value="14">
+          <output id="dmHpOut">14</output>
+        </div>
+        <button class="btn small" id="dmHit" type="button">Удар −4</button>
+      </div>
+
+      <div class="sec-label">Эффекты</div>
+      <div class="chips" id="dmEffects"></div>
+
+      <div class="sec-label">Кулдауны</div>
+      <div class="card">
+        <button class="btn small" id="dmCooldowns" type="button">Запустить заново</button>
+      </div>
+
+      <div class="sec-label">Инвентарь</div>
+      <div class="card">
+        <div class="chips" id="dmArmorChip"></div>
+        <div class="d-range">
+          <label for="dmTotems">Тотемы</label>
+          <input class="gr" id="dmTotems" type="range" min="0" max="120" step="1" value="7">
+          <output id="dmTotemsOut">7</output>
+        </div>
+        <div class="chips" id="dmHelper"></div>
+      </div>
+
+      <div class="sec-label">Мир</div>
+      <div class="card">
+        <div class="seg" id="dmWorld">
+          <button type="button" data-single="0" class="on">Сервер</button>
+          <button type="button" data-single="1">Одиночный мир</button>
+        </div>
+        <div class="d-range">
+          <label for="dmPing">Пинг</label>
+          <input class="gr" id="dmPing" type="range" min="0" max="250" step="1" value="18">
+          <output id="dmPingOut">18 ms</output>
+        </div>
+        <div class="chips" id="dmNametags"></div>
+      </div>
+
+      <div class="sec-label">Раскладка</div>
+      <div class="drawer-foot">
+        <button class="btn small" id="dmResetLayout" type="button">Сбросить позиции</button>
+      </div>
+    </div>
+  </aside>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     ДАННЫЕ ДЛЯ ПЕРЕНОСА В КЛИЕНТ (контракт прототипа)
+
+     sim.watermark  { brand, uid, fps, server, singleplayer, ping }
+     sim.modules    [{ id, name, bind, enabled }]         // в keybinds: enabled && bind
+     sim.cooldowns  [{ id, item, name, remaining, total }] // секунды
+     sim.totems     число                                  // > 99 рисуется как 99
+     sim.effects    [{ id, level, duration }]              // duration — секунды, Infinity = ∞
+     sim.armor      [{ slot, material, pct }]              // slot: helmet|chestplate|leggings|boots
+     sim.helper     [{ id, icon, name, count, key }]
+     sim.players    [{ id, name, skin, hp, maxHp, hurt, respawn, main, off, armor[] }]
+     sim.target     { active, playerId }                   // targethud показывает игрока под aim/ударом
+     sim.notify(text)                                      // очередь уведомлений сверху по центру
+
+     Геометрия панели: padding/radius/класс .hud-panel; размеры анимируются
+     экспоненциальным сглаживанием (alpha 12/с, размер 15/с). Пустой элемент
+     вне режима редактирования сворачивается в 0 и гаснет.
+     ============================================================ */
+
+  /* ---------- small utilities ---------- */
+  const $id = (id) => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const setText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function fmtNum(v) {
+    const r = Math.round(v * 10) / 10;
+    return Number.isInteger(r) ? String(r) : r.toFixed(1);
+  }
+  function fmtTime(seconds) {
+    const s = Math.max(0, Math.ceil(seconds));
+    return Math.floor(s / 60) + ':' + pad2(s % 60);
+  }
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function deepCopy(v) { return JSON.parse(JSON.stringify(v)); }
+
+  /* ============================================================
+     PIXEL ART (inline SVG, no external assets)
+     ============================================================ */
+  const PAL = {
+    totem:  { k: '#3f2b07', D: '#a87414', G: '#e8b93a', L: '#f8d868', E: '#63e06a' },
+    gapple: { k: '#3f2604', D: '#a56c0d', G: '#e8b93a', L: '#ffd95e', H: '#fff4bf', S: '#5c9a35' },
+    pearl:  { k: '#0c3337', b: '#1e8a8c', L: '#4fd1c5', W: '#c9fff7', d: '#0f5558' },
+    chorus: { k: '#2a1136', p: '#7a3d9a', d: '#55276e', L: '#b56fd6', S: '#4f8f2f' },
+    wind:   { k: '#2f4d6b', w: '#eef8ff', L: '#a6dcff', b: '#4fa8e8', c: '#ffffff' },
+    trap:   { k: '#0a0b0f', D: '#282c35', G: '#454b58', r: '#8c1f24', R: '#ff5a5f' },
+    glyph:  { w: 'currentColor' }
+  };
+
+  const MAT = {
+    netherite: { k: '#121116', D: '#26232b', G: '#47424e', L: '#665f70', H: '#8a8394' },
+    diamond:   { k: '#0c292c', D: '#26777b', G: '#48c2c4', L: '#7ee7e4', H: '#c9fffb' },
+    iron:      { k: '#262a30', D: '#737a84', G: '#aab1bb', L: '#d2d7df', H: '#f3f6fa' },
+    gold:      { k: '#3d2a06', D: '#a37713', G: '#e3b63a', L: '#f7d964', H: '#fff2ac' }
+  };
+
+  const PIX = {
+    totem: [
+      '.....kkkkk.....',
+      '....kGGGGGk....',
+      '....kEGGGEk....',
+      '....kGGGGGk....',
+      '.....kGGGk.....',
+      '...kkkkkkkkk...',
+      '.kkGGGGGGGGGkk.',
+      'kGGGGkGGGkGGGGk',
+      'kGLGGkGGGkGGLGk',
+      'kGGGkGGGGGkGGGk',
+      '.kkkGGGGGGGkkk.',
+      '...kGGGGGGGk...',
+      '...kGGGGGGGk...',
+      '...kGGGkGGGk...',
+      '...kGGk.kGGk...',
+      '...kkk...kkk...'
+    ],
+    helmet: [
+      '....kkkkkk....',
+      '..kkHLLLLLkk..',
+      '.kLLLGGGGLLLk.',
+      'kLLGGGGGGGGLLk',
+      'kLGGGGGHGGGGGk',
+      'kGGGGGGGGGGGGk',
+      'kGGkkkkkkkkGGk',
+      'kGGk......kGGk',
+      'kGDk......kGDk',
+      'kDDk......kDDk',
+      '.kk........kk.'
+    ],
+    chestplate: [
+      '..kkk....kkk..',
+      '.kLLLk..kLLLk.',
+      '.kLLLGkkGLLLk.',
+      '.kGGGGGGGGGGk.',
+      '.kGGHGGGGGGGk.',
+      '.kGGGGGGGGGGk.',
+      '.kGGGGGGGGGGk.',
+      '.kDGGGGGGGGDk.',
+      '..kGGGGGGGGk..',
+      '..kGGGGGGGDk..',
+      '..kGGGGGGGDk..',
+      '..kDDDDDDDDk..',
+      '...kkkkkkkk...'
+    ],
+    leggings: [
+      '..kkkkkkkkkk..',
+      '.kLLGGGGGGGGk.',
+      '.kLLGGGGHGGGk.',
+      '.kGGGGGGGGGGk.',
+      '.kDGGGGGGGGDk.',
+      '..kkkkkkkkkk..',
+      '..kGGGkkGGGk..',
+      '..kGGGk.kGGGk.',
+      '..kGGGk.kGGGk.',
+      '..kGGGk.kGGGk.',
+      '..kGDGk.kGDGk.',
+      '..kDDDk.kDDDk.',
+      '..kkkk...kkkk.'
+    ],
+    boots: [
+      '..kkkk...kkkk.',
+      '.kHLLGk.kHLLGk',
+      '.kLLGGk.kLLGGk',
+      '.kGGGGk.kGGGGk',
+      '.kGGDGk.kGGDGk',
+      '.kGGDGk.kGGDGk',
+      '.kGDDGk.kGDDGk',
+      '.kDDDDk.kDDDDk',
+      '.kkkkkk.kkkkkk'
+    ],
+    sword: [
+      '..........kk',
+      '.........kLk',
+      '........kLGk',
+      '.......kLGk.',
+      '......kLGk..',
+      '.....kLGk...',
+      '....kLGk....',
+      '...kLGk.....',
+      '..kLGk......',
+      '.kkGk.......',
+      'kGGk........',
+      '.kkk........'
+    ],
+    gapple: [
+      '.......SS...',
+      '......SSS...',
+      '..kkkkSSk...',
+      '.kHLLLLLk...',
+      'kHLLLLGGkk..',
+      'kHLLGGGGGGk.',
+      'kGGGGGGGGGk.',
+      'kGHGGGGGGGk.',
+      'kGGGGGGGGGk.',
+      '.kGGGGGGDk..',
+      '..kDDDDDk...',
+      '...kkkkk....'
+    ],
+    pearl: [
+      '...kkkkk...',
+      '.kkbbbbbkk.',
+      '.kbLLLLLbk.',
+      'kbLLWWWLLbk',
+      'kbLWWbWWLbk',
+      'kbLWbdbWLbk',
+      'kbLWbdbWLbk',
+      'kbLWWbWWLbk',
+      'kbLLWWWLLbk',
+      '.kbLLLLLbk.',
+      '.kkbbbbbkk.',
+      '...kkkkk...'
+    ],
+    chorus: [
+      '.........kk',
+      '........kSk',
+      '.......kSk.',
+      '....kkkSk..',
+      '..kkpppk...',
+      '.kppLLpk...',
+      'kppLLpppk..',
+      'kpLLppppk..',
+      'kpppppppk..',
+      '.kpppppk...',
+      '..kpppdk...',
+      '...kkkk....'
+    ],
+    wind: [
+      '...kkkkk...',
+      '.kkwwwwwkk.',
+      '.kwwLLLwwk.',
+      'kwwLbbbLwwk',
+      'kwLbwwwbLwk',
+      'kwLbwcwbLwk',
+      'kwLbwcwbLwk',
+      'kwLbwwwbLwk',
+      'kwwLbbbLwwk',
+      '.kwwLLLwwk.',
+      '.kkwwwwwkk.',
+      '...kkkkk...'
+    ],
+    trap: [
+      'kkkkkkkkkkkk',
+      'kDDDDDDDDDDk',
+      'kDGDGDGDGDGk',
+      'kDDDDDDDDDDk',
+      'kDGGGrrrGGDk',
+      'kDGDrRRRrGDk',
+      'kDGDrRRRrGDk',
+      'kDGGGrrrGGDk',
+      'kDDDDDDDDDDk',
+      'kDGDGDGDGDGk',
+      'kDDDDDDDDDDk',
+      'kkkkkkkkkkkk'
+    ]
+  };
+
+  const GLYPHS = {
+    strength: [
+      '.........w',
+      '........ww',
+      '.......ww.',
+      '......ww..',
+      '.....ww...',
+      '....ww....',
+      '..www.....',
+      '.www......',
+      '..w.......'
+    ],
+    speed: [
+      '.w..wwww.',
+      '....wwww.',
+      '.w..wwww.',
+      '....wwww.',
+      '....wwwww',
+      '....wwwww',
+      '...wwwwww',
+      '...wwwwww',
+      '....wwww.'
+    ],
+    heart: [
+      '.ww...ww.',
+      'wwww.wwww',
+      'wwwwwwwww',
+      'wwwwwwwww',
+      '.wwwwwww.',
+      '..wwwww..',
+      '...www...',
+      '....w....'
+    ],
+    flame: [
+      '....w....',
+      '...ww....',
+      '...www.w.',
+      '..wwww.ww',
+      '..wwwwwww',
+      '.wwwwwwww',
+      '.wwwwwwww',
+      '..wwwwww.',
+      '...wwww..',
+      '....ww...'
+    ],
+    eye: [
+      '.........',
+      '...www...',
+      '.ww...ww.',
+      'w..www..w',
+      'w.wwwww.w',
+      'w..www..w',
+      '.ww...ww.',
+      '...www...',
+      '.........'
+    ],
+    heartline: [
+      '.ww...ww.',
+      'w..w.w..w',
+      'w...w...w',
+      'w.......w',
+      '.w.....w.',
+      '..w...w..',
+      '...w.w...',
+      '....w....'
+    ],
+    shield: [
+      'wwwwwwwww',
+      'wwwwwwwww',
+      'wwwwwwwww',
+      'wwwwwwwww',
+      '.wwwwwww.',
+      '.wwwwwww.',
+      '..wwwww..',
+      '...www...',
+      '....w....'
+    ],
+    jump: [
+      '....w....',
+      '...www...',
+      '..wwwww..',
+      '.wwwwwww.',
+      '....w....',
+      '....w....',
+      '....w....',
+      '....w....',
+      '....w....'
+    ]
+  };
+
+  const UI_ICONS = {
+    keyboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.6"/><path d="M6.2 10h.01M9.6 10h.01M13 10h.01M16.4 10h.01M6.6 13.6h.01M10 13.6h.01M13.4 13.6h.01M16.8 13.6h.01M8.5 16.4h7"/></svg>',
+    mixer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 4v5M6 15v5M12 4v2M12 12v8M18 4v8M18 18v2"/><circle cx="6" cy="12" r="2.1" fill="currentColor" stroke="none"/><circle cx="12" cy="9" r="2.1" fill="currentColor" stroke="none"/><circle cx="18" cy="15" r="2.1" fill="currentColor" stroke="none"/></svg>',
+    cooldown: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor"/><path d="M12 3a9 9 0 0 1 0 18z" fill="#000"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+    close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  };
+
+  const pixCache = new Map();
+  function pixSvg(rows, palette, cacheKey) {
+    if (cacheKey && pixCache.has(cacheKey)) return pixCache.get(cacheKey);
+    const cols = Math.max(...rows.map((r) => r.length));
+    let out = `<svg viewBox="0 0 ${cols} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true" focusable="false">`;
+    for (let y = 0; y < rows.length; y++) {
+      const row = rows[y];
+      let x = 0;
+      while (x < row.length) {
+        const ch = row[x];
+        if (ch === '.' || ch === ' ') { x++; continue; }
+        let x2 = x + 1;
+        while (x2 < row.length && row[x2] === ch) x2++;
+        const col = palette[ch];
+        if (col) out += `<rect x="${x}" y="${y}" width="${x2 - x}" height="1" fill="${col}"/>`;
+        x = x2;
+      }
+    }
+    out += '</svg>';
+    if (cacheKey) pixCache.set(cacheKey, out);
+    return out;
+  }
+
+  function itemIcon(spec) {
+    if (!spec || !spec.icon) return '';
+    const mat = spec.material || 'iron';
+    switch (spec.icon) {
+      case 'sword': return pixSvg(PIX.sword, MAT[mat] || MAT.iron, 'sw:' + mat);
+      case 'gapple': return pixSvg(PIX.gapple, PAL.gapple, 'gapple');
+      case 'pearl': return pixSvg(PIX.pearl, PAL.pearl, 'pearl');
+      case 'chorus': return pixSvg(PIX.chorus, PAL.chorus, 'chorus');
+      case 'wind': return pixSvg(PIX.wind, PAL.wind, 'wind');
+      case 'trap': return pixSvg(PIX.trap, PAL.trap, 'trap');
+      default: return '';
+    }
+  }
+  function armorIcon(piece) {
+    const mat = MAT[piece.material] || MAT.iron;
+    return pixSvg(PIX[piece.slot] || PIX.helmet, mat, 'ar:' + piece.slot + ':' + piece.material);
+  }
+
+  const ITEM_RU = { sword: 'Меч', gapple: 'Золотое яблоко', pearl: 'Жемчуг Края', chorus: 'Плод хоруса', wind: 'Винд заряд', trap: 'Трапка' };
+  const SLOT_RU = { helmet: 'Шлем', chestplate: 'Нагрудник', leggings: 'Поножи', boots: 'Ботинки' };
+  const MAT_RU = { netherite: 'незерит', diamond: 'алмаз', iron: 'железо', gold: 'золото' };
+  const itemLabel = (s) => (ITEM_RU[s.icon] || s.icon) + (s.material ? ' · ' + (MAT_RU[s.material] || s.material) : '');
+  const armorLabel = (a) => (SLOT_RU[a.slot] || a.slot) + ' · ' + (MAT_RU[a.material] || a.material);
+  const glyphSvg = (key) => pixSvg(GLYPHS[key] || GLYPHS.strength, PAL.glyph, 'glyph:' + key);
+
+  /* ============================================================
+     SKINS (procedural 64x64 Minecraft-format textures)
+     ============================================================ */
+  const SKIN_THEMES = {
+    kaito: { skin: '#e6b58c', shade: '#c69368', hair: '#22232d', hair2: '#3b3d4f', eye: '#3f6fb8', shirt: '#2e6f73', shirtShade: '#225357', accent: '#ecdca6', pants: '#2a2f3d', pantsShade: '#1d212c', shoe: '#14161c' },
+    nerissa: { skin: '#f1d0bf', shade: '#cfa58f', hair: '#a47ed0', hair2: '#c9a8ee', eye: '#7b44c4', shirt: '#5a4a86', shirtShade: '#443669', accent: '#f3e8ff', pants: '#221f30', pantsShade: '#16141f', shoe: '#0e0d14' }
+  };
+  const skins = new Map();
+  function getSkin(id) {
+    if (skins.has(id)) return skins.get(id);
+    const th = SKIN_THEMES[id] || SKIN_THEMES.kaito;
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    const rnd = rng(id === 'nerissa' ? 911 : 427);
+    const px = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    const region = (x, y, w, h, base, shade, noise) => {
+      g.fillStyle = base; g.fillRect(x, y, w, h);
+      for (let i = 0; i < w * h * noise; i++) {
+        px(x + ((rnd() * w) | 0), y + ((rnd() * h) | 0), shade);
+      }
+    };
+
+    // head base (8,8) 8x8
+    region(8, 8, 8, 8, th.skin, th.shade, 0.06);
+    g.fillStyle = th.hair; g.fillRect(8, 8, 8, 2);
+    px(8, 10, th.hair); px(15, 10, th.hair); px(8, 11, th.hair); px(15, 11, th.hair);
+    px(9, 10, th.hair2); px(14, 10, th.hair2);
+    // face: eyes on local row 4 (y=12), mouth on local row 6 (y=14)
+    px(9, 12, '#ffffff'); px(10, 12, th.eye); px(13, 12, th.eye); px(14, 12, '#ffffff');
+    px(11, 14, th.shade); px(12, 14, th.shade);
+    // hat layer (40,8): fringe + side hair volume
+    g.fillStyle = th.hair; g.fillRect(40, 8, 8, 2); g.fillRect(40, 10, 2, 2); g.fillRect(46, 10, 2, 2);
+    g.fillRect(43, 10, 2, 1);
+    px(42, 8, th.hair2); px(46, 9, th.hair2); px(44, 10, th.hair2);
+
+    // torso (20,20) 8x12
+    region(20, 20, 8, 12, th.shirt, th.shirtShade, 0.08);
+    g.fillStyle = th.shirtShade; g.fillRect(20, 20, 8, 2); g.fillRect(23, 24, 1, 4); g.fillRect(24, 24, 1, 4);
+    g.fillStyle = th.accent; g.fillRect(21, 30, 6, 2);
+
+    // arms: right (44,20) 4x12, left (36,52) 4x12
+    for (const [ax, ay] of [[44, 20], [36, 52]]) {
+      region(ax, ay, 4, 12, th.skin, th.shade, 0.05);
+      g.fillStyle = th.shirt; g.fillRect(ax, ay, 4, 4);
+      g.fillStyle = th.shirtShade; g.fillRect(ax, ay + 3, 4, 1);
+    }
+    // legs: right (4,20) 4x12, left (20,52) 4x12
+    for (const [lx, ly] of [[4, 20], [20, 52]]) {
+      region(lx, ly, 4, 12, th.pants, th.pantsShade, 0.06);
+      g.fillStyle = th.shoe; g.fillRect(lx, ly + 9, 4, 3);
+    }
+
+    skins.set(id, c);
+    return c;
+  }
+
+  /* ============================================================
+     COLORS: tokens, HSV math, picker
+     ============================================================ */
+  const STORE_KEY = 'via.hud.prototype.v1';
+  const COLOR_IDS = ['accent', 'panel', 'text', 'bad'];
+  const COLOR_DEFAULTS = {
+    accent: { hex: '#ffffff', a: 100 },
+    panel: { hex: '#0a0b0e', a: 90 },
+    text: { hex: '#f2f4f8', a: 100 },
+    bad: { hex: '#e44e52', a: 100 }
+  };
+  const PRESET_COLORS = [
+    '#ffffff', '#d6dbe3', '#9aa2ae', '#a78bfa', '#7c5cf6', '#5b9bff', '#22d3ee', '#34d399',
+    '#a3e635', '#facc15', '#fb923c', '#f87171', '#ec4899', '#e44e52', '#0a0b0e', '#111827'
+  ];
+
+  function hsvToRgb(h, s, v) {
+    h = ((h % 360) + 360) % 360;
+    s = clamp(s, 0, 1); v = clamp(v, 0, 1);
+    const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+    let r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+  }
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d > 0) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+      if (h < 0) h += 360;
+    }
+    return { h, s: max === 0 ? 0 : d / max, v: max };
+  }
+  function hexToRgb(hex) {
+    let h = String(hex).trim().replace(/^#/, '');
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+    const n = parseInt(h, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function rgbToHex(r, g, b) {
+    return '#' + [r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+  }
+
+  const colorState = { target: 'accent', tokens: {} };
+  let hudRGB = { accent: { r: 255, g: 255, b: 255, a: 1 }, panel: { r: 10, g: 11, b: 14, a: 0.9 }, text: { r: 242, g: 244, b: 248, a: 1 }, bad: { r: 228, g: 78, b: 82, a: 1 } };
+
+  function defaultToken(id) {
+    const d = COLOR_DEFAULTS[id];
+    const rgb = hexToRgb(d.hex);
+    const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+    return { h: +hsv.h.toFixed(1), s: +(hsv.s * 100).toFixed(1), v: +(hsv.v * 100).toFixed(1), a: d.a };
+  }
+  function resetColorTokens() {
+    for (const id of COLOR_IDS) colorState.tokens[id] = defaultToken(id);
+  }
+  function loadColorTokens(saved) {
+    resetColorTokens();
+    if (!saved || typeof saved !== 'object') return;
+    for (const id of COLOR_IDS) {
+      const t = saved[id];
+      if (!t || !['h', 's', 'v', 'a'].every((k) => Number.isFinite(t[k]))) continue;
+      colorState.tokens[id] = { h: clamp(t.h, 0, 360), s: clamp(t.s, 0, 100), v: clamp(t.v, 0, 100), a: clamp(t.a, 0, 100) };
+    }
+  }
+  function tokenRgb(id) {
+    const t = colorState.tokens[id];
+    const rgb = hsvToRgb(t.h, t.s / 100, t.v / 100);
+    return { r: rgb.r, g: rgb.g, b: rgb.b, a: t.a / 100 };
+  }
+  function rgba(tok, alphaMul) {
+    return `rgba(${tok.r}, ${tok.g}, ${tok.b}, ${clamp(alphaMul * tok.a, 0, 1).toFixed(3)})`;
+  }
+  function serializeColors() {
+    const out = {};
+    for (const id of COLOR_IDS) {
+      const t = colorState.tokens[id];
+      out[id] = { h: +t.h.toFixed(1), s: +t.s.toFixed(1), v: +t.v.toFixed(1), a: +t.a.toFixed(1) };
+    }
+    return out;
+  }
+
+  function applyColors() {
+    const root = document.documentElement.style;
+    const acc = tokenRgb('accent'), pan = tokenRgb('panel'), txt = tokenRgb('text'), bad = tokenRgb('bad');
+    hudRGB = { accent: acc, panel: pan, text: txt, bad };
+    root.setProperty('--hud-accent', rgba(acc, 1));
+    root.setProperty('--hud-accent-soft', rgba(acc, 0.22));
+    const accLum = (0.2126 * acc.r + 0.7152 * acc.g + 0.0722 * acc.b) / 255;
+    root.setProperty('--hud-accent-ink', accLum > 0.55 ? '#090a0c' : '#ffffff');
+    root.setProperty('--hud-panel', rgba(pan, 1));
+    root.setProperty('--hud-panel-soft', rgba(pan, 0.30));
+    root.setProperty('--hud-text', rgba(txt, 1));
+    root.setProperty('--hud-text-dim', rgba(txt, 0.62));
+    root.setProperty('--hud-text-sub', rgba(txt, 0.42));
+    root.setProperty('--hud-line', rgba(txt, 0.14));
+    root.setProperty('--hud-line-soft', rgba(txt, 0.08));
+    root.setProperty('--hud-row', rgba(txt, 0.065));
+    root.setProperty('--hud-bad', rgba(bad, 1));
+    root.setProperty('--hud-bad-soft', rgba(bad, 0.55));
+    for (const id of COLOR_IDS) {
+      const sw = document.querySelector(`.token-tab[data-token="${id}"] .sw i`);
+      if (sw) sw.style.background = rgba(tokenRgb(id), 1);
+    }
+  }
+
+  /* ============================================================
+     SIMULATION DATA
+     ============================================================ */
+  const EFFECT_DEFS = [
+    { id: 'strength', name: 'Сила', glyph: 'strength', level: 3, duration: 272 },
+    { id: 'speed', name: 'Скорость', glyph: 'speed', level: 2, duration: 107 },
+    { id: 'regeneration', name: 'Регенерация', glyph: 'heart', level: 1, duration: 24 },
+    { id: 'fire_resistance', name: 'Огнестойкость', glyph: 'flame', level: 1, duration: 483 },
+    { id: 'night_vision', name: 'Ночное зрение', glyph: 'eye', level: 1, duration: 188 },
+    { id: 'absorption', name: 'Поглощение', glyph: 'heartline', level: 2, duration: 60 },
+    { id: 'resistance', name: 'Сопротивление', glyph: 'shield', level: 1, duration: 45 },
+    { id: 'jump_boost', name: 'Прыгучесть', glyph: 'jump', level: 2, duration: 30 }
+  ];
+  const EFFECT_BY_ID = Object.fromEntries(EFFECT_DEFS.map((d) => [d.id, d]));
+  const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+
+  const MODULE_DEFS = [
+    { id: 'attack_aura', name: 'Attack aura', bind: 'R', enabled: true },
+    { id: 'trigger_bot', name: 'Trigger bot', bind: 'F', enabled: true },
+    { id: 'velocity', name: 'Velocity', bind: 'V', enabled: true },
+    { id: 'auto_totem', name: 'Auto totem', bind: 'G', enabled: false }
+  ];
+  const KEY_TO_MODULE = { KeyR: 'attack_aura', KeyF: 'trigger_bot', KeyV: 'velocity', KeyG: 'auto_totem' };
+
+  const COOLDOWN_DEFS = [
+    { id: 'gapple', item: 'gapple', name: 'Золотое яблоко', start: 26, total: 40 },
+    { id: 'pearl', item: 'pearl', name: 'Жемчуг Края', start: 11, total: 20 },
+    { id: 'chorus', item: 'chorus', name: 'Плод хоруса', start: 4, total: 10 }
+  ];
+
+  const HELPER_DEFS = {
+    trap: { id: 'trap', icon: 'trap', name: 'Трапка', count: 12, key: 'X' },
+    wind: { id: 'wind', icon: 'wind', name: 'Винд джамп', count: 3, key: 'Z' }
+  };
+
+  const DEFAULT_ARMOR = [
+    { slot: 'helmet', material: 'netherite', pct: 82 },
+    { slot: 'chestplate', material: 'diamond', pct: 64 },
+    { slot: 'leggings', material: 'netherite', pct: 41 },
+    { slot: 'boots', material: 'iron', pct: 17 }
+  ];
+
+  function defaultPlayers() {
+    return [
+      {
+        id: 'p1', name: 'Kaito_07', skin: 'kaito', hp: 14, maxHp: 20, hurt: 0, respawn: 0,
+        main: { icon: 'sword', material: 'netherite' },
+        off: { icon: 'gapple' },
+        armor: [
+          { slot: 'helmet', material: 'netherite', pct: 82 },
+          { slot: 'chestplate', material: 'diamond', pct: 64 },
+          { slot: 'leggings', material: 'netherite', pct: 41 },
+          { slot: 'boots', material: 'iron', pct: 17 }
+        ]
+      },
+      {
+        id: 'p2', name: 'Nerissa', skin: 'nerissa', hp: 19, maxHp: 20, hurt: 0, respawn: 0,
+        main: { icon: 'sword', material: 'diamond' },
+        off: { icon: 'pearl' },
+        armor: [
+          { slot: 'helmet', material: 'diamond', pct: 71 },
+          { slot: 'chestplate', material: 'iron', pct: 55 },
+          { slot: 'leggings', material: 'diamond', pct: 88 },
+          { slot: 'boots', material: 'gold', pct: 33 }
+        ]
+      }
+    ];
+  }
+
+  const sim = {
+    watermark: { brand: 'via', uid: 0, fps: 60, server: 'localhost:25565', singleplayer: false, ping: 18 },
+    modules: deepCopy(MODULE_DEFS),
+    cooldowns: [],
+    totems: 7,
+    effects: EFFECT_DEFS.slice(0, 5).map((d) => ({ id: d.id, level: d.level, duration: d.duration })),
+    armor: deepCopy(DEFAULT_ARMOR),
+    helper: [deepCopy(HELPER_DEFS.trap), deepCopy(HELPER_DEFS.wind)],
+    players: defaultPlayers(),
+    target: { active: true, playerId: 'p1' },
+    nametags: true
+  };
+  let armorBackup = deepCopy(DEFAULT_ARMOR);
+
+  function resetCooldowns() {
+    sim.cooldowns = COOLDOWN_DEFS.map((d) => ({ id: d.id, item: d.item, name: d.name, remaining: d.start, total: d.total }));
+  }
+  resetCooldowns();
+
+  const effectLevel = (e) => (e.level > 1 ? (e.level <= 10 ? ROMAN[e.level] : String(e.level)) : '');
+
+  /* ============================================================
+     NOTIFICATIONS (single centered slot + queue)
+     ============================================================ */
+  const note = { queue: [], cur: null, gap: 0 };
+  function notify(text) {
+    if (!text) return;
+    note.queue.push({ text: String(text), t: 0 });
+    if (note.queue.length > 8) note.queue.shift();
+  }
+  function stepNotifications(dt) {
+    if (!note.cur && note.queue.length) {
+      if (note.gap > 0) note.gap = Math.max(0, note.gap - dt);
+      else note.cur = note.queue.shift();
+    }
+    if (note.cur) {
+      note.cur.t += dt;
+      if (note.cur.t >= 2.2) { note.cur = null; note.gap = 0.26; }
+    }
+  }
+
+  /* ============================================================
+     DOM REFERENCES
+     ============================================================ */
+  const R = {
+    world: $id('world'),
+    hudLayer: $id('hudLayer'),
+    nametags: $id('nametags'),
+    hintBar: $id('hintBar'),
+    chatBar: $id('chatBar'),
+    chatLog: $id('chatLog'),
+    chatInput: $id('chatInput'),
+    colorsPanel: $id('colorsPanel'),
+    demoPanel: $id('demoPanel'),
+    /* hud */
+    wmBrand: $id('wmBrand'), wmUid: $id('wmUid'), wmFps: $id('wmFps'), wmServer: $id('wmServer'), wmPing: $id('wmPing'),
+    kbRows: $id('kbRows'), cdRows: $id('cdRows'),
+    th: $id('th'), thHead: $id('thHead'), thFace: $id('thFace'), thFlash: $id('thFlash'),
+    thName: $id('thName'), thHands: $id('thHands'), thArmor: $id('thArmor'), thArc: $id('thArc'), thHp: $id('thHp'),
+    ntText: $id('ntText'),
+    tc: $id('tc'), tcIco: $id('tcIco'), tcNum: $id('tcNum'),
+    ptRows: $id('ptRows'), arSlots: $id('arSlots'), shRows: $id('shRows'),
+    /* colors */
+    tokenTabs: $id('tokenTabs'), svArea: $id('svArea'), svCursor: $id('svCursor'),
+    hueSlider: $id('hueSlider'), hueOut: $id('hueOut'),
+    satSlider: $id('satSlider'), satOut: $id('satOut'),
+    valSlider: $id('valSlider'), valOut: $id('valOut'),
+    alphaSlider: $id('alphaSlider'), alphaOut: $id('alphaOut'),
+    hexInput: $id('hexInput'), rgbaOut: $id('rgbaOut'),
+    presets: $id('presets'), resetColors: $id('resetColors'),
+    /* demo */
+    dmModules: $id('dmModules'), dmTargetChip: $id('dmTargetChip'), dmHp: $id('dmHp'), dmHpOut: $id('dmHpOut'), dmHit: $id('dmHit'),
+    dmEffects: $id('dmEffects'), dmCooldowns: $id('dmCooldowns'), dmArmorChip: $id('dmArmorChip'),
+    dmTotems: $id('dmTotems'), dmTotemsOut: $id('dmTotemsOut'), dmHelper: $id('dmHelper'), dmWorld: $id('dmWorld'),
+    dmPing: $id('dmPing'), dmPingOut: $id('dmPingOut'), dmNametags: $id('dmNametags'), dmResetLayout: $id('dmResetLayout')
+  };
+
+  /* ============================================================
+     UI STATE
+     ============================================================ */
+  let chatOpen = false;
+  let openPanelId = null;
+  let hold = null;                // { id, t } — повторные удары при зажатой ЛКМ
+  let worldDirty = true;
+  let svDrag = false;
+  let fpsFrames = 0, fpsTime = 0;
+  let demoAcc = 0;
+  let saveTimer = 0;
+
+  /* ============================================================
+     STORE (localStorage)
+     ============================================================ */
+  function readStore() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      return d && d.v === 1 ? d : null;
+    } catch (e) { return null; }
+  }
+  function saveStore() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        v: 1,
+        colors: serializeColors(),
+        layout: customLayout ? layout : null,
+        target: colorState.target
+      }));
+    } catch (e) { /* storage unavailable */ }
+  }
+  function saveSoon() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { saveTimer = 0; saveStore(); }, 140);
+  }
+
+  /* ============================================================
+     WORLD RENDER + PLAYER PLACEMENT
+     ============================================================ */
+  const wctx = R.world.getContext('2d');
+  let worldW = 0, worldH = 0, worldDpr = 1;
+
+  function getPlacements() {
+    const W = innerWidth, H = innerHeight;
+    const base = clamp(Math.min(W, H) * 0.0042, 2.2, 3.4);
+    const compact = H < 840;
+    return {
+      p1: { x: Math.round(W * 0.58), feetY: Math.round(H * (compact ? 0.68 : 0.76)), unit: base, scale: 1 },
+      p2: { x: Math.round(W * 0.77), feetY: Math.round(H * (compact ? 0.645 : 0.72)), unit: base * 0.78, scale: 0.86 }
+    };
+  }
+
+  function pickPlayer(cx, cy) {
+    const places = getPlacements();
+    for (const p of sim.players) {
+      const pl = places[p.id];
+      if (!pl) continue;
+      const u = pl.unit;
+      if (cx >= pl.x - 9 * u && cx <= pl.x + 9 * u && cy >= pl.feetY - 33 * u && cy <= pl.feetY + 3 * u) return p;
+    }
+    return null;
+  }
+
+  function drawRidge(ctx, W, horizon, block, maxBlocks, color, seed) {
+    const r = rng(seed);
+    let cur = maxBlocks * 0.55;
+    ctx.fillStyle = color;
+    for (let x = -block; x < W + block; x += block) {
+      cur = clamp(cur + (r() - 0.5) * 1.7, 1.2, maxBlocks);
+      const hb = Math.max(1, Math.round(cur));
+      ctx.fillRect(x, horizon - hb * block, block + 1, hb * block);
+    }
+  }
+
+  function drawPlayer(ctx, player, pl) {
+    if (!pl) return;
+    const skin = getSkin(player.skin);
+    const x = pl.x, fy = pl.feetY, u = pl.unit;
+    const P = (n) => Math.max(1, Math.round(n * u));
+    const rects = [];
+    const part = (sx, sy, sw, sh, dx, dy, dw, dh) => {
+      ctx.drawImage(skin, sx, sy, sw, sh, dx, dy, dw, dh);
+      rects.push([dx, dy, dw, dh]);
+    };
+
+    // ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(x, fy + P(0.6), P(7.5), P(2), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const hx = x - P(4), hy = fy - P(32), hw = P(8), hh = P(8);
+    // legs
+    part(20, 52, 4, 12, x - P(4), fy - P(12), P(4), P(12));
+    part(4, 20, 4, 12, x, fy - P(12), P(4), P(12));
+    // torso
+    part(20, 20, 8, 12, hx, fy - P(24), hw, P(12));
+    // arms
+    part(44, 20, 4, 12, x - P(8), fy - P(24), P(4), P(12));
+    part(36, 52, 4, 12, x + P(4), fy - P(24), P(4), P(12));
+    // head + hat layer
+    part(8, 8, 8, 8, hx, hy, hw, hh);
+    part(40, 8, 8, 8, hx, hy, hw, hh);
+
+    // hurt tint (same timing as the head flash in TargetHUD)
+    const flash = clamp(player.hurt / 0.5, 0, 1);
+    if (flash > 0.01) {
+      ctx.fillStyle = rgba(hudRGB.bad, 0.42 * flash);
+      for (const r of rects) ctx.fillRect(r[0], r[1], r[2], r[3]);
+    }
+  }
+
+  function drawWorld() {
+    const ctx = wctx, W = worldW, H = worldH;
+    if (!W || !H) return;
+    ctx.setTransform(worldDpr, 0, 0, worldDpr, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.imageSmoothingEnabled = false;
+
+    const horizon = Math.round(H * 0.56);
+
+    // sky
+    let g = ctx.createLinearGradient(0, 0, 0, horizon);
+    g.addColorStop(0, '#070d1a');
+    g.addColorStop(0.5, '#15233c');
+    g.addColorStop(0.85, '#33486a');
+    g.addColorStop(1, '#5c6684');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, horizon + 1);
+
+    // stars
+    const rs = rng(1337);
+    for (let i = 0; i < 150; i++) {
+      const sx = Math.floor(rs() * W), sy = Math.floor(rs() * horizon * 0.72);
+      const a = 0.16 + rs() * 0.55;
+      const sz = rs() > 0.82 ? 2 : 1;
+      ctx.fillStyle = `rgba(214, 226, 255, ${a.toFixed(2)})`;
+      ctx.fillRect(sx, sy, sz, sz);
+    }
+
+    // blocky moon
+    const mx = Math.round(W * 0.79), my = Math.round(H * 0.15);
+    const glow = ctx.createRadialGradient(mx + 23, my + 23, 8, mx + 23, my + 23, 160);
+    glow.addColorStop(0, 'rgba(190, 212, 255, 0.22)');
+    glow.addColorStop(0.5, 'rgba(160, 190, 255, 0.07)');
+    glow.addColorStop(1, 'rgba(160, 190, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(mx - 140, my - 140, 330, 330);
+    ctx.fillStyle = '#e8eefb';
+    ctx.fillRect(mx, my, 46, 46);
+    ctx.fillStyle = '#c3cde2';
+    ctx.fillRect(mx + 8, my + 10, 12, 10);
+    ctx.fillRect(mx + 26, my + 26, 10, 12);
+    ctx.fillRect(mx + 14, my + 30, 8, 6);
+    ctx.fillStyle = '#f7faff';
+    ctx.fillRect(mx + 28, my + 7, 8, 8);
+
+    // dusk glow above the horizon
+    const hg = ctx.createLinearGradient(0, horizon - 150, 0, horizon);
+    hg.addColorStop(0, 'rgba(240, 150, 110, 0)');
+    hg.addColorStop(0.82, 'rgba(236, 150, 112, 0.16)');
+    hg.addColorStop(1, 'rgba(236, 150, 112, 0.2)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, horizon - 150, W, 150);
+
+    // blocky ridges
+    drawRidge(ctx, W, horizon, 34, 5, '#1b2842', 501);
+    drawRidge(ctx, W, horizon, 26, 3, '#141d32', 977);
+
+    // ground base
+    const gg = ctx.createLinearGradient(0, horizon, 0, H);
+    gg.addColorStop(0, '#16281f');
+    gg.addColorStop(0.35, '#183124');
+    gg.addColorStop(1, '#0f2118');
+    ctx.fillStyle = gg;
+    ctx.fillRect(0, horizon, W, H - horizon);
+
+    // perspective grass tiles
+    const N = 13, tileW = W / 9, vpx = W / 2, span = H - horizon;
+    const shades = ['#17321f', '#1c3a25', '#142c1c', '#1a3622', '#193723'];
+    const jMax = Math.ceil((W * 0.5) / tileW) + 1;
+    for (let k = 0; k < N; k++) {
+      const t0 = Math.pow(k / N, 1.8), t1 = Math.pow((k + 1) / N, 1.8);
+      const y0 = horizon + span * t0, y1 = horizon + span * t1;
+      for (let j = -jMax; j <= jMax; j++) {
+        const xb0 = vpx + j * tileW, xb1 = vpx + (j + 1) * tileW;
+        const x0L = vpx + (xb0 - vpx) * t0, x0R = vpx + (xb1 - vpx) * t0;
+        const x1L = vpx + (xb0 - vpx) * t1, x1R = vpx + (xb1 - vpx) * t1;
+        const hsh = Math.abs(Math.sin(j * 12.9898 + k * 78.233) * 43758.5453) % 1;
+        const idx = ((j + k) & 1) ? (hsh > 0.7 ? 1 : 3) : (hsh > 0.7 ? 2 : 0);
+        ctx.fillStyle = shades[idx];
+        ctx.beginPath();
+        ctx.moveTo(x0L, y0);
+        ctx.lineTo(x0R + 0.6, y0);
+        ctx.lineTo(x1R + 0.6, y1 + 0.5);
+        ctx.lineTo(x1L, y1 + 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // depth haze
+    const hz = ctx.createLinearGradient(0, horizon, 0, horizon + span * 0.42);
+    hz.addColorStop(0, 'rgba(9, 14, 23, 0.78)');
+    hz.addColorStop(0.5, 'rgba(9, 14, 23, 0.3)');
+    hz.addColorStop(1, 'rgba(9, 14, 23, 0)');
+    ctx.fillStyle = hz;
+    ctx.fillRect(0, horizon, W, span * 0.42);
+
+    // vignette
+    const vg = ctx.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.3, W / 2, H * 0.5, Math.max(W, H) * 0.72);
+    vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vg.addColorStop(1, 'rgba(0, 0, 0, 0.52)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+
+    // players
+    const places = getPlacements();
+    for (const p of sim.players) drawPlayer(ctx, p, places[p.id]);
+  }
+
+  function resizeWorld() {
+    worldW = innerWidth;
+    worldH = innerHeight;
+    worldDpr = Math.min(window.devicePixelRatio || 1, 2);
+    R.world.width = Math.max(1, Math.round(worldW * worldDpr));
+    R.world.height = Math.max(1, Math.round(worldH * worldDpr));
+    drawWorld();
+  }
+
+  /* ============================================================
+     NAMETAGS (anchored to world players)
+     ============================================================ */
+  const ntNodes = new Map();
+  let ntAlpha = 0;
+
+  function buildNametags() {
+    R.nametags.innerHTML = '';
+    ntNodes.clear();
+    for (const p of sim.players) {
+      const root = document.createElement('div');
+      root.className = 'nametag';
+      const plate = document.createElement('div');
+      plate.className = 'nt-plate';
+      const nick = document.createElement('span');
+      nick.className = 'nt-nick';
+      const hp = document.createElement('span');
+      hp.className = 'nt-hp';
+      plate.append(nick, hp);
+      const items = document.createElement('div');
+      items.className = 'nt-items';
+      root.append(plate, items);
+      R.nametags.appendChild(root);
+      ntNodes.set(p.id, { root, plate, items, nick, hp, sig: '' });
+    }
+  }
+
+  function updateNametags(dt) {
+    const target = sim.nametags ? 1 : 0;
+    ntAlpha += (target - ntAlpha) * (1 - Math.exp(-dt * 12));
+    if (Math.abs(target - ntAlpha) < 0.004) ntAlpha = target;
+    R.nametags.style.opacity = ntAlpha.toFixed(3);
+    R.nametags.style.visibility = ntAlpha > 0.003 ? 'visible' : 'hidden';
+
+    const places = getPlacements();
+    for (const p of sim.players) {
+      const node = ntNodes.get(p.id), pl = places[p.id];
+      if (!node || !pl) continue;
+      const u = pl.unit;
+      node.root.style.setProperty('--nt-scale', pl.scale);
+      node.plate.style.left = pl.x + 'px';
+      node.plate.style.top = (pl.feetY - Math.round(32 * u) - 8) + 'px';
+      node.items.style.left = pl.x + 'px';
+      node.items.style.top = (pl.feetY + Math.round(3 * u) + 4) + 'px';
+      setText(node.nick, p.name);
+      setText(node.hp, '(' + fmtNum(p.hp) + ')');
+      const sig = (p.main ? p.main.icon + ':' + (p.main.material || '') : '') + '|' +
+        (p.off ? p.off.icon + ':' + (p.off.material || '') : '') + '|' +
+        p.armor.map((a) => a.slot + ':' + a.material).join(',');
+      if (node.sig !== sig) {
+        node.sig = sig;
+        const items = [p.main, p.off, ...p.armor].filter(Boolean);
+        node.items.innerHTML = items.map((s) => `<span class="nt-item"><span class="ico">${s.slot ? armorIcon(s) : itemIcon(s)}</span></span>`).join('');
+      }
+    }
+  }
+
+  /* ============================================================
+     HUD ELEMENT SYNC
+     ============================================================ */
+  function applyStaticIcons() {
+    document.querySelectorAll('[data-icon]').forEach((node) => {
+      const name = node.dataset.icon;
+      if (UI_ICONS[name]) node.innerHTML = UI_ICONS[name];
+    });
+    R.tcIco.innerHTML = pixSvg(PIX.totem, PAL.totem, 'totem');
+    document.querySelectorAll('.drawer-close').forEach((b) => { b.innerHTML = UI_ICONS.close; });
+  }
+
+  const TARGET_RING_C = 2 * Math.PI * 24;
+
+  function drawTargetFace(skinId) {
+    const c = R.thFace, ctx = c.getContext('2d');
+    const skin = getSkin(skinId);
+    ctx.clearRect(0, 0, 64, 64);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(skin, 8, 8, 8, 8, 0, 0, 64, 64);    // base face
+    ctx.drawImage(skin, 40, 8, 8, 8, 0, 0, 64, 64);   // hat layer
+  }
+
+  function applyTargetRing(frac) {
+    const f = clamp(frac, 0, 1);
+    R.thArc.setAttribute('stroke-dasharray', `${(f * TARGET_RING_C).toFixed(2)} ${TARGET_RING_C.toFixed(2)}`);
+    R.thArc.setAttribute('transform', `rotate(${(-90 + (1 - f) * 360).toFixed(2)} 27 27)`);
+  }
+
+  function syncWatermark() {
+    const wm = sim.watermark;
+    setText(R.wmBrand, wm.brand);
+    setText(R.wmUid, 'uid ' + wm.uid);
+    setText(R.wmFps, Math.round(wm.fps) + ' FPS');
+    setText(R.wmServer, wm.singleplayer ? 'Одиночный мир' : wm.server);
+    setText(R.wmPing, Math.round(wm.ping) + ' ms');
+    R.wmPing.classList.toggle('bad', wm.ping > 120);
+  }
+
+  function syncKeybinds(m) {
+    const list = sim.modules.filter((x) => x.enabled && x.bind);
+    const ghost = !list.length && chatOpen;
+    const sig = ghost ? 'g' : list.map((x) => x.id + ':' + x.name + ':' + x.bind).join('|');
+    if (m.cache.kbSig !== sig) {
+      m.cache.kbSig = sig;
+      R.kbRows.innerHTML = ghost
+        ? '<div class="ghost-note">—</div>'
+        : list.map((x) => `<div class="kb-row"><span class="kb-name">${esc(x.name)}</span><span class="key-badge">${esc(x.bind)}</span></div>`).join('');
+    }
+  }
+
+  function syncCooldowns(m) {
+    const list = sim.cooldowns;
+    const ghost = !list.length && chatOpen;
+    const sig = ghost ? 'g' : list.map((c) => c.id).join('|');
+    if (m.cache.cdSig !== sig) {
+      m.cache.cdSig = sig;
+      m.cache.cdRefs = new Map();
+      if (ghost) {
+        R.cdRows.innerHTML = '<div class="ghost-note">—</div>';
+      } else {
+        R.cdRows.innerHTML = list.map((c) =>
+          `<div class="cd-row" data-cd="${esc(c.id)}">` +
+            `<span class="ico cd-ico">${itemIcon({ icon: c.item })}</span>` +
+            `<div class="cd-main"><div class="cd-top"><span class="cd-name">${esc(c.name)}</span><span class="cd-pct"></span></div>` +
+            `<div class="cd-bar"><i></i></div></div>` +
+          `</div>`).join('');
+        for (const row of R.cdRows.children) {
+          const id = row.dataset.cd;
+          if (!id) continue;
+          m.cache.cdRefs.set(id, { pct: row.querySelector('.cd-pct'), bar: row.querySelector('.cd-bar i') });
+        }
+      }
+    }
+    for (const c of list) {
+      const ref = m.cache.cdRefs.get(c.id);
+      if (!ref) continue;
+      const rem = clamp(c.remaining / c.total, 0, 1);
+      setText(ref.pct, Math.round(rem * 100) + '%');
+      ref.bar.style.width = ((1 - rem) * 100).toFixed(1) + '%';
+    }
+  }
+
+  function syncTarget(m, dt) {
+    const p = sim.target.active ? sim.players.find((x) => x.id === sim.target.playerId) : null;
+    const ghost = !p && chatOpen;
+
+    if (!p) {
+      R.th.classList.toggle('ghost', ghost);
+      R.thHead.classList.toggle('ghost', ghost);
+      if (ghost) {
+        setText(R.thName, 'нет цели');
+        setText(R.thHp, '0');
+        R.thFlash.style.opacity = '0';
+        if (m.cache.thSig !== 'ghost') {
+          m.cache.thSig = 'ghost';
+          m.cache.thHands = '';
+          m.cache.thArmor = '';
+          m.cache.thSkin = '';
+          R.thHands.innerHTML = '';
+          R.thArmor.innerHTML = '';
+        }
+        m.ringFrac += (0 - m.ringFrac) * (1 - Math.exp(-dt * 8));
+        if (Math.abs(m.ringFrac) < 0.002) m.ringFrac = 0;
+        applyTargetRing(m.ringFrac);
+      }
+      return;
+    }
+
+    R.th.classList.remove('ghost');
+    R.thHead.classList.remove('ghost');
+    setText(R.thName, p.name);
+    setText(R.thHp, fmtNum(p.hp));
+
+    const flash = clamp(p.hurt / 0.5, 0, 1);
+    R.thFlash.style.opacity = (flash * 0.55).toFixed(3);
+
+    if (m.cache.thSkin !== p.skin) {
+      m.cache.thSkin = p.skin;
+      drawTargetFace(p.skin);
+    }
+
+    const hands = [p.main, p.off].filter(Boolean);
+    const handsSig = hands.map((s) => s.icon + ':' + (s.material || '')).join('|');
+    if (m.cache.thHands !== handsSig) {
+      m.cache.thHands = handsSig;
+      R.thHands.innerHTML = hands.map((s) => `<span class="ico" title="${esc(itemLabel(s))}">${itemIcon(s)}</span>`).join('');
+    }
+
+    const armSig = p.armor.map((a) => a.slot + ':' + a.material + ':' + Math.round(a.pct)).join('|');
+    if (m.cache.thArmor !== armSig) {
+      m.cache.thArmor = armSig;
+      R.thArmor.innerHTML = p.armor.map((a) => {
+        const cls = a.pct > 60 ? '' : a.pct > 25 ? 'warn' : 'low';
+        return `<span class="th-piece" title="${esc(armorLabel(a))}"><span class="ico">${armorIcon(a)}</span><em class="${cls}">${Math.round(a.pct)}%</em></span>`;
+      }).join('');
+    }
+
+    const frac = clamp(p.hp / Math.max(1, p.maxHp), 0, 1);
+    m.ringFrac += (frac - m.ringFrac) * (1 - Math.exp(-dt * 8));
+    if (Math.abs(frac - m.ringFrac) < 0.002) m.ringFrac = frac;
+    applyTargetRing(m.ringFrac);
+  }
+
+  function syncNotification(m) {
+    const cur = note.cur;
+    if (!cur) {
+      m.content.style.transform = '';
+      return;
+    }
+    setText(R.ntText, cur.text);
+    const t = easeOutCubic(cur.t / 0.22);
+    m.content.style.transform = `translate3d(0, ${(-(1 - t) * 12).toFixed(2)}px, 0)`;
+  }
+
+  function syncTotem() {
+    const ghost = sim.totems <= 0 && chatOpen;
+    R.tc.classList.toggle('ghost', ghost);
+    setText(R.tcNum, String(sim.totems > 0 ? Math.min(99, sim.totems) : 0));
+  }
+
+  function syncPotions(m) {
+    const list = sim.effects.slice().sort((a, b) => {
+      const da = Number.isFinite(a.duration) ? a.duration : 1e9;
+      const db = Number.isFinite(b.duration) ? b.duration : 1e9;
+      return da - db;
+    });
+    const ghost = !list.length && chatOpen;
+    const sig = ghost ? 'g' : list.map((e) => e.id + ':' + e.level).join('|');
+    if (m.cache.ptSig !== sig) {
+      m.cache.ptSig = sig;
+      m.cache.ptRefs = new Map();
+      if (ghost) {
+        R.ptRows.innerHTML = '<div class="ghost-note">—</div>';
+      } else {
+        R.ptRows.innerHTML = list.map((e) => {
+          const def = EFFECT_BY_ID[e.id];
+          const lvl = effectLevel(e);
+          return `<div class="pt-row" data-fx="${esc(e.id)}">` +
+            `<span class="pt-ico">${glyphSvg(def ? def.glyph : 'strength')}</span>` +
+            `<div class="pt-txt"><div class="pt-top"><span class="pt-name">${esc(def ? def.name : e.id)}</span>` +
+            (lvl ? `<span class="pt-lvl">${lvl}</span>` : '') +
+            `</div><span class="pt-time"></span></div>` +
+          `</div>`;
+        }).join('');
+        let i = 0;
+        for (const row of R.ptRows.children) {
+          const e = list[i++];
+          if (!e) continue;
+          m.cache.ptRefs.set(e.id + ':' + e.level, { row, time: row.querySelector('.pt-time') });
+        }
+      }
+    }
+    for (const e of list) {
+      const ref = m.cache.ptRefs.get(e.id + ':' + e.level);
+      if (!ref) continue;
+      const finite = Number.isFinite(e.duration);
+      setText(ref.time, finite ? fmtTime(e.duration) : '∞');
+      ref.row.classList.toggle('low', finite && e.duration <= 30);
+    }
+  }
+
+  function syncArmor(m) {
+    const list = sim.armor;
+    const ghost = !list.length && chatOpen;
+    const sig = ghost ? 'g' : list.map((a) => a.slot + ':' + a.material + ':' + Math.round(a.pct)).join('|');
+    if (m.cache.arSig === sig) return;
+    m.cache.arSig = sig;
+    if (ghost) {
+      R.arSlots.innerHTML = '<div class="ghost-note">—</div>';
+      return;
+    }
+    R.arSlots.innerHTML = list.map((a) => {
+      const cls = a.pct > 60 ? '' : a.pct > 25 ? 'warn' : 'low';
+      return `<div class="ar-slot" title="${esc(armorLabel(a))}"><span class="ico">${armorIcon(a)}</span><span class="ar-pct ${cls}">${Math.round(a.pct)}%</span></div>`;
+    }).join('');
+  }
+
+  function syncHelper(m) {
+    const list = sim.helper;
+    const ghost = !list.length && chatOpen;
+    const sig = ghost ? 'g' : list.map((h) => h.id + ':' + h.name + ':' + h.count + ':' + h.key).join('|');
+    if (m.cache.shSig === sig) return;
+    m.cache.shSig = sig;
+    if (ghost) {
+      R.shRows.innerHTML = '<div class="ghost-note">—</div>';
+      return;
+    }
+    R.shRows.innerHTML = list.map((h) =>
+      `<div class="sh-item" title="${esc(h.name)}">` +
+      `<span class="ico">${itemIcon({ icon: h.icon })}</span>` +
+      `<span class="sh-name">${esc(h.name)}</span>` +
+      `<div class="sh-foot"><span class="sh-count">${esc(h.count)}</span><span class="key-badge">${esc(h.key)}</span></div>` +
+      `</div>`).join('');
+  }
+
+  const ELEMENT_DEFS = [
+    { id: 'watermark', draggable: true, sync: syncWatermark, hasData: () => true },
+    { id: 'keybinds', draggable: true, sync: syncKeybinds, hasData: () => sim.modules.some((m) => m.enabled && m.bind) },
+    { id: 'cooldowns', draggable: true, sync: syncCooldowns, hasData: () => sim.cooldowns.length > 0 },
+    { id: 'targethud', draggable: true, sync: syncTarget, hasData: () => !!(sim.target.active && sim.players.find((p) => p.id === sim.target.playerId)) },
+    { id: 'notification', draggable: false, fixed: true, sync: syncNotification, hasData: () => !!note.cur },
+    { id: 'totem', draggable: true, sync: syncTotem, hasData: () => sim.totems > 0 },
+    { id: 'potions', draggable: true, sync: syncPotions, hasData: () => sim.effects.length > 0 },
+    { id: 'armor', draggable: true, sync: syncArmor, hasData: () => sim.armor.length > 0 },
+    { id: 'serverhelper', draggable: true, sync: syncHelper, hasData: () => sim.helper.length > 0 }
+  ];
+
+  const models = [];
+  function buildModels() {
+    for (const def of ELEMENT_DEFS) {
+      const el = $id('el-' + def.id);
+      if (!el) continue;
+      if (def.draggable) el.dataset.draggable = 'true';
+      models.push({
+        id: def.id, def, el,
+        box: el.querySelector('.hud-box'),
+        content: el.querySelector('.hud-content'),
+        ring: el.querySelector('.edit-ring'),
+        x: 0, y: 0, w: 0, h: 0, tw: 0, th: 0,
+        alpha: 0, targetAlpha: 0, editGlow: 0, ringFrac: 0,
+        cache: {}
+      });
+    }
+  }
+  const modelById = (id) => models.find((m) => m.id === id);
+
+  /* ============================================================
+     LAYOUT + DRAG
+     ============================================================ */
+  let customLayout = false;
+  let layout = {};
+  let drag = null;
+
+  function makeDefaultLayout() {
+    const W = innerWidth, H = innerHeight;
+    return {
+      watermark: { x: 16, y: 16 },
+      keybinds: { x: Math.max(4, W - 16 - 196), y: 16 },
+      cooldowns: { x: Math.max(4, W - 16 - 196), y: 148 },
+      armor: { x: Math.max(4, W - 16 - 196), y: 292 },
+      potions: { x: Math.max(4, W - 16 - 196), y: 363 },
+      totem: { x: 16, y: Math.max(4, H - 70) },
+      serverhelper: { x: Math.max(4, W - 16 - 170), y: Math.max(4, H - 106) },
+      targethud: { x: Math.max(4, Math.round((W - 284) / 2)), y: Math.max(4, H - 122) }
+    };
+  }
+
+  // Док по умолчанию: правый столбец прижат к правому краю и сложен стопкой с шагом 10px,
+  // helper — к правому нижнему углу, тотем — к левому нижнему, targethud — по центру
+  // над подсказкой. Перетаскивание любого элемента включает свободную раскладку
+  // (customLayout), и док больше не применяется.
+  const DOCK_GAP = 10;
+  const DOCK_HINT_RESERVE = 64;   // 16px отступ + 38px поле чата + 10px зазор
+  function applyDefaultDock(m) {
+    const W = innerWidth, H = innerHeight;
+    const kb = modelById('keybinds'), cd = modelById('cooldowns'), ar = modelById('armor');
+    switch (m.id) {
+      case 'watermark':
+        m.x = 16; m.y = 16;
+        break;
+      case 'keybinds':
+        m.x = Math.max(4, W - 16 - m.w);
+        m.y = 16;
+        break;
+      case 'cooldowns':
+        m.x = Math.max(4, W - 16 - m.w);
+        m.y = 16 + (kb ? kb.h : 122) + DOCK_GAP;
+        break;
+      case 'armor':
+        m.x = Math.max(4, W - 16 - m.w);
+        m.y = 16 + (kb ? kb.h : 122) + DOCK_GAP + (cd ? cd.h : 134) + DOCK_GAP;
+        break;
+      case 'potions': {
+        const stackY = 16 + (kb ? kb.h : 122) + DOCK_GAP + (cd ? cd.h : 134) + DOCK_GAP + (ar ? ar.h : 61) + DOCK_GAP;
+        if (H < 740) { m.x = 16; m.y = 64; }
+        else { m.x = Math.max(4, W - 16 - m.w); m.y = stackY; }
+        break;
+      }
+      case 'serverhelper':
+        m.x = Math.max(4, W - 16 - m.w);
+        m.y = Math.max(4, H - 16 - m.h);
+        break;
+      case 'totem':
+        m.x = 16;
+        m.y = Math.max(4, H - 16 - m.h);
+        break;
+      case 'targethud':
+        m.x = Math.max(4, Math.round((W - m.w) / 2));
+        m.y = Math.max(4, H - DOCK_HINT_RESERVE - m.h);
+        break;
+      default:
+        break;
+    }
+  }
+
+  function clampLayout() {
+    const W = innerWidth, H = innerHeight;
+    for (const m of models) {
+      if (!m.def.draggable) continue;
+      const pos = layout[m.id] || { x: 16, y: 16 };
+      pos.x = clamp(pos.x, 4, Math.max(4, W - Math.max(m.w, 40) - 4));
+      pos.y = clamp(pos.y, 4, Math.max(4, H - Math.max(m.h, 24) - 4));
+      layout[m.id] = pos;
+      m.x = pos.x; m.y = pos.y;
+    }
+  }
+
+  function applyLayout() {
+    for (const m of models) {
+      if (!m.def.draggable) continue;
+      const pos = layout[m.id] || { x: 16, y: 16 };
+      m.x = pos.x; m.y = pos.y;
+    }
+  }
+
+  function initLayout(saved) {
+    if (saved && saved.layout && typeof saved.layout === 'object') {
+      const defaults = makeDefaultLayout();
+      customLayout = true;
+      layout = {};
+      for (const id of Object.keys(defaults)) {
+        const s = saved.layout[id];
+        layout[id] = s && Number.isFinite(s.x) && Number.isFinite(s.y) ? { x: s.x, y: s.y } : defaults[id];
+      }
+    } else {
+      customLayout = false;
+      layout = makeDefaultLayout();
+    }
+    applyLayout();
+    clampLayout();
+  }
+
+  function resetLayout() {
+    customLayout = false;
+    layout = makeDefaultLayout();
+    applyLayout();
+    clampLayout();
+    saveStore();
+  }
+
+  function bindDrag() {
+    for (const m of models) {
+      if (!m.def.draggable) continue;
+      m.el.addEventListener('pointerdown', (e) => {
+        if (!chatOpen || e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!customLayout) {
+          // фиксируем текущие позиции дока, чтобы остальные элементы не прыгнули
+          for (const mm of models) {
+            if (mm.def.draggable) layout[mm.id] = { x: Math.round(mm.x), y: Math.round(mm.y) };
+          }
+          customLayout = true;
+        }
+        m.el.classList.add('dragging');
+        drag = { m, offX: e.clientX - m.x, offY: e.clientY - m.y };
+        try { m.el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      });
+      m.el.addEventListener('pointermove', (e) => {
+        if (!drag || drag.m !== m) return;
+        customLayout = true;
+        const W = innerWidth, H = innerHeight;
+        const maxX = Math.max(4, W - Math.max(m.w, m.tw, 40) - 4);
+        const maxY = Math.max(4, H - Math.max(m.h, m.th, 24) - 4);
+        m.x = clamp(e.clientX - drag.offX, 4, maxX);
+        m.y = clamp(e.clientY - drag.offY, 4, maxY);
+        layout[m.id] = { x: Math.round(m.x), y: Math.round(m.y) };
+      });
+      const endDrag = () => {
+        if (!drag || drag.m !== m) return;
+        m.el.classList.remove('dragging');
+        drag = null;
+        saveStore();
+      };
+      m.el.addEventListener('pointerup', endDrag);
+      m.el.addEventListener('pointercancel', endDrag);
+    }
+  }
+
+  /* ============================================================
+     SIMULATION STEP + HIT
+     ============================================================ */
+  function hitPlayer(id, dmg) {
+    const p = sim.players.find((x) => x.id === id);
+    if (!p || p.respawn > 0 || p.hp <= 0) return;
+    sim.target.active = true;
+    sim.target.playerId = id;
+    p.hp = Math.max(0, p.hp - dmg);
+    p.hurt = 0.5;
+    for (const a of p.armor) a.pct = Math.max(0, a.pct - (1 + ((Math.random() * 4) | 0)));
+    if (p.hp <= 0) p.respawn = 1.2;
+    worldDirty = true;
+  }
+
+  function toggleModule(id) {
+    const m = sim.modules.find((x) => x.id === id);
+    if (!m) return;
+    m.enabled = !m.enabled;
+    notify('функция ' + m.name + (m.enabled ? ' включена' : ' выключена'));
+    syncDemoUI();
+  }
+
+  function stepSim(dt) {
+    // fps
+    fpsFrames++;
+    fpsTime += dt;
+    if (fpsTime >= 0.5) {
+      sim.watermark.fps = Math.round(fpsFrames / fpsTime);
+      fpsFrames = 0; fpsTime = 0;
+    }
+
+    // cooldowns
+    for (const c of sim.cooldowns) c.remaining = Math.max(0, c.remaining - dt);
+    if (sim.cooldowns.some((c) => c.remaining <= 0)) sim.cooldowns = sim.cooldowns.filter((c) => c.remaining > 0);
+
+    // effects
+    for (const e of sim.effects) if (Number.isFinite(e.duration)) e.duration = Math.max(0, e.duration - dt);
+    if (sim.effects.some((e) => Number.isFinite(e.duration) && e.duration <= 0)) {
+      sim.effects = sim.effects.filter((e) => !Number.isFinite(e.duration) || e.duration > 0);
+    }
+
+    // players
+    for (const p of sim.players) {
+      if (p.hurt > 0) {
+        p.hurt = Math.max(0, p.hurt - dt);
+        worldDirty = true;
+      }
+      if (p.respawn > 0) {
+        p.respawn -= dt;
+        if (p.respawn <= 0) {
+          p.respawn = 0;
+          p.hp = p.maxHp;
+          worldDirty = true;
+        }
+      }
+    }
+
+    // held LMB on a player: repeat hits
+    if (hold) {
+      if (chatOpen) { hold = null; }
+      else {
+        hold.t -= dt;
+        if (hold.t <= 0) { hold.t += 0.5; hitPlayer(hold.id, 4); }
+      }
+    }
+  }
+
+  /* ============================================================
+     MAIN LOOP
+     ============================================================ */
+  let lastNow = 0;
+
+  function frame(now) {
+    const dt = clamp((now - lastNow) / 1000, 0.001, 0.05);
+    lastNow = now;
+
+    stepSim(dt);
+    stepNotifications(dt);
+
+    for (const m of models) {
+      m.def.sync(m, dt);
+      const data = m.def.hasData();
+      const editable = chatOpen && m.def.draggable;
+      const shown = data || editable;
+      const targetAlpha = shown ? 1 : 0;
+
+      let tw = 0, th = 0;
+      if (shown) {
+        const cr = m.content.getBoundingClientRect();
+        tw = Math.max(1, cr.width);
+        th = Math.max(1, cr.height);
+      }
+      m.tw = tw; m.th = th;
+
+      const kA = 1 - Math.exp(-dt * 12);
+      m.alpha += (targetAlpha - m.alpha) * kA;
+      if (Math.abs(targetAlpha - m.alpha) < 0.004) m.alpha = targetAlpha;
+
+      const kW = 1 - Math.exp(-dt * 15);
+      m.w += (tw - m.w) * kW;
+      m.h += (th - m.h) * kW;
+      if (Math.abs(tw - m.w) < 0.25) m.w = tw;
+      if (Math.abs(th - m.h) < 0.25) m.h = th;
+
+      const targetE = editable ? 1 : 0;
+      m.editGlow += (targetE - m.editGlow) * (1 - Math.exp(-dt * 14));
+      if (Math.abs(targetE - m.editGlow) < 0.004) m.editGlow = targetE;
+
+      if (m.def.fixed) {
+        m.x = Math.round((innerWidth - m.w) / 2);
+        m.y = 14;
+      } else if (m.def.draggable && drag && drag.m === m) {
+        // position driven by pointermove; clamp only
+        m.x = clamp(m.x, 4, Math.max(4, innerWidth - Math.max(m.w, 40) - 4));
+        m.y = clamp(m.y, 4, Math.max(4, innerHeight - Math.max(m.h, 24) - 4));
+      } else if (m.def.draggable) {
+        if (!customLayout) applyDefaultDock(m);
+        m.x = clamp(m.x, 4, Math.max(4, innerWidth - Math.max(m.w, m.tw, 40) - 4));
+        m.y = clamp(m.y, 4, Math.max(4, innerHeight - Math.max(m.h, m.th, 24) - 4));
+      }
+
+      // apply
+      m.el.style.transform = `translate3d(${m.x.toFixed(2)}px, ${m.y.toFixed(2)}px, 0)`;
+      m.box.style.width = m.w.toFixed(2) + 'px';
+      m.box.style.height = m.h.toFixed(2) + 'px';
+      m.box.style.opacity = m.alpha.toFixed(3);
+      const visible = m.alpha > 0.003 || targetAlpha > 0;
+      m.box.style.visibility = visible ? 'visible' : 'hidden';
+      if (m.ring) {
+        m.ring.style.width = (m.w + 6).toFixed(1) + 'px';
+        m.ring.style.height = (m.h + 6).toFixed(1) + 'px';
+        m.ring.style.opacity = (m.editGlow * 0.85).toFixed(3);
+      }
+    }
+
+    updateNametags(dt);
+
+    if (worldDirty) { drawWorld(); worldDirty = false; }
+
+    demoAcc += dt;
+    if (demoAcc >= 0.2) { demoAcc = 0; syncDemoUI(); }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ============================================================
+     CHAT + PANELS + KEYBOARD
+     ============================================================ */
+  function setChat(open) {
+    open = !!open;
+    if (chatOpen === open) return;
+    chatOpen = open;
+    document.body.classList.toggle('chat-open', open);
+    R.chatBar.setAttribute('aria-hidden', String(!open));
+    if (open) {
+      closePanels();
+      drag = null;
+      hold = null;
+      for (const m of models) m.el.classList.remove('dragging');
+      R.chatInput.value = '';
+      requestAnimationFrame(() => R.chatInput.focus());
+    } else {
+      R.chatInput.blur();
+    }
+  }
+
+  function applyPanels() {
+    R.colorsPanel.classList.toggle('open', openPanelId === 'colors');
+    R.demoPanel.classList.toggle('open', openPanelId === 'demo');
+    R.colorsPanel.setAttribute('aria-hidden', String(openPanelId !== 'colors'));
+    R.demoPanel.setAttribute('aria-hidden', String(openPanelId !== 'demo'));
+    R.hintBar.querySelectorAll('.hint-key').forEach((b) => {
+      b.classList.toggle('active', b.dataset.hint === openPanelId);
+    });
+  }
+  function togglePanel(id) {
+    if (chatOpen) return;
+    openPanelId = openPanelId === id ? null : id;
+    applyPanels();
+  }
+  function closePanels() {
+    if (openPanelId === null) return;
+    openPanelId = null;
+    applyPanels();
+  }
+
+  function bindHint() {
+    R.hintBar.querySelectorAll('.hint-key').forEach((b) => {
+      b.addEventListener('click', () => {
+        const h = b.dataset.hint;
+        if (h === 'chat') setChat(true);
+        else if (h === 'colors' || h === 'demo') togglePanel(h);
+      });
+    });
+    document.querySelectorAll('.drawer-close').forEach((b) => {
+      b.addEventListener('click', closePanels);
+    });
+  }
+
+  function appendChatLine(text) {
+    const line = document.createElement('div');
+    line.className = 'chat-line';
+    const who = document.createElement('b');
+    who.textContent = 'Вы';
+    line.append(who, document.createTextNode(text));
+    R.chatLog.appendChild(line);
+    while (R.chatLog.children.length > 3) R.chatLog.firstChild.remove();
+    setTimeout(() => {
+      line.style.transition = 'opacity 0.3s ease';
+      line.style.opacity = '0';
+      setTimeout(() => line.remove(), 340);
+    }, 4200);
+  }
+
+  function sendChat() {
+    const text = R.chatInput.value.trim();
+    R.chatInput.value = '';
+    if (!text) { setChat(false); return; }
+    appendChatLine(text);
+  }
+
+  function bindChat() {
+    R.chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sendChat();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setChat(false);
+      }
+    });
+  }
+
+  function bindKeys() {
+    window.addEventListener('keydown', (e) => {
+      const t = e.target;
+      const tag = t && t.tagName ? t.tagName : '';
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable);
+
+      if (chatOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setChat(false);
+        }
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (openPanelId !== null) { e.preventDefault(); closePanels(); }
+        return;
+      }
+      if (typing) return;
+
+      if (e.code === 'KeyT' || e.key === 'Enter') {
+        e.preventDefault();
+        setChat(true);
+        return;
+      }
+      if (e.code === 'KeyC') { e.preventDefault(); togglePanel('colors'); return; }
+      if (e.code === 'KeyP') { e.preventDefault(); togglePanel('demo'); return; }
+      const modId = KEY_TO_MODULE[e.code];
+      if (modId) { e.preventDefault(); toggleModule(modId); }
+    });
+  }
+
+  /* ============================================================
+     COLOR PICKER UI
+     ============================================================ */
+  function refreshColorUI() {
+    const t = colorState.tokens[colorState.target];
+    const rgb = hsvToRgb(t.h, t.s / 100, t.v / 100);
+
+    document.querySelectorAll('.token-tab').forEach((btn) => {
+      btn.classList.toggle('on', btn.dataset.token === colorState.target);
+    });
+
+    R.svArea.style.setProperty('--h', t.h.toFixed(1));
+    R.svCursor.style.left = t.s.toFixed(2) + '%';
+    R.svCursor.style.top = (100 - t.v).toFixed(2) + '%';
+
+    R.hueSlider.value = String(Math.round(t.h));
+    R.satSlider.value = String(Math.round(t.s));
+    R.valSlider.value = String(Math.round(t.v));
+    R.alphaSlider.value = String(Math.round(t.a));
+
+    R.hueOut.textContent = Math.round(t.h) + '°';
+    R.satOut.textContent = Math.round(t.s) + '%';
+    R.valOut.textContent = Math.round(t.v) + '%';
+    R.alphaOut.textContent = Math.round(t.a) + '%';
+
+    R.hueSlider.style.setProperty('--track', 'linear-gradient(90deg, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)');
+    const lv = Math.round(t.v / 2);
+    R.satSlider.style.setProperty('--track', `linear-gradient(90deg, hsl(${t.h.toFixed(1)} 0% ${lv}%), hsl(${t.h.toFixed(1)} 100% ${lv}%))`);
+    R.valSlider.style.setProperty('--track', `linear-gradient(90deg, #000, hsl(${t.h.toFixed(1)} 100% 50%))`);
+    R.alphaSlider.style.setProperty('--track',
+      `linear-gradient(90deg, rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0), rgb(${rgb.r}, ${rgb.g}, ${rgb.b})), ` +
+      `repeating-conic-gradient(rgba(255, 255, 255, 0.22) 0% 25%, rgba(255, 255, 255, 0.07) 0% 50%) 0 0 / 8px 8px`);
+
+    if (document.activeElement !== R.hexInput) R.hexInput.value = rgbToHex(rgb.r, rgb.g, rgb.b);
+    R.rgbaOut.textContent = `${rgb.r}, ${rgb.g}, ${rgb.b} · ${Math.round(t.a)}%`;
+  }
+
+  function colorChanged(skipHex) {
+    applyColors();
+    if (!skipHex && document.activeElement === R.hexInput) {
+      // keep the field as typed until blur/Enter
+    }
+    refreshColorUI();
+    saveSoon();
+  }
+
+  function setHsvFromHex(hex) {
+    const rgb = hexToRgb(hex);
+    if (!rgb) return false;
+    const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+    const t = colorState.tokens[colorState.target];
+    if (hsv.s > 0.0001 && hsv.v > 0.0001) t.h = +(hsv.h).toFixed(1);
+    t.s = +(hsv.s * 100).toFixed(1);
+    t.v = +(hsv.v * 100).toFixed(1);
+    return true;
+  }
+
+  function svSet(e) {
+    const r = R.svArea.getBoundingClientRect();
+    const t = colorState.tokens[colorState.target];
+    t.s = +((clamp((e.clientX - r.left) / r.width, 0, 1)) * 100).toFixed(1);
+    t.v = +((1 - clamp((e.clientY - r.top) / r.height, 0, 1)) * 100).toFixed(1);
+    colorChanged();
+  }
+
+  function bindColorUI() {
+    // presets
+    R.presets.innerHTML = PRESET_COLORS.map((hex) =>
+      `<button class="preset" type="button" data-hex="${hex}" style="background:${hex}" title="${hex}" aria-label="Цвет ${hex}"></button>`).join('');
+    R.presets.addEventListener('click', (e) => {
+      const btn = e.target.closest('.preset');
+      if (!btn) return;
+      if (setHsvFromHex(btn.dataset.hex)) colorChanged();
+    });
+
+    // token tabs
+    R.tokenTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.token-tab');
+      if (!btn) return;
+      colorState.target = btn.dataset.token;
+      refreshColorUI();
+    });
+
+    // SV square
+    R.svArea.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      svDrag = true;
+      try { R.svArea.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      svSet(e);
+    });
+    R.svArea.addEventListener('pointermove', (e) => { if (svDrag) svSet(e); });
+    const svEnd = () => { if (svDrag) { svDrag = false; saveStore(); } };
+    R.svArea.addEventListener('pointerup', svEnd);
+    R.svArea.addEventListener('pointercancel', svEnd);
+
+    // sliders
+    R.hueSlider.addEventListener('input', () => {
+      colorState.tokens[colorState.target].h = clamp(+R.hueSlider.value, 0, 360);
+      colorChanged();
+    });
+    R.satSlider.addEventListener('input', () => {
+      colorState.tokens[colorState.target].s = clamp(+R.satSlider.value, 0, 100);
+      colorChanged();
+    });
+    R.valSlider.addEventListener('input', () => {
+      colorState.tokens[colorState.target].v = clamp(+R.valSlider.value, 0, 100);
+      colorChanged();
+    });
+    R.alphaSlider.addEventListener('input', () => {
+      colorState.tokens[colorState.target].a = clamp(+R.alphaSlider.value, 0, 100);
+      colorChanged();
+    });
+
+    // hex field
+    R.hexInput.addEventListener('input', () => {
+      if (setHsvFromHex(R.hexInput.value)) colorChanged();
+    });
+    R.hexInput.addEventListener('blur', () => refreshColorUI());
+    R.hexInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); R.hexInput.blur(); }
+    });
+
+    // reset
+    R.resetColors.addEventListener('click', () => {
+      resetColorTokens();
+      applyColors();
+      refreshColorUI();
+      saveStore();
+    });
+  }
+
+  /* ============================================================
+     DEMO PANEL UI
+     ============================================================ */
+  const demoRefs = { modules: new Map(), effects: new Map(), helper: new Map() };
+
+  function makeChip(label, onClick, opts) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    const dot = document.createElement('span');
+    dot.className = 'chip-dot';
+    b.appendChild(dot);
+    b.appendChild(document.createTextNode(label));
+    if (opts && opts.key) {
+      const k = document.createElement('span');
+      k.className = 'key-badge';
+      k.textContent = opts.key;
+      b.appendChild(k);
+    }
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function toggleEffect(id) {
+    const idx = sim.effects.findIndex((e) => e.id === id);
+    if (idx >= 0) {
+      sim.effects.splice(idx, 1);
+    } else {
+      const def = EFFECT_BY_ID[id];
+      if (def) sim.effects.push({ id: def.id, level: def.level, duration: def.duration });
+    }
+    syncDemoUI();
+  }
+
+  function toggleHelper(id) {
+    const idx = sim.helper.findIndex((h) => h.id === id);
+    if (idx >= 0) sim.helper.splice(idx, 1);
+    else if (HELPER_DEFS[id]) sim.helper.push(deepCopy(HELPER_DEFS[id]));
+    syncDemoUI();
+  }
+
+  function toggleOwnArmor() {
+    if (sim.armor.length > 0) {
+      armorBackup = deepCopy(sim.armor);
+      sim.armor = [];
+    } else {
+      sim.armor = deepCopy(armorBackup);
+    }
+    syncDemoUI();
+  }
+
+  function targetPlayer() {
+    return sim.players.find((p) => p.id === sim.target.playerId) || sim.players[0];
+  }
+
+  function buildDemoUI() {
+    // modules
+    for (const m of sim.modules) {
+      const btn = makeChip(m.name, () => toggleModule(m.id), { key: m.bind });
+      demoRefs.modules.set(m.id, btn);
+      R.dmModules.appendChild(btn);
+    }
+
+    // target
+    const tChip = makeChip('Цель под прицелом', () => {
+      sim.target.active = !sim.target.active;
+      syncDemoUI();
+    });
+    demoRefs.targetChip = tChip;
+    R.dmTargetChip.appendChild(tChip);
+    R.dmHp.addEventListener('input', () => {
+      const p = targetPlayer();
+      p.hp = clamp(+R.dmHp.value, 1, p.maxHp);
+      p.respawn = 0;
+      p.hurt = 0.35;
+      worldDirty = true;
+      syncDemoUI();
+    });
+    R.dmHit.addEventListener('click', () => hitPlayer(targetPlayer().id, 4));
+
+    // effects
+    for (const def of EFFECT_DEFS) {
+      const btn = makeChip(def.name, () => toggleEffect(def.id));
+      demoRefs.effects.set(def.id, btn);
+      R.dmEffects.appendChild(btn);
+    }
+
+    // cooldowns
+    R.dmCooldowns.addEventListener('click', () => { resetCooldowns(); });
+
+    // armor
+    const aChip = makeChip('Броня надета', toggleOwnArmor);
+    demoRefs.armorChip = aChip;
+    R.dmArmorChip.appendChild(aChip);
+
+    // totems
+    R.dmTotems.addEventListener('input', () => {
+      sim.totems = clamp(Math.round(+R.dmTotems.value), 0, 120);
+      R.dmTotemsOut.textContent = String(sim.totems);
+    });
+
+    // helper
+    for (const id of Object.keys(HELPER_DEFS)) {
+      const def = HELPER_DEFS[id];
+      const btn = makeChip(def.name, () => toggleHelper(id));
+      demoRefs.helper.set(id, btn);
+      R.dmHelper.appendChild(btn);
+    }
+
+    // world
+    R.dmWorld.querySelectorAll('button').forEach((b) => {
+      b.addEventListener('click', () => {
+        sim.watermark.singleplayer = b.dataset.single === '1';
+        syncDemoUI();
+      });
+    });
+    R.dmPing.addEventListener('input', () => {
+      sim.watermark.ping = clamp(Math.round(+R.dmPing.value), 0, 250);
+      R.dmPingOut.textContent = sim.watermark.ping + ' ms';
+    });
+
+    const ntChip = makeChip('Nametags', () => {
+      sim.nametags = !sim.nametags;
+      syncDemoUI();
+    });
+    demoRefs.ntChip = ntChip;
+    R.dmNametags.appendChild(ntChip);
+
+    // layout reset
+    R.dmResetLayout.addEventListener('click', resetLayout);
+  }
+
+  function syncDemoUI() {
+    for (const [id, btn] of demoRefs.modules) {
+      const m = sim.modules.find((x) => x.id === id);
+      btn.classList.toggle('on', !!(m && m.enabled));
+    }
+    for (const [id, btn] of demoRefs.effects) {
+      btn.classList.toggle('on', sim.effects.some((e) => e.id === id));
+    }
+    if (demoRefs.targetChip) demoRefs.targetChip.classList.toggle('on', sim.target.active);
+    const p = targetPlayer();
+    if (p && document.activeElement !== R.dmHp) {
+      R.dmHp.value = String(clamp(Math.round(p.hp) || 1, 1, p.maxHp));
+      R.dmHpOut.textContent = fmtNum(p.hp);
+    }
+    if (document.activeElement !== R.dmTotems) R.dmTotems.value = String(clamp(sim.totems, 0, 120));
+    R.dmTotemsOut.textContent = String(sim.totems);
+    if (document.activeElement !== R.dmPing) R.dmPing.value = String(clamp(sim.watermark.ping, 0, 250));
+    R.dmPingOut.textContent = Math.round(sim.watermark.ping) + ' ms';
+    R.dmWorld.querySelectorAll('button').forEach((b) => {
+      b.classList.toggle('on', (b.dataset.single === '1') === sim.watermark.singleplayer);
+    });
+    if (demoRefs.armorChip) demoRefs.armorChip.classList.toggle('on', sim.armor.length > 0);
+    if (demoRefs.ntChip) demoRefs.ntChip.classList.toggle('on', sim.nametags);
+    for (const [id, btn] of demoRefs.helper) {
+      btn.classList.toggle('on', sim.helper.some((h) => h.id === id));
+    }
+  }
+
+  /* ============================================================
+     WORLD POINTER
+     ============================================================ */
+  function bindWorld() {
+    R.world.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || chatOpen) return;
+      const p = pickPlayer(e.clientX, e.clientY);
+      if (!p) return;
+      hold = { id: p.id, t: 0.5 };
+      hitPlayer(p.id, 4);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (chatOpen) { R.world.style.cursor = 'default'; return; }
+      R.world.style.cursor = pickPlayer(e.clientX, e.clientY) ? 'pointer' : 'default';
+    });
+    window.addEventListener('pointerup', () => { hold = null; });
+    window.addEventListener('blur', () => { hold = null; drag = null; });
+  }
+
+  /* ============================================================
+     RESIZE
+     ============================================================ */
+  function onResize() {
+    resizeWorld();
+    if (customLayout) clampLayout();
+    else { layout = makeDefaultLayout(); applyLayout(); clampLayout(); }
+    worldDirty = true;
+  }
+
+  /* ============================================================
+     WINDOW API (для переноса/интеграции)
+     ============================================================ */
+  window.ViaHud = {
+    notify,
+    setChat,
+    toggleModule,
+    hit: (dmg) => hitPlayer(targetPlayer().id, typeof dmg === 'number' ? dmg : 4),
+    togglePanel,
+    resetLayout,
+    resetColors: () => { resetColorTokens(); applyColors(); refreshColorUI(); saveStore(); },
+    resetCooldowns,
+    state: () => ({ watermark: { ...sim.watermark }, modules: deepCopy(sim.modules), cooldowns: deepCopy(sim.cooldowns), totems: sim.totems, effects: deepCopy(sim.effects), armor: deepCopy(sim.armor), helper: deepCopy(sim.helper), players: deepCopy(sim.players), target: { ...sim.target }, nametags: sim.nametags }),
+    elements: () => models.map((m) => ({ id: m.id, x: Math.round(m.x), y: Math.round(m.y), w: Math.round(m.w), h: Math.round(m.h), alpha: +m.alpha.toFixed(3), data: m.def.hasData() })),
+    colors: () => serializeColors()
+  };
+
+  /* ============================================================
+     INIT
+     ============================================================ */
+  const stored = readStore();
+  if (stored && typeof stored.target === 'string' && COLOR_IDS.includes(stored.target)) {
+    colorState.target = stored.target;
+  }
+  loadColorTokens(stored ? stored.colors : null);
+  applyColors();
+  applyStaticIcons();
+  buildModels();
+  initLayout(stored);
+  bindColorUI();
+  refreshColorUI();
+  buildNametags();
+  buildDemoUI();
+  bindHint();
+  bindChat();
+  bindKeys();
+  bindWorld();
+  bindDrag();
+  syncDemoUI();
+  resizeWorld();
+  window.addEventListener('resize', onResize);
+  requestAnimationFrame((t) => { lastNow = t; requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>
