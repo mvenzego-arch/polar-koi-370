@@ -683,7 +683,7 @@ void main() {
         state.lastExit = null;
         state.lastStopped = false;
         startTicker();
-      } else if (state.phase === 'idle' && st && st.lastExit) {
+      } else if (state.phase === 'idle' && st && st.lastExit && !state.lastExit) {
         state.lastExit = st.lastExit;
         state.lastStopped = false;
       }
@@ -927,6 +927,7 @@ void main() {
     const own = !!(active && b && b.skins && b.skins[active]);
     const accountBtn = $('#sidebarAccount');
     accountBtn.classList.remove('has-face');
+    accountBtn.title = active ? `Активный аккаунт: ${active}` : '';
     $('#sidebarAccountName').textContent = active || 'Нет аккаунта';
     $('#sidebarAccountSub').textContent = active
       ? (own ? 'Свой скин' : 'Стандартный скин')
