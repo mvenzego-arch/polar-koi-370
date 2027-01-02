@@ -95,6 +95,13 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertNotIn("const pending = ++viaOpenPending", self.page)
         self.assertNotIn("renderer only resumes when shown", self.page)
 
+    def test_vertical_gui_reveals_the_panel_not_stacked_category_columns(self) -> None:
+        self.assertIn("if (root.dataset.style === 'vertical') {", self.page)
+        self.assertIn("const panel = root.querySelector('.columns');", self.page)
+        self.assertIn("duration: 200,\n            easing: 'ease',", self.page)
+        self.assertIn("viaBuildRevealAnims();\n    for (const anim of viaRevealAnims) {", self.page)
+        self.assertIn("try { anim.cancel(); } catch (error) {}", self.page)
+
     def test_shared_buffer_live_backdrop_beats_png_transport(self) -> None:
         self.assertIn("sharedbufferreceived", self.page)
         self.assertIn("viaInstallSharedBackdrop", self.page)

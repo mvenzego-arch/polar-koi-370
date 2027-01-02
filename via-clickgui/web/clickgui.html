@@ -5496,24 +5496,48 @@ void main() {
   // at their pre-open values means setOpen only plays them; it never asks the
   // renderer to recalculate style or rasterise the open tree in view.
   function viaBuildRevealAnims() {
+    for (const anim of viaRevealAnims) {
+      try { anim.cancel(); } catch (error) {}
+    }
     viaRevealAnims = [];
-    const cols = root.querySelectorAll('.column');
-    cols.forEach((el, index) => {
-      try {
-        const anim = el.animate([
-          { opacity: 0, transform: 'translateY(12px) scale(0.99)' },
-          { opacity: 1, transform: 'translateY(0) scale(1)' }
-        ], {
-          duration: 220,
-          delay: index * 12,
-          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-          fill: 'backwards'
-        });
-        anim.pause();
-        anim.currentTime = 0;
-        viaRevealAnims.push(anim);
-      } catch (error) {}
-    });
+    if (root.dataset.style === 'vertical') {
+      // Vertical style is one panel: the category pages stack absolutely,
+      // so only the panel itself may carry the reveal.
+      const panel = root.querySelector('.columns');
+      if (panel) {
+        try {
+          const anim = panel.animate([
+            { opacity: 0, transform: 'translateY(12px) scale(0.99)' },
+            { opacity: 1, transform: 'translateY(0) scale(1)' }
+          ], {
+            duration: 200,
+            easing: 'ease',
+            fill: 'backwards'
+          });
+          anim.pause();
+          anim.currentTime = 0;
+          viaRevealAnims.push(anim);
+        } catch (error) {}
+      }
+    } else {
+      const cols = root.querySelectorAll('.column');
+      cols.forEach((el, index) => {
+        try {
+          const anim = el.animate([
+            { opacity: 0, transform: 'translateY(12px) scale(0.99)' },
+            { opacity: 1, transform: 'translateY(0) scale(1)' }
+          ], {
+            duration: 220,
+            delay: index * 12,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'backwards'
+          });
+          anim.pause();
+          anim.currentTime = 0;
+          viaRevealAnims.push(anim);
+        } catch (error) {}
+      });
+    }
     const backdrop = root.querySelector('.backdrop');
     if (backdrop) {
       try {
@@ -5562,6 +5586,7 @@ void main() {
       try { viaCloseAnim.cancel(); } catch (error) {}
       viaCloseAnim = null;
     }
+    viaBuildRevealAnims();
     for (const anim of viaRevealAnims) {
       try { anim.pause(); anim.currentTime = 0; } catch (error) {}
     }
