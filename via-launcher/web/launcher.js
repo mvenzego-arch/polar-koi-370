@@ -1109,5 +1109,390 @@ void main() {
     } catch (err) { /* sound is optional */ }
   }
 
-  /* @@JS_MORE@@ */
+  /* ---------- Events ---------- */
+  function applySettings() {
+    saveState();
+    syncUI();
+  }
+
+  function handleWindowAction(action) {
+    if (action === 'tray') {
+      showToast('Сворачивание в трей работает в настольной версии', 'info');
+    } else if (action === 'minimize') {
+      showToast('Сворачивание окна работает в настольной версии', 'info');
+    } else if (action === 'close') {
+      showToast(state.settings.trayOnClose
+        ? 'Закрытие в трей работает в настольной версии'
+        : 'Закрытие окна работает в настольной версии', 'info');
+    }
+  }
+
+  function handleDockAction(action) {
+    if (action === 'accounts') openAccounts();
+    else if (action === 'settings') openSettings();
+    else if (action === 'folder') showToast('Открытие папки игры работает в настольной версии', 'info');
+    else if (action === 'discord') {
+      showToast(state.settings.discordRpc
+        ? 'Discord Rich Presence подключится в настольной версии'
+        : 'Статус в Discord выключен в настройках', 'info');
+    }
+  }
+
+  function bindSettingsTabs() {
+    const tabs = $$('.settings-tab');
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => selectSettingsTab(tab.dataset.tab));
+      tab.addEventListener('keydown', (event) => {
+        const idx = tabs.indexOf(tab);
+        let next = -1;
+        if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+        else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = tabs.length - 1;
+        if (next < 0) return;
+        event.preventDefault();
+        selectSettingsTab(tabs[next].dataset.tab, true);
+      });
+    });
+  }
+
+  function bindSettingsButtons() {
+    const body = $('#settingsBody');
+    if (!body) return;
+    body.addEventListener('click', (event) => {
+      const btn = event.target.closest('button');
+      if (!btn || btn.disabled) return;
+      const s = state.settings;
+
+      if (btn.classList.contains('seg-btn') && btn.dataset.ram !== undefined) {
+        s.ramGb = clampInt(btn.dataset.ram, 2, 16, s.ramGb);
+        applySettings();
+        return;
+      }
+      if (btn.classList.contains('seg-btn') && btn.dataset.quick) {
+        s.quickPlay = btn.dataset.quick;
+        applySettings();
+        return;
+      }
+      if (btn.classList.contains('seg-btn') && btn.dataset.channel) {
+        s.updateChannel = btn.dataset.channel;
+        applySettings();
+        return;
+      }
+      if (btn.classList.contains('seg-btn') && btn.dataset.network) {
+        s.networkMode = btn.dataset.network;
+        applySettings();
+        return;
+      }
+      if (btn.classList.contains('bg-option') && btn.dataset.bg) {
+        s.background = btn.dataset.bg;
+        applySettings();
+        return;
+      }
+      if (btn.classList.contains('choice-card') && btn.dataset.windowMode) {
+        s.windowMode = btn.dataset.windowMode;
+        s.fullscreen = s.windowMode === 'fullscreen';
+        applySettings();
+        return;
+      }
+      if (btn.classList.contains('choice-card') && btn.dataset.afterLaunch) {
+        s.afterLaunch = btn.dataset.afterLaunch;
+        applySettings();
+        return;
+      }
+      if (btn.classList.contains('switch') && btn.dataset.setting) {
+        const key = btn.dataset.setting;
+        if (typeof s[key] !== 'boolean') return;
+        s[key] = !s[key];
+        applySettings();
+      }
+    });
+
+    const reset = $('#resetSettingsBtn');
+    if (reset) {
+      reset.addEventListener('click', () => {
+        state.settings = defaultSettings();
+        applySettings();
+        showToast('Настройки сброшены к значениям по умолчанию', 'info');
+      });
+    }
+  }
+
+  function bindSettingsInputs() {
+    const ramRange = $('#ramRange');
+    if (ramRange) {
+      ramRange.addEventListener('input', () => {
+        state.settings.ramGb = clampInt(ramRange.value, 2, 16, state.settings.ramGb);
+        applySettings();
+      });
+    }
+
+    const renderRange = $('#renderRange');
+    if (renderRange) {
+      renderRange.addEventListener('input', () => {
+        state.settings.renderDistance = clampInt(renderRange.value, 2, 32, state.settings.renderDistance);
+        applySettings();
+      });
+    }
+
+    const preset = $('#resolutionPreset');
+    if (preset) {
+      preset.addEventListener('change', () => {
+        const value = preset.value;
+        state.settings.resolutionPreset = value;
+        if (value !== 'custom' && RESOLUTION_PRESETS[value]) {
+          state.settings.width = RESOLUTION_PRESETS[value][0];
+          state.settings.height = RESOLUTION_PRESETS[value][1];
+        }
+        applySettings();
+      });
+    }
+
+    const bindDimension = (selector, key, min, max) => {
+      const input = $(selector);
+      if (!input) return;
+      input.addEventListener('input', () => {
+        const raw = input.value.trim();
+        if (raw === '') return;
+        const n = Math.round(Number(raw));
+        if (!Number.isFinite(n) || n < min || n > max) return;
+        if (state.settings[key] === n) return;
+        state.settings[key] = n;
+        state.settings.resolutionPreset = 'custom';
+        saveState();
+        syncUI();
+      });
+      input.addEventListener('change', () => {
+        const raw = input.value.trim();
+        state.settings[key] = raw === '' ? state.settings[key] : clampInt(raw, min, max, state.settings[key]);
+        state.settings.resolutionPreset = 'custom';
+        applySettings();
+      });
+    };
+    bindDimension('#widthInput', 'width', 640, 7680);
+    bindDimension('#heightInput', 'height', 480, 4320);
+
+    const quickInput = $('#quickTargetInput');
+    if (quickInput) {
+      quickInput.addEventListener('input', () => {
+        const s = state.settings;
+        if (s.quickPlay === 'server') s.server = quickInput.value;
+        else if (s.quickPlay === 'world') s.world = quickInput.value;
+        else return;
+        applySettings();
+      });
+    }
+
+    const extraArgs = $('#extraArgs');
+    if (extraArgs) {
+      extraArgs.addEventListener('input', () => {
+        state.settings.extraArgs = extraArgs.value;
+        applySettings();
+      });
+    }
+
+    const gameDir = $('#gameDirInput');
+    if (gameDir) {
+      gameDir.addEventListener('input', () => {
+        state.settings.gameDir = gameDir.value;
+        applySettings();
+      });
+      gameDir.addEventListener('blur', () => {
+        if (state.settings.gameDir !== state.settings.gameDir.trim()) {
+          state.settings.gameDir = state.settings.gameDir.trim();
+          applySettings();
+        }
+      });
+    }
+
+    const dataDir = $('#dataDirInput');
+    if (dataDir) {
+      dataDir.addEventListener('input', () => {
+        state.settings.dataDir = dataDir.value;
+        applySettings();
+      });
+    }
+
+    const proxyInput = $('#proxyInput');
+    if (proxyInput) {
+      proxyInput.addEventListener('input', () => {
+        state.settings.proxy = proxyInput.value;
+        applySettings();
+      });
+    }
+
+    const copyPreview = $('#copyPreview');
+    if (copyPreview) copyPreview.addEventListener('click', () => copyText(buildLaunchArgs(), 'Команда запуска скопирована'));
+
+    const checkBtn = $('#checkFilesBtn');
+    if (checkBtn) checkBtn.addEventListener('click', checkFiles);
+
+    const browseMessages = [
+      ['#browseDirBtn', 'Выбор папки игры через проводник работает в настольной версии — путь можно вписать вручную'],
+      ['#browseDataDirBtn', 'Выбор папки профилей через проводник работает в настольной версии — путь можно вписать вручную'],
+      ['#openDirBtn', 'Открытие папки игры работает в настольной версии'],
+      ['#openLogsDirBtn', 'Открытие папки логов работает в настольной версии']
+    ];
+    browseMessages.forEach(([selector, message]) => {
+      const el = $(selector);
+      if (el) el.addEventListener('click', () => showToast(message, 'info'));
+    });
+  }
+
+  function bindAccounts() {
+    const addBtn = $('#addAccountBtn');
+    if (addBtn) addBtn.addEventListener('click', addAccount);
+    const input = $('#accountNameInput');
+    if (input) {
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          addAccount();
+        }
+      });
+      input.addEventListener('input', clearAccountError);
+    }
+    const list = $('#accountsList');
+    if (list) {
+      list.addEventListener('click', (event) => {
+        const removeBtn = event.target.closest('[data-account-remove]');
+        if (removeBtn && !removeBtn.disabled) {
+          removeAccount(removeBtn.dataset.accountRemove);
+          return;
+        }
+        const pickBtn = event.target.closest('[data-account-select]');
+        if (pickBtn) selectAccount(pickBtn.dataset.accountSelect);
+      });
+    }
+  }
+
+  function bindGlobalEvents() {
+    window.addEventListener('resize', updateFit);
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (typeof mq.addEventListener === 'function') mq.addEventListener('change', syncUI);
+    }
+
+    const playBtn = $('#playBtn');
+    if (playBtn) playBtn.addEventListener('click', launchClient);
+    const accountBtn = $('#accountBtn');
+    if (accountBtn) accountBtn.addEventListener('click', openAccounts);
+
+    $$('.meta-btn[data-open-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.openTab || 'launch';
+        openSettings(tab);
+        const meta = btn.dataset.meta;
+        const focusTarget = meta === 'ram' ? $('#ramRange') : (meta === 'display' ? $('#resolutionPreset') : (meta === 'dir' ? $('#gameDirInput') : null));
+        if (focusTarget) requestAnimationFrame(() => focusTarget.focus({ preventScroll: true }));
+      });
+    });
+
+    const updateBtn = $('#updateBtn');
+    if (updateBtn) updateBtn.addEventListener('click', startUpdate);
+    const refreshBtn = $('#refreshServer');
+    if (refreshBtn) refreshBtn.addEventListener('click', refreshServer);
+    const copyHost = $('#copyHost');
+    if (copyHost) copyHost.addEventListener('click', () => copyText(DEMO.server.host, 'Адрес сервера скопирован'));
+
+    $$('.dock-btn[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => handleDockAction(btn.dataset.action));
+    });
+    $$('.win-btn[data-window-action]').forEach((btn) => {
+      btn.addEventListener('click', () => handleWindowAction(btn.dataset.windowAction));
+    });
+
+    $$('[data-close-modal]').forEach((btn) => btn.addEventListener('click', () => closeModal()));
+    $$('.overlay').forEach((overlay) => {
+      overlay.addEventListener('mousedown', (event) => {
+        if (event.target === overlay) closeModal();
+      });
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (!currentModal) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeModal();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = $$(FOCUSABLE, currentModal).filter((el) => !el.hidden && el.offsetParent !== null && !el.closest('[hidden]'));
+      if (!focusable.length) {
+        event.preventDefault();
+        const modal = currentModal.querySelector('.modal');
+        if (modal) modal.focus({ preventScroll: true });
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey) {
+        if (active === first || !currentModal.contains(active)) {
+          event.preventDefault();
+          last.focus({ preventScroll: true });
+        }
+      } else if (active === last || !currentModal.contains(active)) {
+        event.preventDefault();
+        first.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function bindEvents() {
+    bindSettingsTabs();
+    bindSettingsButtons();
+    bindSettingsInputs();
+    bindAccounts();
+    bindGlobalEvents();
+  }
+
+  function setSetting(key, value) {
+    if (!Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key)) return false;
+    const next = Object.assign({}, state.settings, { [key]: value });
+    if (key === 'fullscreen') next.windowMode = value ? 'fullscreen' : 'windowed';
+    if (key === 'windowMode') next.fullscreen = value === 'fullscreen';
+    state.settings = sanitizeSettings(next);
+    applySettings();
+    return true;
+  }
+
+  function exposeApi() {
+    window.ViaLauncher = {
+      state: () => JSON.parse(JSON.stringify(state)),
+      launch: launchClient,
+      stop: stopClient,
+      addAccount(name) {
+        const input = $('#accountNameInput');
+        if (input && typeof name === 'string') input.value = name;
+        addAccount();
+      },
+      removeAccount,
+      selectAccount,
+      setBackground(name) {
+        return setSetting('background', name);
+      },
+      setSetting,
+      resetSettings() {
+        state.settings = defaultSettings();
+        applySettings();
+      },
+      openSettings,
+      openAccounts,
+      closeModal: () => closeModal(),
+      buildLaunchArgs
+    };
+  }
+
+  function initLauncher() {
+    hydrateIcons();
+    renderNews();
+    updateFit();
+    initBackground();
+    bindEvents();
+    syncUI();
+    exposeApi();
+  }
+
+  initLauncher();
 })();
