@@ -1564,7 +1564,7 @@
     transition-duration: 90ms;
   }
   .clickgui.jelly-dragging .module-row { --scale: 1 !important; }
-  /* Keep the warp responsive: pause backdrop blur for the whole drag + spring so the SVG filter is the only heavy pass. */
+  /* Keep the warp responsive: drop the backdrop blur passes for the whole drag + spring so the SVG filter is the only heavy pass. Liquid glass keeps its colour grading, otherwise the background snaps from saturated glass to flat. */
   .clickgui.jelly-warping .backdrop,
   .clickgui.jelly-warping[data-appearance="liquid"] .column,
   .clickgui.jelly-warping[data-style="vertical"] .columns,
@@ -1573,6 +1573,31 @@
   .clickgui.jelly-warping .search-input {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
+  }
+  .clickgui.jelly-warping[data-appearance="liquid"] .backdrop {
+    -webkit-backdrop-filter: saturate(1.4) brightness(1.16) contrast(1.04) !important;
+    backdrop-filter: saturate(1.4) brightness(1.16) contrast(1.04) !important;
+  }
+  .clickgui.jelly-warping[data-appearance="liquid"]:not([data-style="vertical"]) .column,
+  .clickgui.jelly-warping[data-style="vertical"][data-appearance="liquid"] .columns {
+    -webkit-backdrop-filter: saturate(1.15) brightness(1.12) contrast(1.04) !important;
+    backdrop-filter: saturate(1.15) brightness(1.12) contrast(1.04) !important;
+  }
+  .clickgui.jelly-warping[data-appearance="liquid"][data-style] .module-row {
+    -webkit-backdrop-filter: saturate(1.6) !important;
+    backdrop-filter: saturate(1.6) !important;
+  }
+  .clickgui.jelly-warping[data-bg="custom"][data-fg="dark"] .module-row {
+    -webkit-backdrop-filter: saturate(0.85) !important;
+    backdrop-filter: saturate(0.85) !important;
+  }
+  .clickgui.jelly-warping[data-bg="custom"]:not([data-fg="dark"]) .module-row {
+    -webkit-backdrop-filter: saturate(0.9) !important;
+    backdrop-filter: saturate(0.9) !important;
+  }
+  .clickgui.jelly-warping[data-appearance="liquid"] .search-input {
+    -webkit-backdrop-filter: saturate(1.1) !important;
+    backdrop-filter: saturate(1.1) !important;
   }
   .clickgui.jelly-warping .column.jelly-active .liquid-fx,
   .clickgui.jelly-warping .columns.jelly-active .liquid-fx { opacity: 0 !important; transition: none; }
