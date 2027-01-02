@@ -32,12 +32,18 @@
     '2560x1440': [2560, 1440]
   };
 
+  const WINDOW_MODES = ['fullscreen', 'maximized', 'windowed'];
+  const AFTER_LAUNCH = ['open', 'minimize', 'hide', 'close'];
+  const NETWORK_MODES = ['system', 'direct', 'custom'];
+
   const DEFAULT_SETTINGS = {
     gameDir: 'D:\\Games\\Via DLC',
+    dataDir: '%APPDATA%\\Via\\Launcher',
     ramGb: 8,
     resolutionPreset: '1920x1080',
     width: 1920,
     height: 1080,
+    windowMode: 'windowed',
     fullscreen: false,
     renderDistance: 12,
     quickPlay: 'menu',
@@ -48,15 +54,24 @@
     uiSound: true,
     reduceMotion: false,
     portableMode: false,
+    afterLaunch: 'open',
+    discreteGpu: true,
     discordRpc: true,
+    recommendServer: true,
+    ecoMode: true,
+    crashReports: true,
+    developerMode: false,
     trayOnClose: true,
-    minimizeOnLaunch: true,
     launchAtStartup: false,
     autoUpdate: true,
-    updateChannel: 'stable'
+    updateChannel: 'stable',
+    networkMode: 'system',
+    proxy: ''
   };
 
   const TAB_TITLES = { launch: 'Запуск', files: 'Файлы игры', appearance: 'Оформление', integrations: 'Интеграции' };
+  const WINDOW_LABELS = { fullscreen: 'Полный экран', maximized: 'Развёрнутый', windowed: 'Оконный' };
+  const NETWORK_LABELS = { system: 'системный', direct: 'без прокси', custom: 'свой прокси' };
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -104,13 +119,19 @@
     const s = defaultSettings();
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.gameDir === 'string') s.gameDir = raw.gameDir;
+    if (typeof raw.dataDir === 'string') s.dataDir = raw.dataDir;
     s.ramGb = clampInt(raw.ramGb, 2, 16, s.ramGb);
     if (raw.resolutionPreset === 'custom' || Object.prototype.hasOwnProperty.call(RESOLUTION_PRESETS, raw.resolutionPreset)) s.resolutionPreset = raw.resolutionPreset;
     s.width = clampInt(raw.width, 640, 7680, s.width);
     s.height = clampInt(raw.height, 480, 4320, s.height);
-    ['fullscreen', 'uiSound', 'reduceMotion', 'portableMode', 'discordRpc', 'trayOnClose', 'minimizeOnLaunch', 'launchAtStartup', 'autoUpdate'].forEach((key) => {
+    if (WINDOW_MODES.includes(raw.windowMode)) s.windowMode = raw.windowMode;
+    else if (typeof raw.fullscreen === 'boolean') s.windowMode = raw.fullscreen ? 'fullscreen' : 'windowed';
+    s.fullscreen = s.windowMode === 'fullscreen';
+    ['uiSound', 'reduceMotion', 'portableMode', 'discreteGpu', 'discordRpc', 'recommendServer', 'ecoMode', 'crashReports', 'developerMode', 'trayOnClose', 'launchAtStartup', 'autoUpdate'].forEach((key) => {
       if (typeof raw[key] === 'boolean') s[key] = raw[key];
     });
+    if (AFTER_LAUNCH.includes(raw.afterLaunch)) s.afterLaunch = raw.afterLaunch;
+    else if (typeof raw.minimizeOnLaunch === 'boolean') s.afterLaunch = raw.minimizeOnLaunch ? 'minimize' : 'open';
     s.renderDistance = clampInt(raw.renderDistance, 2, 32, s.renderDistance);
     if (['menu', 'server', 'world'].includes(raw.quickPlay)) s.quickPlay = raw.quickPlay;
     if (typeof raw.server === 'string') s.server = raw.server;
@@ -118,6 +139,8 @@
     if (typeof raw.extraArgs === 'string') s.extraArgs = raw.extraArgs;
     if (Object.prototype.hasOwnProperty.call(DEMO.backgrounds, raw.background)) s.background = raw.background;
     if (raw.updateChannel === 'stable' || raw.updateChannel === 'beta') s.updateChannel = raw.updateChannel;
+    if (NETWORK_MODES.includes(raw.networkMode)) s.networkMode = raw.networkMode;
+    if (typeof raw.proxy === 'string') s.proxy = raw.proxy;
     if (s.resolutionPreset !== 'custom' && RESOLUTION_PRESETS[s.resolutionPreset]) {
       s.width = RESOLUTION_PRESETS[s.resolutionPreset][0];
       s.height = RESOLUTION_PRESETS[s.resolutionPreset][1];
@@ -425,7 +448,7 @@ void main() {
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.dataset.tone = tone;
-    const iconName = tone === 'success' ? 'check' : 'circle-help';
+    const iconName = tone === 'success' ? 'check' : (tone === 'error' ? 'triangle-alert' : 'info');
     toast.innerHTML = icon(iconName);
     const span = document.createElement('span');
     span.textContent = text;
@@ -440,6 +463,8 @@ void main() {
   }
 
   function buildLaunchArgs() {
+    // RAM, fullscreen, window mode and launcher integrations are applied by the desktop host.
+    // horizon-client.exe only receives the flags it understands.
     const s = state.settings;
     const dir = s.gameDir.trim().replace(/[\\/]+$/, '');
     const resources = dir ? `${dir}\\resources\\26.3` : 'resources\\26.3';
@@ -452,6 +477,13 @@ void main() {
     if (s.extraArgs.trim()) args.push(s.extraArgs.trim());
     args.push('--control');
     return args.join(' ');
+  }
+
+  function balanceAdvice(ramGb) {
+    if (ramGb <= 4) return 'Меньше рекомендованных 8 ГБ: мир будет дольше загружаться, возможны рывки.';
+    if (ramGb <= 8) return 'Рекомендуем 8 ГБ: клиенту хватит четверти установленной памяти.';
+    if (ramGb <= 12) return '12 ГБ — с запасом для больших миров и дальней прорисовки.';
+    return '16 ГБ — максимум. Остальным приложениям останется половина установленной памяти.';
   }
 
   /* ---------- Hero and launch ---------- */
