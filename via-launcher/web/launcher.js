@@ -742,5 +742,308 @@ void main() {
     renderAccountsList();
   }
 
+  /* ---------- Modals and tabs ---------- */
+  const FOCUSABLE = 'button:not([disabled]):not([hidden]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function setAppInert(inert) {
+    ['.titlebar', '.stage', '.dock'].forEach((sel) => {
+      const el = $(sel);
+      if (!el) return;
+      if (inert) el.setAttribute('inert', ''); else el.removeAttribute('inert');
+    });
+  }
+
+  function openModal(overlay, preferredFocus) {
+    if (!overlay) return;
+    if (currentModal && currentModal !== overlay) closeModal(true);
+    lastFocus = document.activeElement;
+    currentModal = overlay;
+    overlay.classList.add('open');
+    overlay.removeAttribute('inert');
+    overlay.setAttribute('aria-hidden', 'false');
+    setAppInert(true);
+    requestAnimationFrame(() => {
+      const target = preferredFocus || overlay.querySelector('[data-autofocus]') || overlay.querySelector('.modal');
+      if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+    });
+  }
+
+  function closeModal(silent = false) {
+    if (!currentModal) return;
+    const overlay = currentModal;
+    currentModal = null;
+    overlay.classList.remove('open');
+    overlay.setAttribute('inert', '');
+    overlay.setAttribute('aria-hidden', 'true');
+    setAppInert(false);
+    if (!silent && lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
+    lastFocus = null;
+  }
+
+  function selectSettingsTab(tab, focusTab = false) {
+    if (!TAB_TITLES[tab]) tab = 'launch';
+    runtime.lastSettingsTab = tab;
+    $$('.settings-tab').forEach((btn) => {
+      const selected = btn.dataset.tab === tab;
+      btn.setAttribute('aria-selected', String(selected));
+      btn.tabIndex = selected ? 0 : -1;
+      if (selected && focusTab) btn.focus({ preventScroll: true });
+    });
+    $$('.settings-panel').forEach((panel) => { panel.hidden = panel.id !== `panel-${tab}`; });
+    const title = $('#settingsPanelTitle');
+    if (title) title.textContent = TAB_TITLES[tab];
+    const body = $('#settingsBody');
+    if (body) body.scrollTop = 0;
+  }
+
+  function openSettings(tab) {
+    selectSettingsTab(tab || runtime.lastSettingsTab || 'launch');
+    const active = $(`.settings-tab[data-tab="${runtime.lastSettingsTab}"]`);
+    openModal($('#settingsOverlay'), active);
+  }
+
+  function openAccounts() {
+    renderAccountsList();
+    const active = $('#accountsOverlay .account-row.active .account-pick');
+    openModal($('#accountsOverlay'), active || $('#accountsOverlay .modal'));
+  }
+
+  /* ---------- Accounts ---------- */
+  function showAccountError(text) {
+    const err = $('#accountError');
+    if (!err) return;
+    err.textContent = text;
+    err.hidden = false;
+  }
+
+  function clearAccountError() {
+    const err = $('#accountError');
+    if (err) {
+      err.textContent = '';
+      err.hidden = true;
+    }
+  }
+
+  function addAccount() {
+    const input = $('#accountNameInput');
+    if (!input) return;
+    const name = input.value.trim();
+    if (!NICK_RE.test(name)) {
+      showAccountError('3–16 символов: латиница, цифры и _');
+      input.focus();
+      return;
+    }
+    if (state.accounts.some((n) => n.toLowerCase() === name.toLowerCase())) {
+      showAccountError('Такой ник уже есть');
+      input.focus();
+      return;
+    }
+    state.accounts.push(name);
+    state.activeAccount = name;
+    saveState();
+    input.value = '';
+    clearAccountError();
+    syncUI();
+    showToast(`Аккаунт ${name} добавлен`, 'success');
+    input.focus();
+  }
+
+  function selectAccount(name) {
+    if (!state.accounts.includes(name)) return;
+    if (state.activeAccount === name) return;
+    state.activeAccount = name;
+    clearAccountError();
+    saveState();
+    syncUI();
+  }
+
+  function removeAccount(name) {
+    if (!state.accounts.includes(name)) return;
+    if (state.accounts.length <= 1) {
+      showAccountError('Нужен хотя бы один аккаунт');
+      return;
+    }
+    state.accounts = state.accounts.filter((n) => n !== name);
+    if (state.activeAccount === name) state.activeAccount = state.accounts[0];
+    clearAccountError();
+    saveState();
+    syncUI();
+    showToast(`Аккаунт ${name} удалён`, 'info');
+  }
+
+  /* ---------- Launch, update, server ---------- */
+  function clearLaunchTimers() {
+    runtime.launchTimers.forEach((id) => clearTimeout(id));
+    runtime.launchTimers = [];
+  }
+
+  function setPhase(phase, step = '') {
+    runtime.phase = phase;
+    runtime.step = step;
+    renderLaunchButton();
+    renderStatus();
+  }
+
+  function beginRunning() {
+    clearLaunchTimers();
+    runtime.startedAt = Date.now();
+    runtime.phase = 'running';
+    runtime.step = '';
+    if (runtime.elapsedTimer) clearInterval(runtime.elapsedTimer);
+    runtime.elapsedTimer = setInterval(() => { if (runtime.phase === 'running') renderStatus(); }, 1000);
+    renderLaunchButton();
+    renderStatus();
+    showToast(`Клиент запущен · ${state.activeAccount} · демо-режим`, 'success');
+  }
+
+  function stopClient() {
+    if (runtime.phase !== 'running') return;
+    if (runtime.elapsedTimer) {
+      clearInterval(runtime.elapsedTimer);
+      runtime.elapsedTimer = 0;
+    }
+    clearLaunchTimers();
+    playUiSound('stop');
+    runtime.phase = 'stopping';
+    runtime.step = 'Завершение';
+    renderLaunchButton();
+    renderStatus();
+    runtime.launchTimers.push(setTimeout(() => {
+      setPhase('idle', '');
+      showToast('Клиент остановлен · демо-режим', 'info');
+    }, 480));
+  }
+
+  function launchClient() {
+    if (runtime.phase === 'running') {
+      stopClient();
+      return;
+    }
+    if (runtime.phase !== 'idle') return;
+    if (!state.settings.gameDir.trim()) {
+      showToast('Укажи папку игры в настройках', 'error');
+      openSettings('files');
+      return;
+    }
+    if (!state.activeAccount) {
+      showToast('Добавь аккаунт', 'error');
+      openAccounts();
+      return;
+    }
+    clearLaunchTimers();
+    playUiSound('launch');
+    setPhase('preparing', 'Проверка файлов');
+    runtime.launchTimers.push(setTimeout(() => {
+      setPhase('preparing', 'Подготовка ресурсов');
+      runtime.launchTimers.push(setTimeout(() => {
+        setPhase('starting', 'Запуск Via DLC');
+        runtime.launchTimers.push(setTimeout(() => { beginRunning(); }, 850));
+      }, 750));
+    }, 650));
+  }
+
+  function startUpdate() {
+    if (runtime.update.state !== 'idle') return;
+    runtime.update.state = 'downloading';
+    runtime.update.progress = 0;
+    renderUpdate();
+    runtime.updateTimer = setInterval(() => {
+      runtime.update.progress = Math.min(100, runtime.update.progress + 4 + Math.random() * 7);
+      if (runtime.update.progress >= 100) {
+        runtime.update.progress = 100;
+        runtime.update.state = 'done';
+        clearInterval(runtime.updateTimer);
+        runtime.updateTimer = 0;
+        renderUpdate();
+        showToast(`Обновление ${DEMO.update.version} установлено · демо-режим`, 'success');
+      } else {
+        renderUpdate();
+      }
+    }, 170);
+  }
+
+  function refreshServer() {
+    if (runtime.serverRefreshing) return;
+    runtime.serverRefreshing = true;
+    renderServer();
+    setTimeout(() => {
+      runtime.serverIdx += 1;
+      runtime.serverRefreshing = false;
+      renderServer();
+    }, 650);
+  }
+
+  async function copyText(text, okMessage) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(okMessage, 'success');
+      return;
+    } catch (err) { /* try legacy path below */ }
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(area);
+      if (!ok) throw new Error('copy failed');
+      showToast(okMessage, 'success');
+    } catch (err) {
+      showToast('Не удалось скопировать', 'error');
+    }
+  }
+
+  function checkFiles() {
+    if (runtime.checkingFiles) return;
+    if (!state.settings.gameDir.trim()) {
+      showToast('Сначала укажи папку игры', 'error');
+      return;
+    }
+    runtime.checkingFiles = true;
+    const btn = $('#checkFilesBtn');
+    const label = $('#checkFilesLabel');
+    if (btn) btn.disabled = true;
+    if (label) label.textContent = 'Проверка…';
+    setTimeout(() => {
+      runtime.checkingFiles = false;
+      if (btn) btn.disabled = false;
+      if (label) label.textContent = 'Проверить файлы';
+      const status = $('#filesCheckStatus');
+      if (status) status.textContent = `Проверено · ${DEMO.system.resourceFiles} ${plural(DEMO.system.resourceFiles, ['файл', 'файла', 'файлов'])}`;
+      showToast(`Файлы на месте: ${DEMO.system.resourceFiles} из ${DEMO.system.resourceFiles}`, 'success');
+    }, 900);
+  }
+
+  let audioCtx = null;
+  function playUiSound(kind) {
+    if (!state.settings.uiSound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      if (kind === 'stop') {
+        osc.frequency.setValueAtTime(360, t);
+        osc.frequency.exponentialRampToValueAtTime(240, t + 0.09);
+      } else {
+        osc.frequency.setValueAtTime(440, t);
+        osc.frequency.exponentialRampToValueAtTime(560, t + 0.09);
+      }
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.03, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.13);
+    } catch (err) { /* sound is optional */ }
+  }
+
   /* @@JS_MORE@@ */
 })();
