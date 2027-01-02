@@ -89,10 +89,12 @@
         <div class="home-grid">
           <section class="launch-panel reveal" style="--i:1" aria-label="Запуск игры">
             <div class="launch-info">
-              <span class="section-label">Активный аккаунт</span>
+              <div class="launch-account-head">
+                <span class="section-label">Активный аккаунт</span>
+                <button class="text-btn" type="button" data-goto="accounts">Сменить</button>
+              </div>
               <div class="launch-account-row">
                 <span class="launch-account-name" id="homeAccountName">Нет аккаунта</span>
-                <button class="text-btn" type="button" data-goto="accounts">Сменить</button>
               </div>
               <p class="launch-hint" id="launchHint">Подключение к локальному хосту…</p>
               <div class="meta-list">
@@ -237,7 +239,7 @@
 
             <div class="set-block reveal" style="--i:1">
               <div class="set-title">Вид окна игры</div>
-              <div class="set-hint">Полноэкранный режим записывается в options.txt перед запуском. В оконном режиме размер передаётся флагами --width и --height.</div>
+              <div class="set-hint">Полноэкранный режим записывается в <code>options.txt</code> перед запуском. В оконном режиме размер передаётся флагами <code>--width</code> и <code>--height</code>.</div>
               <div class="choice-grid window-grid" role="group" aria-label="Вид окна игры">
                 <button class="choice-card window-card" type="button" data-window-mode="fullscreen" aria-pressed="false">
                   <span class="choice-art"><span class="art-monitor"><span class="art-screen"><span class="art-cube"><span class="icon-box" data-icon="box"></span></span></span></span></span>

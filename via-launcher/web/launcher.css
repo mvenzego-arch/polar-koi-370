@@ -947,19 +947,27 @@ code {
   letter-spacing: 0.04em;
 }
 
+.launch-account-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 18px;
+}
+
 .launch-account-row {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  margin-top: 6px;
+  margin-top: 5px;
   min-width: 0;
 }
 
 .launch-account-name {
-  font-size: 30px;
+  font-size: 28px;
   font-weight: 600;
   letter-spacing: -0.035em;
-  line-height: 1.1;
+  line-height: 1.15;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1857,6 +1865,7 @@ code {
   border-radius: 5px;
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-2);
+  white-space: nowrap;
 }
 
 .ram-output {
