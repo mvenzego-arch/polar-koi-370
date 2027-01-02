@@ -102,43 +102,19 @@ class ViaClickGuiEmbedTest(unittest.TestCase):
         self.assertIn("viaBuildRevealAnims();\n    for (const anim of viaRevealAnims) {", self.page)
         self.assertIn("try { anim.cancel(); } catch (error) {}", self.page)
 
-    def test_liquid_jelly_warp_keeps_color_grading_without_blur(self) -> None:
-        self.assertIn(
-            ".clickgui.jelly-warping[data-appearance=\"liquid\"] .backdrop {\n"
-            "    -webkit-backdrop-filter: saturate(1.4) brightness(1.16) contrast(1.04) !important;\n"
-            "    backdrop-filter: saturate(1.4) brightness(1.16) contrast(1.04) !important;\n"
-            "  }",
-            self.page,
-        )
-        self.assertIn(
-            ".clickgui.jelly-warping[data-appearance=\"liquid\"]:not([data-style=\"vertical\"]) .column,\n"
-            "  .clickgui.jelly-warping[data-style=\"vertical\"][data-appearance=\"liquid\"] .columns {\n"
-            "    -webkit-backdrop-filter: saturate(1.15) brightness(1.12) contrast(1.04) !important;\n"
-            "    backdrop-filter: saturate(1.15) brightness(1.12) contrast(1.04) !important;\n"
-            "  }",
-            self.page,
-        )
-        self.assertIn(
-            ".clickgui.jelly-warping[data-appearance=\"liquid\"][data-style] .module-row {\n"
-            "    -webkit-backdrop-filter: saturate(1.6) !important;\n"
-            "    backdrop-filter: saturate(1.6) !important;\n"
-            "  }",
-            self.page,
-        )
-        self.assertIn(
-            ".clickgui.jelly-warping[data-bg=\"custom\"][data-fg=\"dark\"] .module-row {\n"
-            "    -webkit-backdrop-filter: saturate(0.85) !important;\n"
-            "    backdrop-filter: saturate(0.85) !important;\n"
-            "  }",
-            self.page,
-        )
-        self.assertIn(
-            ".clickgui.jelly-warping[data-appearance=\"liquid\"] .search-input {\n"
-            "    -webkit-backdrop-filter: saturate(1.1) !important;\n"
-            "    backdrop-filter: saturate(1.1) !important;\n"
-            "  }",
-            self.page,
-        )
+    def test_liquid_jelly_warp_keeps_backdrop_filters_active(self) -> None:
+        self.assertIn("The jelly warp keeps every backdrop filter active.", self.page)
+        self.assertNotIn("backdrop-filter: none !important;", self.page)
+        for selector in (
+            ".clickgui.jelly-warping .backdrop",
+            ".clickgui.jelly-warping[data-appearance=\"liquid\"] .column",
+            ".clickgui.jelly-warping[data-style=\"vertical\"] .columns",
+            ".clickgui.jelly-warping[data-appearance=\"liquid\"][data-style] .module-row",
+            ".clickgui.jelly-warping .column .liquid-wake",
+            ".clickgui.jelly-warping .search-input",
+        ):
+            self.assertNotIn(selector, self.page)
+        self.assertIn("blur`/`saturate`/`brightness`/`contrast`", self.readme)
 
     def test_shared_buffer_live_backdrop_beats_png_transport(self) -> None:
         self.assertIn("sharedbufferreceived", self.page)
