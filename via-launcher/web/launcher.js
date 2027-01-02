@@ -912,6 +912,14 @@ void main() {
     input.focus();
   }
 
+  function focusActiveAccount() {
+    if (currentModal !== $('#accountsOverlay')) return;
+    requestAnimationFrame(() => {
+      const active = $('#accountsOverlay .account-row.active .account-pick');
+      if (active) active.focus({ preventScroll: true });
+    });
+  }
+
   function selectAccount(name) {
     if (!state.accounts.includes(name)) return;
     if (state.activeAccount === name) return;
@@ -919,6 +927,7 @@ void main() {
     clearAccountError();
     saveState();
     syncUI();
+    focusActiveAccount();
   }
 
   function removeAccount(name) {
@@ -933,6 +942,7 @@ void main() {
     saveState();
     syncUI();
     showToast(`Аккаунт ${name} удалён`, 'info');
+    focusActiveAccount();
   }
 
   /* ---------- Launch, update, server ---------- */
