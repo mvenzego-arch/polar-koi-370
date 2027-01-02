@@ -432,14 +432,12 @@ fn launch(
             game_dir.display()
         ));
     }
-    {
-        let guard = state
-            .running
-            .lock()
-            .map_err(|_| "Состояние клиента недоступно".to_string())?;
-        if guard.is_some() {
-            return Err("Клиент уже запущен".to_string());
-        }
+    let mut guard = state
+        .running
+        .lock()
+        .map_err(|_| "Состояние клиента недоступно".to_string())?;
+    if guard.is_some() {
+        return Err("Клиент уже запущен".to_string());
     }
     let _ = apply_fullscreen(&game_dir, request.window_mode == "fullscreen");
 
@@ -459,26 +457,41 @@ fn launch(
     let raw_handle = Some(child.as_raw_handle() as isize);
     #[cfg(not(windows))]
     let raw_handle = None;
-    let (job, ram_limit_applied) = apply_memory_limit(&child, request.ram_gb);
+    let ram_gb = request.ram_gb.clamp(1, 256);
+    let (job, ram_limit_applied) = apply_memory_limit(&child, ram_gb);
 
-    {
-        let mut guard = state
-            .running
-            .lock()
-            .map_err(|_| "Состояние клиента недоступно".to_string())?;
-        *guard = Some(Running {
-            child,
-            job,
-            pid,
-            started: Instant::now(),
-            show_on_exit: request.after_launch == "hide"
-                && request.show_on_exit.unwrap_or(true),
-        });
-    }
+    let show_on_exit = request.after_launch == "hide" && request.show_on_exit.unwrap_or(true);
+    *guard = Some(Running {
+        child,
+        job,
+        pid,
+        started: Instant::now(),
+        show_on_exit,
+    });
+    drop(guard);
     if let Ok(mut last) = state.last_exit.lock() {
         *last = None;
     }
-    monitor_client(app, raw_handle);
+    monitor_client(app.clone(), raw_handle);
+
+    match request.after_launch.as_str() {
+        "minimize" => {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.minimize();
+            }
+        }
+        "hide" => {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.hide();
+            }
+        }
+        "close" => {
+            state.quitting.store(true, Ordering::Relaxed);
+            app.exit(0);
+        }
+        _ => {}
+    }
+
     Ok(LaunchResult {
         pid,
         ram_limit_applied,
