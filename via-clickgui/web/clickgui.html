@@ -6030,6 +6030,16 @@ void main() {
         viaStageWarmStart(Number.isFinite(message.ms) ? message.ms : VIA_STAGE_MS);
       }
       else if (message.type === 'toggle') setOpen(!open);
+      else if (message.type === 'setModule') {
+        const target = Array.from(root.querySelectorAll('.column .module')).find((m) => m.dataset.name === message.name);
+        if (target) {
+          const active = !!message.enabled;
+          target.classList.toggle('on', active);
+          const row = target.querySelector('.module-row');
+          if (row) row.setAttribute('aria-pressed', String(active));
+          viaScheduleSave();
+        }
+      }
       else if (message.type === 'background' && message.payload) window.__viaSetBackground(message.payload);
     });
   }
