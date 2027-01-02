@@ -640,7 +640,7 @@ void main() {
   function maxRamGb() {
     const b = state.boot;
     const total = b && b.system ? Math.floor((b.system.totalRamBytes || 0) / (1024 ** 3)) : 0;
-    return total > 0 ? clamp(total, 4, 64) : 16;
+    return total > 0 ? clamp(total, 2, 64) : 16;
   }
 
   function normalizeSettingsToBoot() {
@@ -2483,9 +2483,7 @@ void main() {
 
     $('#refreshWorlds')?.addEventListener('click', () => {
       if (state.refreshing) return;
-      reloadData(true).then(() => {
-        if (HAS_HOST && state.host === 'ok') toast('Список миров обновлён', 'success');
-      });
+      reloadData(true);
     });
 
     $('#addAccountForm')?.addEventListener('submit', (event) => {
